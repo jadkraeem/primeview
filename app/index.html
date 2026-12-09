@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>تطبيق PrimeView | مقهاك</title>
+  <meta name="description" content="تطبيق PrimeView لأصحاب المقاهي: أدوات باقتك بمكان واحد.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+  <meta name="theme-color" content="#f6efe3">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../assets/app/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PrimeView">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="../vendor/supabase.js"></script>
+</head>
+<body class="app">
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- تحميل -->
+  <section class="screen center" id="loading"><span class="logo-mark big" aria-hidden="true"><span></span></span></section>
+
+  <!-- الدخول -->
+  <section class="screen center hidden" id="login">
+    <form class="auth-card" id="loginForm" novalidate>
+      <span class="logo"><span class="logo-mark" aria-hidden="true"><span></span></span><span class="logo-text">Prime<b>View</b></span></span>
+      <h1>أهلاً فيك</h1>
+      <p class="muted">سجّل دخول لتفتح أدوات مقهاك.</p>
+      <label>البريد الإلكتروني<input class="input" name="email" type="email" dir="ltr" autocomplete="email" required></label>
+      <label>كلمة السر<input class="input" name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
+      <p class="form-error" role="alert"></p>
+      <button class="btn btn-primary" type="submit">دخول</button>
+      <button class="link-btn" type="button" data-go="activate">عندي كود تفعيل ←</button>
+      <div data-pv-credit></div>
+    </form>
+  </section>
+
+  <!-- التفعيل بالكود -->
+  <section class="screen center hidden" id="activate">
+    <form class="auth-card" id="activateForm" novalidate>
+      <span class="logo"><span class="logo-mark" aria-hidden="true"><span></span></span><span class="logo-text">Prime<b>View</b></span></span>
+      <h1>تفعيل اشتراكك</h1>
+      <p class="muted" id="actHint">أدخل الكود اللي وصلك منّا على واتساب بعد الدفع، واعمل حسابك.</p>
+      <label>كود التفعيل<input class="input code" name="code" dir="ltr" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
+      <label>اسم مقهاك<input class="input" name="cafe" maxlength="80" autocomplete="organization" required></label>
+      <div class="new-only">
+        <label>بريدك الإلكتروني<input class="input" name="email" type="email" dir="ltr" autocomplete="email" required></label>
+        <label>كلمة سر جديدة (8 أحرف على الأقل)<input class="input" name="password" type="password" dir="ltr" autocomplete="new-password" minlength="8" required></label>
+      </div>
+      <p class="form-error" role="alert"></p>
+      <button class="btn btn-primary" type="submit">تفعيل</button>
+      <button class="link-btn new-only" type="button" data-go="login">عندي حساب، رجوع للدخول</button>
+      <button class="link-btn existing-only hidden" type="button" data-action="signout">تسجيل خروج</button>
+      <div data-pv-credit></div>
+    </form>
+  </section>
+
+  <!-- لوحة المقهى -->
+  <section class="screen hidden" id="home">
+    <header class="app-bar">
+      <span class="cafe-mark" id="cafeMark" aria-hidden="true"></span>
+      <div class="cafe-title"><b id="cafeName"></b><small id="cafeRole"></small></div>
+      <div class="app-actions">
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع"><span class="sun">☀️</span><span class="moon">🌙</span></button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="إعدادات المقهى">⚙️</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="signout">خروج</button>
+      </div>
+    </header>
+    <main class="app-main">
+      <div class="sub-banner" id="subBanner" role="status"></div>
+      <div id="modules"></div>
+      <footer data-pv-credit></footer>
+    </main>
+  </section>
+
+  <dialog class="pv-dialog" id="settingsDlg">
+    <form method="dialog" class="dlg-close"><button class="mini" aria-label="إغلاق">✕</button></form>
+    <h3>إعدادات المقهى</h3>
+    <form id="cafeForm" novalidate>
+      <label>اسم المقهى<input class="input" name="name" maxlength="80" required></label>
+      <label>لون الهوية<span class="color-row"><input type="color" name="color"><span class="muted">بيظهر بأدوات مقهاك</span></span></label>
+      <p class="form-error" role="alert"></p>
+      <button class="btn btn-primary btn-sm" type="submit">حفظ</button>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script src="../js/pv-credit.js" defer></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

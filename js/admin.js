@@ -210,6 +210,7 @@ function ordersHTML() {
       <ul class="order-items">${(o.items || []).map((i) => `<li>${esc(i.name)}${i.qty > 1 ? ` × ${esc(i.qty)}` : ''}</li>`).join('')}</ul>
       <p class="order-total">تجهيز <b dir="ltr">${esc(cur())}${esc(o.setup)}</b> · شهري <b dir="ltr">${esc(cur())}${esc(o.monthly)}</b></p>
       ${o.note ? `<p class="order-note">«${esc(o.note)}»</p>` : ''}
+      ${o.status !== 'lost' ? `<div class="order-actions"><button class="btn btn-primary btn-sm" type="button" data-activate="${esc(o.id)}">🔑 تفعيل وإصدار كود</button></div>` : ''}
       <div class="fields">
         <label class="field">الحالة<select class="input" data-ostatus>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label class="field">ملاحظتك الداخلية<input class="input" maxlength="600" data-onote value="${esc(o.admin_note)}"></label>
@@ -241,11 +242,99 @@ async function saveOrder(el) {
   toast('تم الحفظ ✓');
 }
 
+// ---------------------------------------------------------
+// المنصة: تفعيل الطلبات بكود، والمقاهي المشتركة (تجديد وتعديل الوحدات)
+// ---------------------------------------------------------
+const APP_URL = new URL('app/', location.href).href;
+const STATE = { active: ['فعّال', 'ok'], grace: ['فترة سماح', 'warn'], expired: ['مقفول', 'bad'], none: ['بدون اشتراك', 'bad'] };
+let cafes = [];
+const modName = (id) => (state?.builder?.modules || []).find((m) => m.id === id)?.name || id;
+const fmtDay = (d) => (d ? new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'medium' }).format(new Date(d)) : '—');
+
+function dialog(html) {
+  let d = $('#pvDialog');
+  if (!d) { d = document.createElement('dialog'); d.id = 'pvDialog'; d.className = 'pv-dialog'; document.body.append(d); }
+  d.innerHTML = `<form method="dialog" class="dlg-close"><button class="mini" aria-label="إغلاق">✕</button></form>${html}`;
+  if (!d.open) d.showModal();
+  return d;
+}
+
+function activateDialog(order) {
+  const d = dialog(`<h3>تفعيل اشتراك ${esc(order.name)}</h3>
+    <p class="muted">تأكد إنك استلمت الدفع. الكود بيفتح: ${(order.items || []).map((i) => esc(i.name)).join('، ')}</p>
+    <label class="field">مدة الاشتراك<select class="input" id="actMonths">
+      <option value="1">شهر</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12" selected>سنة</option></select></label>
+    <div class="dlg-actions"><button class="btn btn-primary btn-sm" type="button" id="actGo">إصدار الكود</button></div>`);
+  $('#actGo', d).addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const months = Number($('#actMonths', d).value);
+    const { data, error } = await sb.rpc('pv_activate_order', { p_order: order.id, p_months: months });
+    if (error) { e.target.disabled = false; toast(`لم يُفعَّل: ${error.message}`, true); return; }
+    const phone = String(order.phone).replace(/[^\d]/g, '');
+    const msg = `أهلاً ${order.name} 👋\nتم تفعيل اشتراكك ببرايم فيو ✅\n\n1) افتح التطبيق: ${APP_URL}\n2) اضغط «عندي كود تفعيل»\n3) أدخل الكود: ${data.code}\n\nالكود صالح 30 يوم ولمرة وحدة.`;
+    d.innerHTML = `<form method="dialog" class="dlg-close"><button class="mini" aria-label="إغلاق">✕</button></form>
+      <h3>كود التفعيل جاهز ✓</h3>
+      <p class="muted">انسخه هلق: بيظهر مرة وحدة بس، والقاعدة بتحفظ نسخة مشفّرة منه. إذا ضاع، فعّل الطلب من جديد والكود القديم بيبطل.</p>
+      <p class="act-code" dir="ltr">${esc(data.code)}</p>
+      <div class="dlg-actions">
+        <button class="btn btn-ghost btn-sm" type="button" id="actCopy">نسخ الكود</button>
+        <a class="btn btn-primary btn-sm" href="https://wa.me/${esc(phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">إرسال للزبون على واتساب</a>
+      </div>`;
+    $('#actCopy', d).addEventListener('click', () => navigator.clipboard?.writeText(data.code).then(() => toast('انتسخ الكود ✓')));
+    loadOrders();
+  });
+}
+
+function cafesHTML() {
+  const body = !cafes.length ? '<p class="muted">لسا ما في مقاهي مشتركة. فعّل طلب من «طلبات الحاسبة» وابعت الكود للزبون.</p>' : cafes.map((c) => {
+    const [label, tone] = STATE[c.state] || STATE.none;
+    return `<article class="item cafe" data-cafe="${esc(c.id)}">
+      <div class="item-head"><b>${esc(c.name)}</b><span class="state ${tone}">${label}</span></div>
+      <p class="order-meta"><span dir="ltr">${esc(c.owner || '')}</span>${c.order_ref ? `<span>${esc(c.order_ref)}</span>` : ''}<span>ينتهي: <b>${esc(fmtDay(c.ends_at))}</b></span></p>
+      <ul class="order-items">${Object.entries(c.modules || {}).map(([id, q]) => `<li>${esc(modName(id))}${q > 1 ? ` × ${esc(q)}` : ''}</li>`).join('')}</ul>
+      <div class="order-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-renew="1">+ شهر</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-renew="12">+ سنة</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-mods>تعديل الوحدات</button>
+      </div></article>`;
+  }).join('');
+  return `<div class="panel-head"><h2>☕ المقاهي المشتركة</h2><button class="btn btn-ghost btn-sm" type="button" data-reload-cafes>تحديث</button></div>
+    <p class="panel-hint">التجديد بيضيف المدة من تاريخ الانتهاء (أو من اليوم إذا كان منتهي). بعد الانتهاء في 7 أيام سماح، بعدها بتتقفل أدوات المقهى وبتضل بياناته محفوظة.</p>${body}`;
+}
+async function loadCafes() {
+  const { data, error } = await sb.rpc('pv_list_cafes');
+  if (error) { toast(`تعذّر تحميل المقاهي: ${error.message}`, true); return; }
+  cafes = data || [];
+  const panel = $('#sec-cafes'); if (panel) panel.innerHTML = cafesHTML();
+}
+async function renewCafe(id, months) {
+  const c = cafes.find((x) => x.id === id);
+  if (!confirm(`تجديد «${c.name}» ${months === 12 ? 'سنة' : 'شهر'}؟ تأكد إنك استلمت الدفع.`)) return;
+  const { error } = await sb.rpc('pv_renew_cafe', { p_cafe: id, p_months: months });
+  if (error) { toast(`لم يُجدَّد: ${error.message}`, true); return; }
+  toast('تم التجديد ✓'); loadCafes();
+}
+function modulesDialog(id) {
+  const c = cafes.find((x) => x.id === id);
+  const d = dialog(`<h3>وحدات «${esc(c.name)}»</h3><p class="muted">للترقية أو التخفيض. التغيير بيظهر عند المقهى فوراً.</p>
+    <div class="mod-pick">${(state.builder?.modules || []).map((m) => `<label class="check"><input type="checkbox" value="${esc(m.id)}" ${c.modules?.[m.id] ? 'checked' : ''}> ${esc(m.name)}
+      ${m.max > 0 ? `<input class="input qty" type="number" min="1" max="${esc(m.max)}" value="${esc(c.modules?.[m.id] || 1)}" aria-label="العدد">` : ''}</label>`).join('')}</div>
+    <div class="dlg-actions"><button class="btn btn-primary btn-sm" type="button" id="modsGo">حفظ الوحدات</button></div>`);
+  $('#modsGo', d).addEventListener('click', async () => {
+    const mods = {};
+    $$('.mod-pick label', d).forEach((l) => { const cb = $('input[type=checkbox]', l); if (cb.checked) mods[cb.value] = Math.max(1, Number($('.qty', l)?.value || 1)); });
+    const { error } = await sb.rpc('pv_set_cafe_modules', { p_cafe: id, p_modules: mods });
+    if (error) { toast(`لم يُحفظ: ${error.message}`, true); return; }
+    d.close(); toast('تم تعديل الوحدات ✓'); loadCafes();
+  });
+}
+
 function renderAll() {
-  $('#adminNav').innerHTML = `<a href="#sec-orders">📥 طلبات الحاسبة</a>` + SECTIONS.map((s) => `<a href="#sec-${esc(s.key)}">${s.icon} ${esc(s.title)}</a>`).join('');
-  $('#editor').innerHTML = `<section class="panel" id="sec-orders" data-sec="orders">${ordersHTML()}</section>` + SECTIONS.map(sectionHTML).join('');
+  $('#adminNav').innerHTML = `<a href="#sec-orders">📥 طلبات الحاسبة</a><a href="#sec-cafes">☕ المقاهي المشتركة</a>` + SECTIONS.map((s) => `<a href="#sec-${esc(s.key)}">${s.icon} ${esc(s.title)}</a>`).join('');
+  $('#editor').innerHTML = `<section class="panel" id="sec-orders" data-sec="orders">${ordersHTML()}</section><section class="panel" id="sec-cafes" data-sec="cafes">${cafesHTML()}</section>` + SECTIONS.map(sectionHTML).join('');
   watchNav();
   loadOrders();
+  loadCafes();
 }
 
 function rerenderSection(key) {
@@ -435,7 +524,15 @@ document.addEventListener('click', async (e) => {
 });
 $('#editor').addEventListener('input', onInput);
 $('#editor').addEventListener('change', (e) => { if (e.target.matches('[data-upload]')) onUpload(e); else onInput(e); });
-$('#editor').addEventListener('click', (e) => { if (e.target.closest('[data-reload-orders]')) loadOrders(); else onClick(e); });
+$('#editor').addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.closest('[data-reload-orders]')) return loadOrders();
+  if (t.closest('[data-reload-cafes]')) return loadCafes();
+  const act = t.closest('[data-activate]'); if (act) return activateDialog(orders.find((o) => String(o.id) === act.dataset.activate));
+  const rn = t.closest('[data-renew]'); if (rn) return renewCafe(rn.closest('[data-cafe]').dataset.cafe, Number(rn.dataset.renew));
+  const md = t.closest('[data-mods]'); if (md) return modulesDialog(md.closest('[data-cafe]').dataset.cafe);
+  onClick(e);
+});
 $('#editor').addEventListener('change', (e) => { if (e.target.matches('[data-ostatus], [data-onote]')) saveOrder(e.target); });
 $('#saveBtn').addEventListener('click', save);
 $('#themeBtn').addEventListener('click', () => {

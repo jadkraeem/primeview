@@ -1,0 +1,85 @@
+/* =========================================================
+   تطبيق PrimeView — الشاشات (تعتمد على متغيرات css/site.css، فاتح وغامق)
+   ========================================================= */
+body.app { min-height: 100vh; min-height: 100dvh; }
+.screen { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; }
+.screen.center { display: grid; place-items: center; padding: 24px 16px; }
+.blobs { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.logo-mark.big { width: 64px; height: 64px; border-radius: 20px; }
+.logo-mark.big span { width: 24px; height: 24px; }
+
+/* ---------- الدخول والتفعيل ---------- */
+.auth-card { position: relative; width: min(420px, 100%); display: grid; gap: 14px; padding: 32px 26px 18px; border-radius: var(--r);
+  background: var(--card); box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--line); animation: rise .7s var(--ease) both; }
+.auth-card .logo { justify-self: center; margin-bottom: 4px; }
+.auth-card h1 { font-size: 1.5rem; text-align: center; }
+.auth-card > .muted { text-align: center; margin-top: -8px; }
+.auth-card label, #cafeForm label { display: grid; gap: 6px; font-weight: 500; }
+.auth-card .input, #cafeForm .input { min-height: 48px; }
+.input.code { font: 600 1.15rem 'IBM Plex Mono', monospace; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
+.new-only { display: grid; gap: 14px; }
+.link-btn { justify-self: center; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--sky-ink); font-weight: 600; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+
+/* ---------- الشريط العلوي ---------- */
+.app-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--card) 85%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.cafe-mark { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--cafe, var(--emerald)); color: #fff; font: 700 1.1rem var(--font-head); }
+.cafe-title { display: grid; min-width: 0; line-height: 1.3; }
+.cafe-title b { font-family: var(--font-head); font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cafe-title small { color: var(--muted); }
+.app-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.app-actions .icon-btn { font-size: 1rem; }
+
+.app-main { width: min(1100px, 100%); margin-inline: auto; padding: 20px 16px 40px; display: grid; gap: 22px; }
+
+/* ---------- حالة الاشتراك ---------- */
+.sub-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 18px; border-radius: var(--r-sm);
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.sub-banner p { margin: 0; flex: 1 1 260px; }
+.sub-banner.ok { box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--emerald); }
+.sub-banner.warn { background: var(--sky-soft); box-shadow: inset 0 0 0 1px var(--sky); }
+.sub-banner.bad { background: color-mix(in srgb, var(--danger) 10%, var(--card)); box-shadow: inset 0 0 0 1px var(--danger); }
+.sub-banner .btn { margin-inline-start: auto; }
+
+/* ---------- الأدوات ---------- */
+#modules { display: grid; gap: 26px; }
+.mgroup h2 { font-size: 1rem; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.tile { position: relative; display: grid; gap: 8px; align-content: start; padding: 18px; border-radius: var(--r-sm); background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line); transition: transform .3s var(--ease), box-shadow .3s; animation: rise .5s var(--ease) both; }
+.tile.on { box-shadow: inset 0 0 0 1px var(--line), inset 0 3px 0 var(--cafe, var(--emerald)); }
+.tile.on:hover { transform: translateY(-3px); box-shadow: var(--shadow), inset 0 0 0 1px var(--line), inset 0 3px 0 var(--cafe, var(--emerald)); }
+.tile.off { background: color-mix(in srgb, var(--card) 55%, transparent); }
+.tile.off .tile-name, .tile.off p { opacity: .6; }
+.tile-name { font: 600 1.02rem/1.4 var(--font-head); }
+.tile p { margin: 0; font-size: .9rem; color: var(--muted); line-height: 1.6; }
+.tile .tag { justify-self: start; padding: 2px 12px; border-radius: var(--pill); font-size: .8rem; font-weight: 600; }
+.tag.on { background: var(--emerald-soft); color: var(--emerald-ink); }
+.tag.soon { background: var(--sky-soft); color: var(--sky-ink); }
+.tag.off { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.tile .upgrade { justify-self: start; min-height: 40px; display: inline-flex; align-items: center; color: var(--sky-ink); font-weight: 600; }
+.tile .upgrade:hover { text-decoration: underline; }
+
+/* ---------- الحوار والتنبيهات ---------- */
+.pv-dialog { width: min(440px, calc(100% - 24px)); padding: 26px; border: 0; border-radius: var(--r); background: var(--card); color: var(--text); box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--line); }
+.pv-dialog::backdrop { background: color-mix(in srgb, var(--text) 45%, transparent); backdrop-filter: blur(3px); }
+.pv-dialog h3 { margin-bottom: 14px; padding-inline-end: 40px; }
+#cafeForm { display: grid; gap: 14px; }
+.color-row { display: flex; align-items: center; gap: 12px; }
+.color-row input[type=color] { width: 56px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.dlg-close { position: absolute; top: 14px; inset-inline-end: 14px; }
+.mini { width: 36px; height: 36px; border-radius: 10px; border: 0; cursor: pointer; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.toasts { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; z-index: 80; display: grid; gap: 8px; width: min(420px, 100% - 32px); }
+.toast { padding: 12px 18px; border-radius: var(--r-sm); background: var(--text); color: var(--bg); font-weight: 500; box-shadow: var(--shadow-lg); animation: rise .4s var(--ease) both; }
+.toast.err { background: var(--danger); color: #fff; }
+
+@media (max-width: 520px) {
+  .app-actions .btn { padding: 0 12px; }
+  .tiles { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card, .tile, .toast { animation: none; }
+  .tile.on:hover { transform: none; }
+}
