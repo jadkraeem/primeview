@@ -4,116 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>المنيو | تطبيق PrimeView</title>
+  <title>إدارة المنيو | تطبيق PrimeView</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
-  <meta name="theme-color" content="#f6efe3">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+  <meta name="theme-color" content="#032e24">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../assets/app/apple-touch-icon.png">
   <script src="../js/theme-init.js"></script>
-  <link rel="stylesheet" href="../css/site.css">
-  <link rel="stylesheet" href="app.css">
+  <!-- تصميم ديلي دوز لأدوات المقهى، وألوان المقهى بتنحط فوقه من الكود -->
+  <link rel="stylesheet" href="kit/theme.css">
+  <link rel="stylesheet" href="kit/staff.css">
+  <link rel="stylesheet" href="kit/casher.css">
+  <link rel="stylesheet" href="kit/tools.css">
   <script src="../vendor/supabase.js"></script>
   <script src="../vendor/qrcode.js"></script>
 </head>
-<body class="app">
-  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
-
-  <section class="screen center" id="loading"><span class="logo-mark big" aria-hidden="true"><span></span></span></section>
-
-  <!-- ما في صلاحية أو الاشتراك مقفول -->
-  <section class="screen center hidden" id="blocked">
-    <div class="auth-card">
-      <h1 id="blockedTitle">المنيو مقفول</h1>
-      <p class="muted" id="blockedText"></p>
-      <a class="btn btn-primary" href="./">رجوع للأدوات</a>
-    </div>
-  </section>
-
-  <section class="screen hidden" id="editor">
-    <header class="app-bar">
-      <a class="icon-btn back-btn" href="./" aria-label="رجوع للأدوات">→</a>
-      <span class="cafe-mark" id="cafeMark" aria-hidden="true"></span>
-      <div class="cafe-title"><b>المنيو</b><small id="cafeName"></small></div>
-      <div class="app-actions">
-        <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع"><span class="sun">☀️</span><span class="moon">🌙</span></button>
-      </div>
-    </header>
-
-    <main class="app-main">
-      <!-- رابط المنيو والـ QR -->
-      <section class="share-card">
-        <div class="qr-box"><canvas id="qrCanvas" width="232" height="232" aria-label="كود QR لمنيو مقهاك" role="img"></canvas></div>
-        <div class="share-text">
-          <h2>منيو مقهاك</h2>
-          <p class="muted">هاد الرابط بيفتح المنيو عند زبائنك. أي تعديل بتعملو هون بيوصلهم فوراً، بلا ما يحدّثوا الصفحة.</p>
-          <div class="link-row">
-            <input class="input" id="menuLink" dir="ltr" readonly aria-label="رابط المنيو">
-            <button class="btn btn-ghost btn-sm" type="button" id="copyLink">نسخ</button>
-          </div>
-          <div class="btn-row">
-            <a class="btn btn-primary btn-sm" id="openMenu" target="_blank" rel="noopener">فتح المنيو ↗</a>
-            <button class="btn btn-ghost btn-sm" type="button" id="downloadQr">تنزيل الـ QR</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="printQr">طباعة للطاولات</button>
-          </div>
-        </div>
-      </section>
-
-      <div class="menu-head">
-        <div><h2>الأقسام والأصناف</h2><small class="muted" id="menuCount"></small></div>
-        <button class="btn btn-primary btn-sm edit-only" type="button" id="addCat">+ قسم جديد</button>
-      </div>
-      <p class="note hidden" id="readonlyNote">بتقدر تعلّم الأصناف «نفد» أو «متوفر». تعديل الأسعار والأصناف للمالك أو المدير.</p>
-      <div id="menuList"></div>
-      <footer data-pv-credit></footer>
-    </main>
-  </section>
-
-  <!-- قسم -->
-  <dialog class="pv-dialog" id="catDlg">
-    <form method="dialog" class="dlg-close"><button class="mini" aria-label="إغلاق">✕</button></form>
-    <h3 id="catTitle">قسم جديد</h3>
-    <form id="catForm" class="dlg-form" novalidate>
-      <label>اسم القسم<input class="input" name="name" maxlength="60" placeholder="مثلاً: مشروبات ساخنة" required></label>
-      <p class="form-error" role="alert"></p>
-      <button class="btn btn-primary btn-sm" type="submit">حفظ</button>
-    </form>
-  </dialog>
-
-  <!-- صنف -->
-  <dialog class="pv-dialog wide" id="itemDlg">
-    <form method="dialog" class="dlg-close"><button class="mini" aria-label="إغلاق">✕</button></form>
-    <h3 id="itemTitle">صنف جديد</h3>
-    <form id="itemForm" class="dlg-form" novalidate>
-      <div class="img-pick">
-        <span class="img-preview" id="imgPreview"></span>
-        <div class="img-actions">
-          <label class="btn btn-ghost btn-sm">صورة الصنف<input id="imgInput" type="file" accept="image/*" class="sr-only"></label>
-          <button class="link-btn danger hidden" type="button" id="imgRemove">شيل الصورة</button>
-          <small class="muted">اختيارية. بتتصغّر لحالها قبل الرفع.</small>
-        </div>
-      </div>
-      <label>اسم الصنف<input class="input" name="name" maxlength="80" placeholder="مثلاً: قهوة عربية" required></label>
-      <div class="two">
-        <label>السعر (ل.س)<input class="input num" name="price" inputmode="numeric" dir="ltr" placeholder="15000" required></label>
-        <label>القسم<select class="input" name="category"></select></label>
-      </div>
-      <label>وصف قصير <small class="muted">(اختياري)</small><textarea class="input" name="description" rows="2" maxlength="300" placeholder="مثلاً: بالهيل، تقدّم مع تمر"></textarea></label>
-      <label class="check"><input type="checkbox" name="available" checked> متوفر هلق</label>
-      <p class="form-error" role="alert"></p>
-      <div class="dlg-actions">
-        <button class="btn btn-primary btn-sm" type="submit">حفظ</button>
-        <button class="link-btn danger hidden" type="button" id="itemDelete">حذف الصنف</button>
-      </div>
-    </form>
-  </dialog>
+<body>
+  <div id="app"><div class="login-screen boot"><div class="state"><div class="spinner"></div>جارٍ التحميل…</div></div></div>
 
   <!-- ورقة الطباعة: 4 بطاقات QR بالصفحة -->
   <div id="printSheet" aria-hidden="true"></div>
-
-  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div id="toasts" aria-live="polite"></div>
   <script src="../js/pv-credit.js" defer></script>
   <script type="module" src="menu.js"></script>
 </body>
