@@ -123,6 +123,36 @@
     <div class="receipts" id="plans"></div>
     <p class="plans-note" id="plans-note"></p>
     <div class="extras" id="extras"></div>
+
+    <!-- صمّم باقتك: الزبون بيختار وحدات والسعر بيتحسب تلقائياً -->
+    <div class="builder" id="builder" hidden>
+      <div class="builder-head">
+        <span class="label">باقة على مقاسك</span>
+        <h3 class="mid rise" id="b-title"></h3>
+        <p id="b-sub"></p>
+        <div class="presets" id="b-presets" role="group" aria-label="ابدأ من باقة جاهزة"></div>
+      </div>
+      <div class="builder-body">
+        <div class="mods">
+          <div id="b-mods"></div>
+          <button type="button" class="b-mini" id="b-mini"><span id="b-mini-sum"></span><span>الفاتورة ↓</span></button>
+        </div>
+        <aside class="b-bill" aria-live="polite">
+          <article class="rc" id="b-rc"></article>
+          <p class="b-suggest" id="b-suggest" hidden></p>
+          <button type="button" class="rc-btn b-next" id="b-next"><span>أكمل الطلب</span><span>↖</span></button>
+          <form class="cform b-form" id="b-form" novalidate hidden>
+            <label>الاسم<input name="name" autocomplete="name" maxlength="80" required></label>
+            <label>رقم الجوال (واتساب)<input name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="30" required></label>
+            <label>اسم مقهاك<input name="business" maxlength="80"></label>
+            <label>ملاحظات (اختياري)<textarea name="note" rows="2" maxlength="600"></textarea></label>
+            <p class="form-error" id="b-error" role="alert"></p>
+            <button type="submit" class="rc-btn" id="b-send"><span>أرسل طلبي</span><span>↖</span></button>
+          </form>
+          <p class="b-done" id="b-done" hidden></p>
+        </aside>
+      </div>
+    </div>
   </section>
 
   <!-- آراء (تظهر فقط إذا في آراء حقيقية من صفحة الإعدادات) -->

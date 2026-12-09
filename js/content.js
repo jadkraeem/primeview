@@ -61,28 +61,61 @@ export const DEFAULT_CONTENT = {
     items: [
       {
         name: 'المنيو الرقمي', monthly: 8, setup: 50, featured: false,
-        features: ['منيو عبر QR بهوية مقهاك', 'تعديل الأصناف والأسعار بنفسك', 'إيقاف صنف نفد بضغطة', 'يعمل على كل الجوالات'],
+        modules: ['menu'],
+        features: ['منيو عبر QR بهوية مقهاك', 'تعديل الأصناف والأسعار بنفسك', 'إيقاف صنف نفد بضغطة', 'يعمل على كل الجوالات', 'مناسبة للكافيه الصغير وأكشاك القهوة'],
       },
       {
         name: 'نظام الطلبات', monthly: 25, setup: 120, featured: true,
-        features: ['كل ما في المنيو الرقمي', 'الطلب من الطاولة مباشرة', 'شاشة مطبخ بتنبيه صوتي', 'لوحة كاشير لحظية'],
+        modules: ['menu', 'orders', 'kitchen'],
+        features: ['كل ما في المنيو الرقمي', 'الطلب من الطاولة مباشرة', 'شاشة مطبخ بتنبيه صوتي', 'لوحة كاشير لحظية', 'طلب سفري وتوصيل بنفس اللوحة', 'قائمة حيّة تتحدّث عند الزبون فوراً'],
       },
       {
         name: 'النظام الكامل', monthly: 40, setup: 200, featured: false,
-        features: ['كل ما في نظام الطلبات', 'محاسبة، ورديات، مصاريف وأرباح', 'مخزون وجرد وتقارير', 'مساعد ذكاء اصطناعي'],
+        modules: ['menu', 'orders', 'kitchen', 'accounting', 'inventory', 'ai', 'loyalty'],
+        features: ['كل ما في نظام الطلبات', 'محاسبة، ورديات، مصاريف وأرباح', 'مخزون وجرد وتقارير', 'مساعد ذكاء اصطناعي', 'بطاقة ولاء بالأختام لزبائنك'],
       },
       {
         name: 'بريميوم', monthly: 60, setup: 400, featured: false,
+        modules: ['menu', 'orders', 'kitchen', 'accounting', 'inventory', 'ai', 'loyalty', 'site'],
         features: ['كل ما في النظام الكامل', 'موقع كامل لعلامتك بتصميم حصري', 'حركة قوية: ظهور وأعماق وشريط متحرك', 'تطبيق قابل للتثبيت بشعار مقهاك', 'اختبار على كل الأجهزة قبل التسليم'],
       },
       {
         name: 'إكسترا', monthly: 85, setup: 700, featured: false,
+        modules: ['menu', 'orders', 'kitchen', 'accounting', 'inventory', 'ai', 'loyalty', 'site', 'stage', 'photos', 'promo'],
         features: ['كل ما في بريميوم', 'سلايدر منتجات بحركة سينمائية بصور مقهاك', 'صفحة رئيسية تتحرك مع التمرير', 'تجهيز صور المنتجات بجودة عالية', 'فيديو إعلاني قصير لمقهاك'],
       },
       {
         name: 'VIP', monthly: 140, setup: 1500, featured: false,
+        modules: ['menu', 'orders', 'kitchen', 'accounting', 'inventory', 'ai', 'loyalty', 'site', 'stage', 'photos', 'promo', 'custom', 'domain', 'priority', 'voice'],
         features: ['كل ما في إكسترا', 'تصميم خاص مبني على فكرتك ومرجعك', 'فروع متعددة بنظام موحّد ولوحة للمالك', 'نطاق (دومين) خاص باسمك', 'دعم بأولوية وتحديثات تصميم شهرية', 'التجهيز يبدأ من هذا السعر حسب الفروع والتصميم'],
       },
+    ],
+  },
+
+  // «صمّم باقتك»: كل وحدة لها سعر تجهيز وسعر شهري، والمجموع يُحسب تلقائياً.
+  // max = 0 وحدة تُفعَّل بضغطة، و max > 0 وحدة بعدد (طاولات، فروع). requires = وحدات لازمة لها.
+  // السعر الحقيقي يُحسب مرة ثانية على السيرفر عند إرسال الطلب (pv_submit_order)، لا نثق بالمتصفح.
+  builder: {
+    title: 'صمّم باقتك',
+    sub: 'اختر الوحدات اللي بتحتاجها بس، والفاتورة بتتحسب قدامك. لو في باقة جاهزة أوفر، منقترحها عليك.',
+    modules: [
+      { id: 'menu', group: 'الأساس', name: 'المنيو الرقمي بالـ QR', desc: 'منيو بهوية مقهاك وتعديل الأصناف والأسعار بنفسك', setup: 50, monthly: 8, max: 0, unit: '', requires: [], locked: true },
+      { id: 'orders', group: 'الطلبات', name: 'الطلب من الطاولة وسفري', desc: 'لوحة كاشير لحظية وطلبات من جوال الزبون', setup: 70, monthly: 12, max: 0, unit: '', requires: ['menu'] },
+      { id: 'kitchen', group: 'الطلبات', name: 'شاشة المطبخ', desc: 'تنبيه صوتي وتتبّع حالة كل طلب', setup: 30, monthly: 5, max: 0, unit: '', requires: ['orders'] },
+      { id: 'accounting', group: 'الإدارة', name: 'المحاسبة والورديات', desc: 'صندوق، ورديات، مصاريف وأرباح', setup: 40, monthly: 7, max: 0, unit: '', requires: ['orders'] },
+      { id: 'inventory', group: 'الإدارة', name: 'المخزون والجرد', desc: 'وصفات وخصم تلقائي وتقارير', setup: 25, monthly: 4, max: 0, unit: '', requires: ['accounting'] },
+      { id: 'ai', group: 'الإدارة', name: 'المساعد الذكي للموظفين', desc: 'يجاوب عن المبيعات والمخزون بالعربي', setup: 15, monthly: 2, max: 0, unit: '', requires: ['orders'] },
+      { id: 'loyalty', group: 'الزبائن', name: 'بطاقة الولاء', desc: 'أختام رقمية تشجّع الزبون يرجع', setup: 25, monthly: 2, max: 0, unit: '', requires: ['menu'] },
+      { id: 'nfc', group: 'الزبائن', name: 'ملصقات NFC للطاولات', desc: 'الزبون يقرّب جواله بدل مسح الـ QR', setup: 3, monthly: 0, max: 100, unit: 'طاولة', requires: ['menu'] },
+      { id: 'site', group: 'الموقع والهوية', name: 'موقع كامل للعلامة + تطبيق PWA', desc: 'موقع بتصميم حصري وحركة قوية وأيقونة بشعارك', setup: 200, monthly: 20, max: 0, unit: '', requires: ['menu'] },
+      { id: 'stage', group: 'الموقع والهوية', name: 'مسرح المنتج وأقسام التمرير', desc: 'سلايدر منتجات سينمائي وصفحة تتحرك مع التمرير', setup: 200, monthly: 15, max: 0, unit: '', requires: ['site'] },
+      { id: 'photos', group: 'الموقع والهوية', name: 'تجهيز صور المنتجات', desc: 'قصّ الخلفية وتوحيد الإضاءة وتصدير بجودة عالية', setup: 60, monthly: 5, max: 0, unit: '', requires: ['site'] },
+      { id: 'promo', group: 'الموقع والهوية', name: 'فيديو إعلاني قصير', desc: 'فيديو 20 إلى 30 ثانية لمقهاك', setup: 60, monthly: 5, max: 0, unit: '', requires: ['site'] },
+      { id: 'custom', group: 'خدمات خاصة', name: 'تصميم خاص من فيديو مرجعي', desc: 'نبني حركة وهوية مبنية على مرجعك أنت', setup: 400, monthly: 20, max: 0, unit: '', requires: ['site'] },
+      { id: 'domain', group: 'خدمات خاصة', name: 'نطاق (دومين) خاص', desc: 'موقعك باسمك: yourcafe.com', setup: 20, monthly: 3, max: 0, unit: '', requires: ['menu'] },
+      { id: 'voice', group: 'خدمات خاصة', name: 'فيديو إعلاني بصوت بشري', desc: 'تعليق صوتي احترافي على الفيديو', setup: 100, monthly: 0, max: 0, unit: '', requires: ['promo'] },
+      { id: 'priority', group: 'خدمات خاصة', name: 'دعم بأولوية وتحديثات شهرية', desc: 'تحديثات تصميم وتقرير شهري للمالك', setup: 0, monthly: 25, max: 0, unit: '', requires: ['menu'] },
+      { id: 'branch', group: 'خدمات خاصة', name: 'فرع إضافي بنظام موحّد', desc: 'يُتفق على التفاصيل معنا حسب تعقيد الفروع', setup: 150, monthly: 15, max: 4, unit: 'فرع', requires: ['orders'] },
     ],
   },
 
@@ -117,3 +150,10 @@ export const DEFAULT_CONTENT = {
     social: { instagram: 'https://www.instagram.com/primeview_sy/', facebook: 'https://www.facebook.com/share/1CGFDzJj2e/', tiktok: '' },
   },
 };
+
+/** الباقات المحفوظة بالقاعدة قبل الحاسبة ما فيها «modules»: بنكمّلها من الافتراضي بالاسم (بدون ما نغيّر أسعارها). */
+export function withPlanModules(c) {
+  const byName = Object.fromEntries(DEFAULT_CONTENT.plans.items.map((p) => [p.name, p.modules]));
+  (c.plans?.items || []).forEach((it) => { if (!Array.isArray(it.modules) && byName[it.name]) it.modules = [...byName[it.name]]; });
+  return c;
+}

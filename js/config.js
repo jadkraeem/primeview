@@ -40,3 +40,19 @@ export function mergeContent(defaults, saved) {
   }
   return out;
 }
+
+/** يرسل طلب «صمّم باقتك». السيرفر يعيد حساب السعر بنفسه (pv_submit_order) ولا يثق بأي رقم من المتصفح. */
+export async function submitOrder({ name, phone, business, selection, note }) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pv_submit_order`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ p_name: name, p_phone: phone, p_business: business, p_selection: selection, p_note: note }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) return { ok: false, error: body?.message || 'تعذّر إرسال الطلب' };
+    return { ok: true, order: body };
+  } catch {
+    return { ok: false, error: 'تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية.' };
+  }
+}

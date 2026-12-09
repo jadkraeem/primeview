@@ -4,7 +4,7 @@
 // الحماية الحقيقية في قاعدة البيانات (RLS): فقط من في pv_admins يقدر يحفظ.
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, MEDIA_BUCKET, mergeContent } from './config.js';
-import { DEFAULT_CONTENT } from './content.js';
+import { DEFAULT_CONTENT, withPlanModules } from './content.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -60,6 +60,20 @@ const SECTIONS = [
       F('name', 'اسم الباقة'), F('monthly', 'السعر الشهري', 'number'), F('setup', 'سعر التجهيز (مرة واحدة)', 'number'),
       F('featured', 'باقة مميّزة (الأكثر طلباً)', 'check'),
       F('features', 'المميزات', 'lines', { wide: true, hint: 'كل ميزة في سطر' }),
+      F('modules', 'وحدات الباقة (للحاسبة)', 'lines', { wide: true, hint: 'رقم الوحدة (id) في كل سطر. تُستعمل لزر «ابدأ من باقة» ولاقتراح الباقة الأوفر.' }),
+    ] }],
+  },
+  {
+    key: 'builder', icon: '🧮', title: 'صمّم باقتك (الحاسبة)',
+    hint: 'كل وحدة لها سعر تجهيز وسعر شهري، والزبون يركّب باقته والمجموع يُحسب تلقائياً. السيرفر يعيد حساب السعر من هذه القيم عند وصول الطلب.',
+    fields: [F('title', 'العنوان'), F('sub', 'الوصف', 'textarea', { wide: true })],
+    lists: [{ path: ['modules'], title: 'الوحدات', label: (i) => i.name, blank: { id: '', group: 'وحدات', name: '', desc: '', setup: 0, monthly: 0, max: 0, unit: '', requires: [], locked: false }, fields: [
+      F('id', 'رقم الوحدة (id)', 'text', { hint: 'إنكليزي بدون مسافات، ولا يتكرر' }), F('group', 'المجموعة'), F('name', 'اسم الوحدة'),
+      F('desc', 'وصف قصير', 'textarea', { wide: true }),
+      F('setup', 'سعر التجهيز', 'number'), F('monthly', 'السعر الشهري', 'number'),
+      F('max', 'أقصى عدد (0 = وحدة بضغطة)', 'number'), F('unit', 'اسم الوحدة العددية', 'text', { hint: 'مثل: طاولة، فرع' }),
+      F('requires', 'تحتاج وحدات', 'lines', { wide: true, hint: 'رقم الوحدة اللازمة في كل سطر' }),
+      F('locked', 'أساسية (مفعّلة دائماً)', 'check'),
     ] }],
   },
   {
@@ -179,10 +193,59 @@ function sectionHTML(sec) {
   </section>`;
 }
 
+// ---------------------------------------------------------
+// طلبات «صمّم باقتك»: قراءة وتغيير الحالة فقط (RLS يسمح للمدير بذلك)
+// ---------------------------------------------------------
+const STATUS = { new: 'جديد', contacted: 'تم التواصل', won: 'تم الاتفاق', lost: 'لم يكتمل' };
+let orders = [];
+const fmtDate = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));
+const cur = () => state?.plans?.currency || '$';
+
+function ordersHTML() {
+  const body = !orders.length ? '<p class="muted">ما وصلك أي طلب بعد. أي طلب من الحاسبة بيظهر هون.</p>' : orders.map((o) => {
+    const d = String(o.phone).replace(/[^\d]/g, '');
+    return `<article class="item order ${o.status === 'new' ? 'is-new' : ''}" data-oid="${esc(o.id)}">
+      <div class="item-head"><b>${esc(o.ref)} · ${esc(o.name)}</b><span class="muted">${esc(fmtDate(o.created_at))}</span></div>
+      <p class="order-meta">${o.business ? `<span>${esc(o.business)}</span>` : ''}<a href="https://wa.me/${esc(d)}" target="_blank" rel="noopener" dir="ltr">${esc(o.phone)}</a></p>
+      <ul class="order-items">${(o.items || []).map((i) => `<li>${esc(i.name)}${i.qty > 1 ? ` × ${esc(i.qty)}` : ''}</li>`).join('')}</ul>
+      <p class="order-total">تجهيز <b dir="ltr">${esc(cur())}${esc(o.setup)}</b> · شهري <b dir="ltr">${esc(cur())}${esc(o.monthly)}</b></p>
+      ${o.note ? `<p class="order-note">«${esc(o.note)}»</p>` : ''}
+      <div class="fields">
+        <label class="field">الحالة<select class="input" data-ostatus>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="field">ملاحظتك الداخلية<input class="input" maxlength="600" data-onote value="${esc(o.admin_note)}"></label>
+      </div></article>`;
+  }).join('');
+  const fresh = orders.filter((o) => o.status === 'new').length;
+  return `<div class="panel-head"><h2>📥 طلبات الحاسبة ${fresh ? `<span class="count">${fresh} جديد</span>` : ''}</h2>
+    <button class="btn btn-ghost btn-sm" type="button" data-reload-orders>تحديث</button></div>
+    <p class="panel-hint">كل طلب يرسله الزبون من «صمّم باقتك». السعر محسوب على السيرفر. تغيير الحالة أو الملاحظة يُحفظ فوراً.</p>${body}`;
+}
+async function loadOrders() {
+  const { data, error } = await sb.from('pv_orders').select('*').order('created_at', { ascending: false }).limit(100);
+  if (error) { toast(`تعذّر تحميل الطلبات: ${error.message}`, true); return; }
+  orders = data || [];
+  const panel = $('#sec-orders'); if (panel) panel.innerHTML = ordersHTML();
+  const link = $('#adminNav a[href="#sec-orders"]');
+  if (link) link.dataset.count = orders.filter((o) => o.status === 'new').length || '';
+}
+async function saveOrder(el) {
+  const card = el.closest('[data-oid]'); const id = card.dataset.oid;
+  const patch = el.matches('[data-ostatus]') ? { status: el.value } : { admin_note: el.value.trim() };
+  const { data, error } = await sb.from('pv_orders').update(patch).eq('id', id).select('id');
+  if (error || !data?.length) { toast(error ? `لم يُحفظ: ${error.message}` : 'لم يُحفظ: لا تملك صلاحية.', true); return; }
+  const o = orders.find((x) => String(x.id) === id); Object.assign(o, patch);
+  if (patch.status) {
+    $('#sec-orders').innerHTML = ordersHTML();   // يحدّث شارة «جديد» ولون البطاقة
+    const link = $('#adminNav a[href="#sec-orders"]'); if (link) link.dataset.count = orders.filter((x) => x.status === 'new').length || '';
+  }
+  toast('تم الحفظ ✓');
+}
+
 function renderAll() {
-  $('#adminNav').innerHTML = SECTIONS.map((s) => `<a href="#sec-${esc(s.key)}">${s.icon} ${esc(s.title)}</a>`).join('');
-  $('#editor').innerHTML = SECTIONS.map(sectionHTML).join('');
+  $('#adminNav').innerHTML = `<a href="#sec-orders">📥 طلبات الحاسبة</a>` + SECTIONS.map((s) => `<a href="#sec-${esc(s.key)}">${s.icon} ${esc(s.title)}</a>`).join('');
+  $('#editor').innerHTML = `<section class="panel" id="sec-orders" data-sec="orders">${ordersHTML()}</section>` + SECTIONS.map(sectionHTML).join('');
   watchNav();
+  loadOrders();
 }
 
 function rerenderSection(key) {
@@ -283,6 +346,12 @@ function validate() {
   });
   Object.entries(state.contact?.social || {}).forEach(([k, u]) => { if (!isLink(u)) bad.push(`رابط ${k} يجب أن يبدأ بـ https://`); });
   (state.contact?.phones || []).forEach((p, i) => { if (p.number && String(p.number).replace(/\D/g, '').length < 7) bad.push(`الرقم ${i + 1} قصير جداً`); });
+  const mods = state.builder?.modules || [], ids = mods.map((m) => m.id);
+  mods.forEach((m, i) => {
+    if (!/^[a-z][a-z0-9_]*$/.test(m.id || '')) bad.push(`الحاسبة، وحدة ${i + 1}: رقم الوحدة (id) إنكليزي بدون مسافات`);
+    else if (ids.indexOf(m.id) !== i) bad.push(`الحاسبة: رقم الوحدة "${m.id}" مكرر`);
+    (m.requires || []).forEach((r) => { if (!ids.includes(r)) bad.push(`الحاسبة: "${m.id}" تحتاج وحدة غير موجودة "${r}"`); });
+  });
   return bad;
 }
 
@@ -333,8 +402,8 @@ async function onSession(session) {
     if (error || !admin) { show('denied'); return; }
     const { data: row, error: e2 } = await sb.from('pv_content').select('data').eq('id', 1).maybeSingle();
     if (e2) { toast(`تعذّر تحميل المحتوى: ${e2.message}`, true); return; }
-    state = mergeContent(DEFAULT_CONTENT, row?.data);
-    savedJSON = JSON.stringify(mergeContent(DEFAULT_CONTENT, row?.data));
+    state = withPlanModules(mergeContent(DEFAULT_CONTENT, row?.data));
+    savedJSON = JSON.stringify(withPlanModules(mergeContent(DEFAULT_CONTENT, row?.data)));
     started = true;
     show('app');
     renderAll();
@@ -366,7 +435,8 @@ document.addEventListener('click', async (e) => {
 });
 $('#editor').addEventListener('input', onInput);
 $('#editor').addEventListener('change', (e) => { if (e.target.matches('[data-upload]')) onUpload(e); else onInput(e); });
-$('#editor').addEventListener('click', onClick);
+$('#editor').addEventListener('click', (e) => { if (e.target.closest('[data-reload-orders]')) loadOrders(); else onClick(e); });
+$('#editor').addEventListener('change', (e) => { if (e.target.matches('[data-ostatus], [data-onote]')) saveOrder(e.target); });
 $('#saveBtn').addEventListener('click', save);
 $('#themeBtn').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

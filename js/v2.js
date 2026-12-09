@@ -3,8 +3,8 @@
 // نفس المحتوى ونفس صفحة الإعدادات: content.js احتياط + pv_content من القاعدة.
 // الحركة والدرجات من قالب المواقع؛ الأسعار معروضة كفواتير (توقيعنا).
 // =========================================================
-import { DEFAULT_CONTENT } from './content.js';
-import { fetchSiteContent, mergeContent } from './config.js';
+import { DEFAULT_CONTENT, withPlanModules } from './content.js';
+import { fetchSiteContent, mergeContent, submitOrder } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -51,6 +51,7 @@ function iconFor(title) {
 // ---------- الرسم ----------
 let current = null, billing = 'monthly';
 function render(c) {
+  withPlanModules(c);
   $$('[data-bind]').forEach((el) => { el.textContent = el.dataset.bind.split('.').reduce((o, k) => o?.[k], c) ?? ''; });
   // العنوان: آخر كلمتين بخط اليد
   const words = String(c.brand.tagline || '').trim().split(/\s+/);
@@ -85,6 +86,8 @@ function render(c) {
   $('#why').innerHTML = (c.why || []).map((s, i) => `<div><span class="n">${String(i + 1).padStart(2, '0')}</span><b>${esc(s.title)}</b><p>${esc(s.text)}</p></div>`).join('');
 
   renderPlans(c.plans);
+  current = c;
+  renderBuilder(c);
   $('#plans-note').textContent = c.plans?.note || '';
   $('#extras').innerHTML = (c.extras || []).map((e) => `<span>${esc(e.title)}<b>${esc(e.price)}</b></span>`).join('');
 
@@ -218,12 +221,149 @@ function onScroll() {
 }
 addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
 
+// ---------- صمّم باقتك ----------
+// sel = { رقم الوحدة: العدد } . الوحدات اللازمة تنضاف تلقائياً، وإزالة وحدة بتشيل اللي بيعتمد عليها.
+let sel = {};
+const mods = () => current?.builder?.modules || [];
+const modById = () => Object.fromEntries(mods().map((m) => [m.id, m]));
+const money = (n) => `${current?.plans?.currency || '$'}${Number(n).toLocaleString('en-US')}`;
+
+function addWithDeps(id, qty) {
+  const m = modById()[id]; if (!m) return;
+  sel[id] = qty ?? (m.max > 10 ? 10 : 1);
+  (m.requires || []).forEach((r) => { if (!sel[r]) addWithDeps(r, 1); });
+}
+function dropWithDependents(id) {
+  if (modById()[id]?.locked) return;
+  delete sel[id];
+  mods().forEach((m) => { if (sel[m.id] && (m.requires || []).includes(id)) dropWithDependents(m.id); });
+}
+function totals() {
+  const by = modById(); let setup = 0, monthly = 0;
+  Object.entries(sel).forEach(([id, q]) => { const m = by[id]; if (m) { setup += Number(m.setup) * q; monthly += Number(m.monthly) * q; } });
+  return { setup, monthly };
+}
+
+function renderBuilder(c) {
+  const b = c.builder, box = $('#builder');
+  if (!b || !(b.modules || []).length) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#b-title').textContent = b.title || '';
+  $('#b-sub').textContent = b.sub || '';
+  const by = modById();
+  // نشيل أي وحدة انحذفت من الإعدادات، ونثبّت الوحدات المقفولة
+  Object.keys(sel).forEach((id) => { if (!by[id]) delete sel[id]; });
+  mods().filter((m) => m.locked).forEach((m) => { sel[m.id] = 1; });
+
+  $('#b-presets').innerHTML = `<span>ابدأ من باقة:</span>` + (c.plans?.items || []).filter((p) => (p.modules || []).length)
+    .map((p, i) => `<button type="button" data-preset="${i}">${esc(p.name)}</button>`).join('') + `<button type="button" data-preset="clear" class="ghost">إعادة ضبط</button>`;
+
+  const groups = [...new Set(mods().map((m) => m.group || 'وحدات'))];
+  $('#b-mods').innerHTML = groups.map((g) => `<fieldset class="mgroup"><legend>${esc(g)}</legend><div class="mgrid">${
+    mods().filter((m) => (m.group || 'وحدات') === g).map((m) => {
+      const req = (m.requires || []).filter((r) => !by[r]?.locked).map((r) => by[r]?.name).filter(Boolean);   // الأساسي دائماً مفعّل، فما منكرره
+      return `<div class="mod" data-id="${esc(m.id)}">
+        <label class="mod-main"><input type="checkbox" data-mod="${esc(m.id)}"><span class="mod-box" aria-hidden="true"></span>
+          <span class="mod-txt"><b>${esc(m.name)}${m.locked ? ' <i class="mod-tag">أساسي</i>' : ''}</b><small>${esc(m.desc)}</small>${req.length ? `<em>يحتاج: ${esc(req.join('، '))}</em>` : ''}</span></label>
+        <span class="mod-price"><b>${money(m.setup)}</b> تجهيز${Number(m.monthly) ? ` · <b>${money(m.monthly)}</b>/شهر` : ''}${m.max > 0 ? ` <i>لكل ${esc(m.unit || 'وحدة')}</i>` : ''}</span>
+        ${m.max > 0 ? `<span class="qty" hidden><button type="button" data-q="-1" aria-label="أنقص">−</button><output>1</output><button type="button" data-q="1" aria-label="زِد">+</button><small>${esc(m.unit || '')}</small></span>` : ''}
+      </div>`;
+    }).join('')}</div></fieldset>`).join('');
+  syncBuilder();
+}
+
+function syncBuilder() {
+  if ($('#builder').hidden) return;
+  const by = modById();
+  $$('#b-mods .mod').forEach((el) => {
+    const id = el.dataset.id, m = by[id], on = !!sel[id], cb = $('input', el);
+    cb.checked = on; cb.disabled = !!m?.locked;
+    el.classList.toggle('is-on', on);
+    const q = $('.qty', el);
+    if (q) { q.hidden = !on; $('output', q).textContent = sel[id] || 1; }
+  });
+  const { setup, monthly } = totals(), yearly = billing === 'yearly', amount = yearly ? monthly * 10 : monthly;
+  const lines = Object.entries(sel).map(([id, q]) => ({ m: by[id], q })).filter((x) => x.m);
+  $('#b-mini-sum').innerHTML = `<b>${money(setup)}</b> تجهيز · <b>${money(amount)}</b>/${yearly ? 'سنة' : 'شهر'}`;
+  $('#b-rc').innerHTML = `
+    <div class="rc-head"><span class="rc-logo">PrimeView</span><span>فاتورة باقتك</span></div>
+    <div class="rc-row" style="margin-top:10px"><span>عدد الوحدات: ${lines.length}</span><span>${yearly ? 'سنوي' : 'شهري'}</span></div>
+    <div class="rc-sep"></div>
+    <ul class="rc-lines">${lines.map(({ m, q }) => `<li><span>${esc(m.name)}${m.max > 0 ? ` × ${q}` : ''}</span><b>${money(Number(m.setup) * q)}</b></li>`).join('')}</ul>
+    <div class="rc-sep"></div>
+    <div class="rc-row"><span>تجهيز لمرة واحدة</span><b>${money(setup)}</b></div>
+    <div class="rc-row" style="margin-top:6px"><span>الاشتراك</span><span class="rc-big amount">${money(amount)} <small>/ ${yearly ? 'سنة' : 'شهر'}</small></span></div>
+    <div class="rc-barcode" aria-hidden="true"></div>
+    <div class="rc-foot">فاتورة تقديرية · السعر النهائي يُؤكَّد معك</div>`;
+
+  // اقتراح باقة جاهزة تغطي الاختيار وأوفر
+  const ids = Object.keys(sel), tip = $('#b-suggest');
+  const better = (current.plans?.items || []).filter((p) => (p.modules || []).length && ids.every((id) => p.modules.includes(id))
+    && Number(p.setup) <= setup && Number(p.monthly) <= monthly && (Number(p.setup) < setup || Number(p.monthly) < monthly))
+    .sort((a, b) => (Number(a.setup) + Number(a.monthly) * 12) - (Number(b.setup) + Number(b.monthly) * 12))[0];
+  tip.hidden = !better;
+  if (better) {
+    const save = (setup - Number(better.setup)) + (monthly - Number(better.monthly)) * 12;
+    tip.innerHTML = `باقة <b>${esc(better.name)}</b> الجاهزة بتغطي اختياراتك وأوفر${save > 0 ? ` (توفير حوالي ${esc(money(save))} بالسنة الأولى)` : ''}. <button type="button" data-plan="${esc(better.name)}">اختر هذه الباقة</button>`;
+  }
+  fitBill();
+}
+
+// الفاتورة + النموذج ممكن يكونوا أطول من الشاشة: منثبّتهم بحيث يضل أسفلهم (المجموع وزر الإرسال) ظاهر
+function fitBill() {
+  const el = $('.b-bill'); if (!el || $('#builder').hidden) return;
+  el.style.setProperty('--bill-top', `${Math.min(84, innerHeight - el.offsetHeight - 80)}px`);   // 80: فوق زر واتساب العائم
+}
+addEventListener('resize', fitBill);
+if ('ResizeObserver' in window) new ResizeObserver(fitBill).observe($('.b-bill'));   // الخطوط والاقتراح بيغيّروا الطول
+
+$('#b-presets').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-preset]'); if (!b) return;
+  sel = {};
+  if (b.dataset.preset !== 'clear') (current.plans.items.filter((p) => (p.modules || []).length)[+b.dataset.preset].modules || []).forEach((id) => addWithDeps(id, 1));
+  mods().filter((m) => m.locked).forEach((m) => { sel[m.id] = 1; });
+  syncBuilder();
+});
+$('#b-mods').addEventListener('change', (e) => {
+  const cb = e.target.closest('[data-mod]'); if (!cb) return;
+  if (cb.checked) addWithDeps(cb.dataset.mod); else dropWithDependents(cb.dataset.mod);
+  syncBuilder();
+});
+$('#b-mini').addEventListener('click', () => $('.b-bill').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }));
+$('#b-mods').addEventListener('click', (e) => {
+  const qb = e.target.closest('[data-q]'); if (!qb) return;
+  const id = qb.closest('.mod').dataset.id, m = modById()[id];
+  const next = Math.min(m.max, Math.max(1, (sel[id] || 1) + Number(qb.dataset.q)));
+  sel[id] = next; syncBuilder();
+});
+$('#b-next').addEventListener('click', () => {
+  $('#b-next').hidden = true; $('#b-form').hidden = false;
+  $('#b-form').name.focus({ preventScroll: true });
+  $('#b-form').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+});
+$('#b-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, err = $('#b-error'); err.textContent = '';
+  const okName = f.name.value.trim().length >= 2, okPhone = digits(f.phone.value).length >= 7;
+  f.name.classList.toggle('is-bad', !okName); f.phone.classList.toggle('is-bad', !okPhone);
+  if (!okName || !okPhone) { err.textContent = 'اكتب اسمك ورقم جوالك حتى نقدر نتواصل معك.'; return; }
+  const btn = $('#b-send'); btn.disabled = true; btn.firstElementChild.textContent = 'جارِ الإرسال...';
+  const r = await submitOrder({ name: f.name.value.trim(), phone: f.phone.value.trim(), business: f.business.value.trim(), selection: sel, note: f.note.value.trim() });
+  btn.disabled = false; btn.firstElementChild.textContent = 'أرسل طلبي';
+  if (!r.ok) { err.textContent = r.error; return; }
+  f.hidden = true;
+  const d = $('#b-done'); d.hidden = false;
+  d.textContent = `وصلنا طلبك${r.order?.ref ? ` رقم ${r.order.ref}` : ''}. رح نتواصل معك على واتساب قريباً لتأكيد التفاصيل.`;
+  fitBill();
+});
+
 // ---------- الدفع الشهري/السنوي + النموذج ----------
 $$('.bill button').forEach((b) => b.addEventListener('click', () => {
   billing = b.dataset.bill;
   $$('.bill button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   renderPlans(current.plans);
   $$('.rc-printer').forEach((p) => p.style.setProperty('--p', 1));
+  syncBuilder();
 }));
 const form = $('#contactForm');
 document.addEventListener('click', (e) => {
