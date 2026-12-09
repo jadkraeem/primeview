@@ -7,18 +7,24 @@ import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber, registerSW }
 import { bootTool, openModal, withBusy } from './kit/kit.js';
 import { fmtTime, elapsed, minutesSince, LATE_MIN, STATUS, orderPlace, linesHTML, soundButton, beep, startOrdersFeed, setStatus } from './kit/orders-kit.js';
 import { qrCard, printCards } from './kit/qr.js';
+import { payDialog, METHODS } from './kit/pay-kit.js';
 
 let cafe = null, root = null, feed = null;
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
-let view = 'active';          // active | new | preparing | ready | today
+let view = 'active';          // active | new | preparing | ready | unpaid | today
 const fresh = new Set();
 const canManage = () => ['owner', 'manager'].includes(board.role);
+const canPay = () => !!cafe?.modules?.accounting && board.role !== 'kitchen';   // المحاسبة مفعّلة: الدفع على كل طلب
+const isUnpaid = (o) => !o.paid && o.status !== 'cancelled';
+const allDay = () => view === 'today' || view === 'unpaid';
 const tableUrl = (n) => new URL(`../m/?c=${encodeURIComponent(cafe.slug)}${n ? `&t=${n}` : ''}`, location.href).href;
 
 async function start() {
   const r = await bootTool({ sb, active: 'orders', title: '🧾 الطلبات', module: 'orders', label: 'أداة الطلبات' });
   if (!r) return;
   ({ cafe, root } = r);
+  const want = new URLSearchParams(location.search).get('view');
+  if (want === 'unpaid' && cafe.modules.accounting) view = 'unpaid';
   $('#top-actions').innerHTML = `<span class="conn" id="conn" title="الاتصال اللحظي بالطلبات"></span>
     <button class="btn btn-sm" id="sound-btn" type="button"></button>`;
   soundButton($('#sound-btn'));
@@ -33,7 +39,7 @@ async function start() {
     <div data-list><div class="state"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div>`;
   feed = startOrdersFeed({
     cafeId: cafe.id,
-    scope: () => (view === 'today' ? 'today' : 'active'),
+    scope: () => (allDay() ? 'today' : 'active'),
     onData: (data, newIds) => {
       board = data;
       if (newIds.length) {
@@ -52,27 +58,30 @@ async function start() {
 }
 
 // ---------- العرض ----------
-const FILTERS = [['active', 'الشغّالة'], ['new', 'جديد'], ['preparing', 'عم يتحضّر'], ['ready', 'جاهز'], ['today', 'كل اليوم']];
+const FILTERS = [['active', 'الشغّالة'], ['new', 'جديد'], ['preparing', 'عم يتحضّر'], ['ready', 'جاهز'], ['unpaid', '💵 مو مدفوع'], ['today', 'كل اليوم']];
 function render() {
   $('[data-settings]').classList.toggle('hidden', !canManage());
   $('[data-paused]').classList.toggle('hidden', board.settings.accepting);
   const live = board.orders.filter((o) => ['new', 'preparing', 'ready'].includes(o.status));
-  const count = (k) => (k === 'active' ? live.length : k === 'today' ? null : live.filter((o) => o.status === k).length);
-  $('[data-filters]').innerHTML = FILTERS.map(([k, label]) => {
+  const count = (k) => (k === 'active' ? live.length : k === 'today' ? null : k === 'unpaid' ? (allDay() ? board.orders : live).filter(isUnpaid).length : live.filter((o) => o.status === k).length);
+  $('[data-filters]').innerHTML = FILTERS.filter(([k]) => k !== 'unpaid' || canPay()).map(([k, label]) => {
     const n = count(k);
     return `<button class="btn btn-sm${view === k ? ' on' : ''}" type="button" role="tab" aria-selected="${view === k}" data-view="${k}">${label}${n ? ` <span class="badge num">${fmtNum(n)}</span>` : ''}</button>`;
   }).join('');
 
-  let list = view === 'today' ? [...board.orders].reverse() : view === 'active' ? live : live.filter((o) => o.status === view);
+  let list = view === 'today' ? [...board.orders].reverse() : view === 'unpaid' ? board.orders.filter(isUnpaid) : view === 'active' ? live : live.filter((o) => o.status === view);
   if (!list.length) {
-    $('[data-list]').innerHTML = `<div class="state"><div style="font-size:40px">🧾</div><h3>${view === 'today' ? 'ما في طلبات اليوم لسا' : 'ما في طلبات هلق'}</h3>
+    $('[data-list]').innerHTML = view === 'unpaid'
+      ? '<div class="state"><div style="font-size:40px">✅</div><h3>كل طلبات اليوم مدفوعة</h3><p>الطلبات اللي لسا ما انقبضت بتطلع هون.</p></div>'
+      : `<div class="state"><div style="font-size:40px">🧾</div><h3>${view === 'today' ? 'ما في طلبات اليوم لسا' : 'ما في طلبات هلق'}</h3>
       <p>الطلبات من منيو الطاولات بتطلع هون لحالها مع صوت تنبيه.</p></div>`;
     return;
   }
   if (view === 'today') {
     const sum = board.orders.filter((o) => o.status !== 'cancelled').reduce((a, o) => a + Number(o.total), 0);
     list = list.slice();
-    $('[data-list]').innerHTML = `<p class="muted" style="margin-bottom:12px">${fmtNum(board.orders.length)} طلب اليوم · مجموع غير الملغى: <b class="num">${esc(fmtPrice(sum))}</b></p>
+    const paid = board.orders.filter((o) => o.paid && o.status !== 'cancelled').reduce((a, o) => a + Number(o.total), 0);
+    $('[data-list]').innerHTML = `<p class="muted" style="margin-bottom:12px">${fmtNum(board.orders.length)} طلب اليوم · مجموع غير الملغى: <b class="num">${esc(fmtPrice(sum))}</b>${canPay() ? ` · المقبوض: <b class="num">${esc(fmtPrice(paid))}</b>` : ''}</p>
       <div class="orders-grid">${list.map(card).join('')}</div>`;
   } else {
     $('[data-list]').innerHTML = `<div class="orders-grid">${list.map(card).join('')}</div>`;
@@ -103,9 +112,13 @@ function card(o) {
     </div>
     <div class="order-foot">
       <span class="badge ${st.badge}">${st.label}</span>
+      ${canPay() && o.status !== 'cancelled' ? (o.paid ? `<span class="badge badge-paid">مدفوع ${esc(METHODS[o.pay_method] || '')}</span>` : '<span class="badge badge-unpaid">مو مدفوع</span>') : ''}
       <b class="num" style="margin-inline-start:auto">${esc(fmtPrice(o.total))}</b>
     </div>
-    ${live ? `<div class="order-foot">${acts}<button class="btn btn-sm btn-ghost" data-cancel type="button" aria-label="إلغاء الطلب">إلغاء</button></div>` : ''}
+    ${live || (canPay() && o.status === 'done') ? `<div class="order-foot">${live ? acts : ''}
+      ${canPay() && isUnpaid(o) ? '<button class="btn btn-add" data-pay type="button">💵 دفع</button>' : ''}
+      ${canPay() && o.paid && canManage() && o.status !== 'cancelled' ? '<button class="btn btn-sm btn-ghost" data-unpay type="button">تراجع عن الدفع</button>' : ''}
+      ${live ? '<button class="btn btn-sm btn-ghost" data-cancel type="button" aria-label="إلغاء الطلب">إلغاء</button>' : ''}</div>` : ''}
   </article>`;
 }
 
@@ -128,15 +141,34 @@ async function change(btn, id, to, reason = '') {
     if (i >= 0) board.orders[i] = o;
     fresh.delete(id);
     render();
-    if (to === 'done') toast(`الطلب #${o.no} انسلّم ✓`);
+    if (to === 'done') toast(`الطلب #${o.no} انسلّم ✓${canPay() && !o.paid ? ' · لسا مو مدفوع' : ''}`);
     else if (to === 'cancelled') toast(`انلغى الطلب #${o.no}`);
   } catch (e) { toast(errText(e), true); withBusy(btn, false); }
 }
+// ---------- الدفع ----------
+async function pay(id) {
+  const o = board.orders.find((x) => x.id === id);
+  const done = await payDialog(cafe.id, o);
+  if (!done) return;
+  const i = board.orders.findIndex((x) => x.id === id);
+  if (i >= 0) board.orders[i] = done;
+  render(); toast(`انقبض الطلب #${done.no} ✓`);
+}
+async function unpay(btn, id) {
+  withBusy(btn, true);
+  const { data, error } = await sb.rpc('order_unpay', { p_cafe: cafe.id, p_id: id });
+  if (error) { toast(errText(error), true); withBusy(btn, false); return; }
+  const i = board.orders.findIndex((x) => x.id === id);
+  if (i >= 0) board.orders[i] = data;
+  render(); toast(`انلغى دفع الطلب #${data.no}`);
+}
+
 async function cancelOrder(id) {
   const o = board.orders.find((x) => x.id === id);
   const m = openModal(`إلغاء الطلب #${o.no}`, `<form data-cancel-form>
     <div class="field"><label for="cx-reason">السبب (اختياري)</label><input class="input" id="cx-reason" name="reason" maxlength="120" placeholder="مثلاً: الزبون غيّر رأيه"></div>
     <div class="row"><button class="btn btn-red" type="submit">إلغاء الطلب</button><button class="btn" type="button" data-close>رجوع</button></div></form>`);
+  if (o.paid) m.body.querySelector('form').insertAdjacentHTML('afterbegin', `<p class="note">الطلب مدفوع (${esc(fmtPrice(o.total))}). الإلغاء يعني إنك رجّعت المبلغ للزبون، وبينشال من مبيعات الوردية.</p>`);
   m.body.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('[type=submit]');
@@ -168,7 +200,8 @@ async function newOrder() {
       <div data-ticket></div>
       <input class="input" data-note maxlength="200" placeholder="ملاحظة على الطلب (اختياري)" style="margin:10px 0">
       <p class="form-error" role="alert"></p>
-      <button class="btn btn-add" type="button" data-send style="width:100%">إرسال للمطبخ ✓</button>
+      <div class="row"><button class="btn btn-add" type="button" data-send style="flex:1">إرسال للمطبخ ✓</button>
+      ${canPay() ? '<button class="btn btn-gold" type="button" data-send data-and-pay style="flex:1">إرسال + دفع 💵</button>' : ''}</div>
     </div>`;
   const B = (s) => m.body.querySelector(s);
   const paint = () => {
@@ -182,7 +215,7 @@ async function newOrder() {
       <button class="btn btn-sm btn-icon" type="button" data-add="${l.it.id}" aria-label="زد">+</button></span></li>`).join('')}</ul>
       <div class="row" style="justify-content:space-between;margin-top:8px"><b>المجموع</b><b class="num pay-total" style="margin:0;font-size:22px">${esc(fmtPrice(total))}</b></div>`
       : '<p class="muted">اضغط على الأصناف لتضيفها للطلب.</p>';
-    B('[data-send]').disabled = !lines.length;
+    m.body.querySelectorAll('[data-send]').forEach((x) => { x.disabled = !lines.length; });
   };
   paint();
   B('[data-q]').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); paint(); });
@@ -205,8 +238,13 @@ async function newOrder() {
       withBusy(b, false);
       if (err) { B('.form-error').textContent = errText(err); return; }
       m.close(); toast(`انبعت الطلب #${o.no} للمطبخ ✓`);
-      if (view !== 'today' && view !== 'active' && view !== 'new') view = 'active';
+      if (view !== 'today' && view !== 'active' && view !== 'new' && view !== 'unpaid') view = 'active';
+      board.orders.push(o); render();
       feed.reload();
+      if (b.dataset.andPay !== undefined) {
+        const done = await payDialog(cafe.id, o);
+        if (done) { toast(`انقبض الطلب #${done.no} ✓`); feed.reload(); }
+      }
     }
   });
 }
@@ -262,10 +300,12 @@ document.addEventListener('click', (e) => {
   const id = Number(b.closest('[data-id]')?.dataset.id);
   if (b.dataset.view) {
     const was = view; view = b.dataset.view;
-    if ((was === 'today') !== (view === 'today')) feed.reload();
+    if ((was === 'today' || was === 'unpaid') !== allDay()) feed.reload();
     render();
   } else if (b.dataset.to) change(b, id, b.dataset.to);
   else if (b.dataset.cancel !== undefined) cancelOrder(id);
+  else if (b.dataset.pay !== undefined) pay(id);
+  else if (b.dataset.unpay !== undefined) unpay(b, id);
   else if (b.dataset.newOrder !== undefined) newOrder();
   else if (b.dataset.settings !== undefined) openSettings();
 });

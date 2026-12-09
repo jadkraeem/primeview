@@ -39,6 +39,7 @@
       <p class="form-error" role="alert"></p>
       <button class="btn btn-primary" type="submit">دخول</button>
       <button class="link-btn" type="button" data-go="activate">عندي كود تفعيل ←</button>
+      <button class="link-btn" type="button" data-go="activate" data-staff>أنا موظف وعندي كود ←</button>
       <div data-pv-credit></div>
     </form>
   </section>
@@ -47,10 +48,14 @@
   <section class="screen center hidden" id="activate">
     <form class="auth-card" id="activateForm" novalidate>
       <span class="logo"><span class="logo-mark" aria-hidden="true"><span></span></span><span class="logo-text">Prime<b>View</b></span></span>
-      <h1>تفعيل اشتراكك</h1>
+      <div class="seg-pv" id="actKind" role="group" aria-label="نوع الكود">
+        <button type="button" data-kind="cafe" class="on" aria-pressed="true">اشتراك مقهى</button>
+        <button type="button" data-kind="staff" aria-pressed="false">أنا موظف</button>
+      </div>
+      <h1 id="actTitle">تفعيل اشتراكك</h1>
       <p class="muted" id="actHint">أدخل الكود اللي وصلك منّا على واتساب بعد الدفع، واعمل حسابك.</p>
-      <label>كود التفعيل<input class="input code" name="code" dir="ltr" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
-      <label>اسم مقهاك<input class="input" name="cafe" maxlength="80" autocomplete="organization" required></label>
+      <label><span id="codeLabel">كود التفعيل</span><input class="input code" name="code" dir="ltr" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
+      <label class="cafe-only">اسم مقهاك<input class="input" name="cafe" maxlength="80" autocomplete="organization" required></label>
       <div class="new-only">
         <label>بريدك الإلكتروني<input class="input" name="email" type="email" dir="ltr" autocomplete="email" required></label>
         <label>كلمة سر جديدة (8 أحرف على الأقل)<input class="input" name="password" type="password" dir="ltr" autocomplete="new-password" minlength="8" required></label>

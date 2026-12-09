@@ -5,12 +5,17 @@
 import { $, esc, ROLE } from '../core.js';
 import { toolsCSS } from '../../js/brand-palette.js';
 
-// أدوات التطبيق الجاهزة (المفتاح = رقم الوحدة بالباقة)
+// أدوات التطبيق الجاهزة: module = الوحدة بالباقة (null = متاحة لكل باقة)، roles = مين بيشوفها
 export const TOOLS = [
-  { id: 'orders', icon: '🧾', label: 'الطلبات', href: 'orders.html' },
-  { id: 'kitchen', icon: '👨‍🍳', label: 'المطبخ', href: 'kitchen.html' },
-  { id: 'menu', icon: '🍔', label: 'إدارة المنيو', href: 'menu.html' },
+  { id: 'orders', module: 'orders', icon: '🧾', label: 'الطلبات', href: 'orders.html', roles: ['owner', 'manager', 'cashier'] },
+  { id: 'kitchen', module: 'kitchen', icon: '👨‍🍳', label: 'المطبخ', href: 'kitchen.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
+  { id: 'cash', module: 'accounting', icon: '💰', label: 'الصندوق والورديات', href: 'cash.html', roles: ['owner', 'manager', 'cashier'] },
+  { id: 'reports', module: 'accounting', icon: '📊', label: 'التقارير', href: 'reports.html', roles: ['owner', 'manager'] },
+  { id: 'menu', module: 'menu', icon: '🍔', label: 'إدارة المنيو', href: 'menu.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
+  { id: 'staff', module: null, icon: '👥', label: 'الموظفين', href: 'staff.html', roles: ['owner'] },
 ];
+/** الأدوات المفتوحة لهالمقهى ولدوري */
+export const toolsFor = (cafe) => TOOLS.filter((t) => (!t.module || cafe.modules?.[t.module]) && t.roles.includes(cafe.role));
 
 /** ألوان المقهى على تصميم ديلي دوز (الوضعين) */
 export function applyToolsBrand(cafe) {
@@ -21,7 +26,7 @@ export function applyToolsBrand(cafe) {
 
 /** الهيكل: القائمة الجانبية + الشريط العلوي. المحتوى بيرجع بـ #tab-root */
 export function renderShell(root, { cafe, active, title }) {
-  const tools = TOOLS.filter((t) => cafe.modules?.[t.id]);
+  const tools = toolsFor(cafe);
   root.innerHTML = `<div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="القائمة">
       <div class="side-brand"><span class="brand side-cafe">${esc(cafe.name)}<small>CAFE & MORE</small></span></div>
@@ -35,7 +40,7 @@ export function renderShell(root, { cafe, active, title }) {
         </div>
       </nav>
       <div class="side-user">
-        <div><b>${esc(cafe.name)}</b><small>${esc(ROLE[cafe.role] || '')}</small></div>
+        <div><b>${esc(cafe.member_name || cafe.name)}</b><small>${esc(ROLE[cafe.role] || '')}</small></div>
         <button class="btn btn-sm btn-ghost" id="logout" type="button" title="تسجيل الخروج">خروج ⎋</button>
       </div>
     </aside>
@@ -99,7 +104,7 @@ export function withBusy(btn, on) { btn.disabled = on; btn.classList.toggle('is-
 
 /** بداية أي أداة: الجلسة، المقهى، الألوان، الهيكل، وقفل الأداة إذا مو ضمن الباقة.
  *  بترجع { cafe, root } أو null إذا الأداة مقفولة (وبتعرض السبب). */
-export async function bootTool({ sb, active, title, module, label }) {
+export async function bootTool({ sb, active, title, module, label, roles }) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.replace('./'); return null; }
   const { data, error } = await sb.rpc('my_cafes');
@@ -113,7 +118,15 @@ export async function bootTool({ sb, active, title, module, label }) {
     try { localStorage.setItem('pv-theme', next); } catch { /* تجاهل */ }
   });
   $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('./'); });
-  if (!cafe.modules?.[module]) {
+  roles = roles || TOOLS.find((t) => t.id === active)?.roles;
+  if (roles && !roles.includes(cafe.role)) {
+    root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
+      <h3>${esc(label)} مو ضمن صلاحياتك</h3>
+      <p>هالأداة لـ${esc(roles.map((r) => ROLE[r]).join(' و'))}. إذا بتحتاجها اطلب من صاحب المقهى يغيّر دورك.</p>
+      <a class="btn btn-add" href="./">رجوع للأدوات</a></div>`;
+    return null;
+  }
+  if (module && !cafe.modules?.[module]) {
     const expired = cafe.state === 'expired' && cafe.subscribed?.[module];
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
       <h3>${expired ? 'اشتراكك منتهي' : `${esc(label)} مو ضمن باقتك`}</h3>

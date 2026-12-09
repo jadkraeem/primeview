@@ -83,3 +83,20 @@ body.modal-open { overflow: hidden; }
 .k-page .k-col-head { top: 58px; }
 @media (max-width: 900px) { .k-page .k-col-head { top: 58px; } }
 .main-area > .page { margin: 0 auto; }
+
+/* الموظفين */
+.staff-card { display: grid; gap: 6px; align-content: start; }
+.staff-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.staff-card header b { font-size: 17px; min-width: 0; overflow-wrap: anywhere; }
+.staff-card p { font-size: 13px; overflow-wrap: anywhere; }
+.staff-card .row { margin-top: 4px; }
+.invite-code { font-size: clamp(26px, 7vw, 36px); font-weight: 700; color: var(--gold); letter-spacing: 3px; margin: 8px 0 14px; user-select: all; }
+.status-opts .btn small { font-weight: 500; }
+.status-opts .btn { text-align: start; white-space: normal; height: auto; padding-block: 10px; }
+
+/* الصندوق والتقارير */
+.panel .field-wide { flex-basis: 100%; margin: 0; }
+.switch-row small { display: block; font-size: 12px; }
+.kpis .kpi b { display: block; overflow-wrap: anywhere; }
+.order-foot .badge-paid, .order-foot .badge-unpaid { flex: 0 0 auto; }
+@media (max-width: 700px) { .ch-grid-2 { grid-template-columns: 1fr; } }
