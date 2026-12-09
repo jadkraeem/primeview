@@ -71,3 +71,15 @@ body.modal-open { overflow: hidden; }
   .link-row { flex-direction: column; }
 }
 .tile-thumb .fl-back { opacity: .55; }
+
+/* الطلبات والمطبخ */
+.order.off { opacity: .6; }
+.orders-grid .order-foot .badge { flex: 0 0 auto; }
+.filters .btn .badge { margin-inline-start: 4px; }
+.seg { flex-wrap: wrap; }
+.k-board .order-foot .btn { min-height: 52px; font-size: 16px; }
+.k-top { display: flex; align-items: center; gap: 10px; }
+.page.k-page { padding: 0; max-width: none; }
+.k-page .k-col-head { top: 58px; }
+@media (max-width: 900px) { .k-page .k-col-head { top: 58px; } }
+.main-area > .page { margin: 0 auto; }

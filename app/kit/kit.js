@@ -7,6 +7,8 @@ import { toolsCSS } from '../../js/brand-palette.js';
 
 // أدوات التطبيق الجاهزة (المفتاح = رقم الوحدة بالباقة)
 export const TOOLS = [
+  { id: 'orders', icon: '🧾', label: 'الطلبات', href: 'orders.html' },
+  { id: 'kitchen', icon: '👨‍🍳', label: 'المطبخ', href: 'kitchen.html' },
   { id: 'menu', icon: '🍔', label: 'إدارة المنيو', href: 'menu.html' },
 ];
 
@@ -94,3 +96,30 @@ export function confirmDialog(text, okLabel = 'تأكيد', danger = true) {
 
 /** زر مشغول: دوّارة ديلي دوز */
 export function withBusy(btn, on) { btn.disabled = on; btn.classList.toggle('is-busy', on); }
+
+/** بداية أي أداة: الجلسة، المقهى، الألوان، الهيكل، وقفل الأداة إذا مو ضمن الباقة.
+ *  بترجع { cafe, root } أو null إذا الأداة مقفولة (وبتعرض السبب). */
+export async function bootTool({ sb, active, title, module, label }) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.replace('./'); return null; }
+  const { data, error } = await sb.rpc('my_cafes');
+  const cafe = !error && data?.[0];
+  if (!cafe) { location.replace('./'); return null; }
+  applyToolsBrand(cafe);
+  const root = renderShell($('#app'), { cafe, active, title });
+  $('#themeBtn').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('pv-theme', next); } catch { /* تجاهل */ }
+  });
+  $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('./'); });
+  if (!cafe.modules?.[module]) {
+    const expired = cafe.state === 'expired' && cafe.subscribed?.[module];
+    root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
+      <h3>${expired ? 'اشتراكك منتهي' : `${esc(label)} مو ضمن باقتك`}</h3>
+      <p>${expired ? 'بياناتك محفوظة كلها. جدّد اشتراكك وبترجع الأداة تشتغل متل ما كانت.' : 'ضيف هالأداة لباقتك لتقدر تستعملها.'}</p>
+      <a class="btn btn-add" href="./">رجوع للأدوات</a></div>`;
+    return null;
+  }
+  return { cafe, root };
+}

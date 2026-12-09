@@ -1,0 +1,274 @@
+// =========================================================
+// تطبيق PrimeView — أداة «الطلبات» (الكاشير) بتصميم ديلي دوز
+// الطلبات اللحظية من منيو الطاولات والسفري، طلب من الكاونتر، إعدادات الطاولات وأكواد QR.
+// الصلاحيات والأسعار بالقاعدة (pv_0006)؛ هون الواجهة بس.
+// =========================================================
+import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber, registerSW } from './core.js';
+import { bootTool, openModal, withBusy } from './kit/kit.js';
+import { fmtTime, elapsed, minutesSince, LATE_MIN, STATUS, orderPlace, linesHTML, soundButton, beep, startOrdersFeed, setStatus } from './kit/orders-kit.js';
+import { qrCard, printCards } from './kit/qr.js';
+
+let cafe = null, root = null, feed = null;
+let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
+let view = 'active';          // active | new | preparing | ready | today
+const fresh = new Set();
+const canManage = () => ['owner', 'manager'].includes(board.role);
+const tableUrl = (n) => new URL(`../m/?c=${encodeURIComponent(cafe.slug)}${n ? `&t=${n}` : ''}`, location.href).href;
+
+async function start() {
+  const r = await bootTool({ sb, active: 'orders', title: '🧾 الطلبات', module: 'orders', label: 'أداة الطلبات' });
+  if (!r) return;
+  ({ cafe, root } = r);
+  $('#top-actions').innerHTML = `<span class="conn" id="conn" title="الاتصال اللحظي بالطلبات"></span>
+    <button class="btn btn-sm" id="sound-btn" type="button"></button>`;
+  soundButton($('#sound-btn'));
+  root.innerHTML = `
+    <div class="page-head"><h2>الطلبات</h2>
+      <div class="row">
+        <button class="btn btn-add" type="button" data-new-order>+ طلب جديد</button>
+        <button class="btn hidden" type="button" data-settings>⚙️ الطاولات والإعدادات</button>
+      </div></div>
+    <p class="note hidden" data-paused>⏸️ استقبال الطلبات من المنيو موقّف هلق. الزبون بيشوف المنيو بس. شغّله من «الإعدادات».</p>
+    <div class="filters" data-filters role="tablist" aria-label="تصفية الطلبات"></div>
+    <div data-list><div class="state"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div>`;
+  feed = startOrdersFeed({
+    cafeId: cafe.id,
+    scope: () => (view === 'today' ? 'today' : 'active'),
+    onData: (data, newIds) => {
+      board = data;
+      if (newIds.length) {
+        newIds.forEach((id) => fresh.add(id));
+        beep(3);
+        const o = data.orders.find((x) => x.id === newIds[0]);
+        toast(newIds.length > 1 ? `${fmtNum(newIds.length)} طلبات جديدة` : `طلب جديد #${o.no} · ${orderPlace(o)}`);
+        setTimeout(() => { newIds.forEach((id) => fresh.delete(id)); }, 6000);
+      }
+      render();
+    },
+    onConn: (s) => { const c = $('#conn'); if (c) c.className = `conn ${s}`; },
+    onError: (e) => toast(errText(e), true),
+  });
+  setInterval(tick, 1000);
+}
+
+// ---------- العرض ----------
+const FILTERS = [['active', 'الشغّالة'], ['new', 'جديد'], ['preparing', 'عم يتحضّر'], ['ready', 'جاهز'], ['today', 'كل اليوم']];
+function render() {
+  $('[data-settings]').classList.toggle('hidden', !canManage());
+  $('[data-paused]').classList.toggle('hidden', board.settings.accepting);
+  const live = board.orders.filter((o) => ['new', 'preparing', 'ready'].includes(o.status));
+  const count = (k) => (k === 'active' ? live.length : k === 'today' ? null : live.filter((o) => o.status === k).length);
+  $('[data-filters]').innerHTML = FILTERS.map(([k, label]) => {
+    const n = count(k);
+    return `<button class="btn btn-sm${view === k ? ' on' : ''}" type="button" role="tab" aria-selected="${view === k}" data-view="${k}">${label}${n ? ` <span class="badge num">${fmtNum(n)}</span>` : ''}</button>`;
+  }).join('');
+
+  let list = view === 'today' ? [...board.orders].reverse() : view === 'active' ? live : live.filter((o) => o.status === view);
+  if (!list.length) {
+    $('[data-list]').innerHTML = `<div class="state"><div style="font-size:40px">🧾</div><h3>${view === 'today' ? 'ما في طلبات اليوم لسا' : 'ما في طلبات هلق'}</h3>
+      <p>الطلبات من منيو الطاولات بتطلع هون لحالها مع صوت تنبيه.</p></div>`;
+    return;
+  }
+  if (view === 'today') {
+    const sum = board.orders.filter((o) => o.status !== 'cancelled').reduce((a, o) => a + Number(o.total), 0);
+    list = list.slice();
+    $('[data-list]').innerHTML = `<p class="muted" style="margin-bottom:12px">${fmtNum(board.orders.length)} طلب اليوم · مجموع غير الملغى: <b class="num">${esc(fmtPrice(sum))}</b></p>
+      <div class="orders-grid">${list.map(card).join('')}</div>`;
+  } else {
+    $('[data-list]').innerHTML = `<div class="orders-grid">${list.map(card).join('')}</div>`;
+  }
+}
+
+function card(o) {
+  const live = ['new', 'preparing', 'ready'].includes(o.status);
+  const mins = minutesSince(o.created_at);
+  const cls = o.status === 'new' || o.status === 'preparing' ? (mins >= LATE_MIN ? 'late' : mins >= LATE_MIN * 0.7 ? 'warn' : '') : '';
+  const st = STATUS[o.status];
+  const acts = {
+    new: `<button class="btn btn-gold" data-to="preparing" type="button">قبول 👨‍🍳</button><button class="btn btn-ok" data-to="ready" type="button">جاهز ✓</button>`,
+    preparing: `<button class="btn btn-ok" data-to="ready" type="button">جاهز ✓</button>`,
+    ready: `<button class="btn btn-gold" data-to="done" type="button">تم التسليم ✓</button>`,
+  }[o.status] || '';
+  return `<article class="order ${cls}${fresh.has(o.id) ? ' is-new' : ''}${live ? '' : ' off'}" data-id="${o.id}">
+    <div class="order-head">
+      <b>${esc(orderPlace(o))}</b>
+      <span class="muted num" style="font-size:13px">#${fmtNum(o.no)} · ${esc(fmtTime(o.created_at))}</span>
+      <span class="timer num" ${o.status === 'new' || o.status === 'preparing' ? `data-since="${esc(o.created_at)}"` : ''}>${o.status === 'new' || o.status === 'preparing' ? elapsed(o.created_at) : '✓'}</span>
+    </div>
+    <div class="order-body">
+      ${linesHTML(o)}
+      ${o.note ? `<div class="order-line"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}
+      ${o.phone ? `<div class="order-line muted">📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a></div>` : ''}
+      ${o.status === 'cancelled' && o.cancel_reason ? `<div class="order-line muted">سبب الإلغاء: ${esc(o.cancel_reason)}</div>` : ''}
+    </div>
+    <div class="order-foot">
+      <span class="badge ${st.badge}">${st.label}</span>
+      <b class="num" style="margin-inline-start:auto">${esc(fmtPrice(o.total))}</b>
+    </div>
+    ${live ? `<div class="order-foot">${acts}<button class="btn btn-sm btn-ghost" data-cancel type="button" aria-label="إلغاء الطلب">إلغاء</button></div>` : ''}
+  </article>`;
+}
+
+/** المؤقتات كل ثانية بلا إعادة رسم */
+function tick() {
+  document.querySelectorAll('.order [data-since]').forEach((el) => {
+    el.textContent = elapsed(el.dataset.since);
+    const m = minutesSince(el.dataset.since), c = el.closest('.order');
+    c.classList.toggle('late', m >= LATE_MIN);
+    c.classList.toggle('warn', m < LATE_MIN && m >= LATE_MIN * 0.7);
+  });
+}
+
+// ---------- تغيير الحالة ----------
+async function change(btn, id, to, reason = '') {
+  withBusy(btn, true);
+  try {
+    const o = await setStatus(cafe.id, id, to, reason);
+    const i = board.orders.findIndex((x) => x.id === id);
+    if (i >= 0) board.orders[i] = o;
+    fresh.delete(id);
+    render();
+    if (to === 'done') toast(`الطلب #${o.no} انسلّم ✓`);
+    else if (to === 'cancelled') toast(`انلغى الطلب #${o.no}`);
+  } catch (e) { toast(errText(e), true); withBusy(btn, false); }
+}
+async function cancelOrder(id) {
+  const o = board.orders.find((x) => x.id === id);
+  const m = openModal(`إلغاء الطلب #${o.no}`, `<form data-cancel-form>
+    <div class="field"><label for="cx-reason">السبب (اختياري)</label><input class="input" id="cx-reason" name="reason" maxlength="120" placeholder="مثلاً: الزبون غيّر رأيه"></div>
+    <div class="row"><button class="btn btn-red" type="submit">إلغاء الطلب</button><button class="btn" type="button" data-close>رجوع</button></div></form>`);
+  m.body.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type=submit]');
+    await change(btn, id, 'cancelled', e.target.reason.value.trim());
+    m.close();
+  });
+}
+
+// ---------- طلب جديد (كاونتر / طاولة / سفري) ----------
+let menuCache = null;
+async function newOrder() {
+  const m = openModal('+ طلب جديد', '<div class="state"><div class="spinner"></div>جارٍ تحميل المنيو…</div>', { wide: true });
+  const { data, error } = await sb.rpc('menu_admin', { p_cafe: cafe.id });
+  if (error) { m.body.innerHTML = `<p class="form-error">${esc(errText(error))}</p>`; return; }
+  menuCache = data;
+  const cart = new Map();   // id → qty
+  let kind = 'counter', q = '';
+  const items = () => menuCache.items.filter((i) => i.available && (!q || i.name.toLowerCase().includes(q)));
+  const nTables = Math.max(board.settings.tables, 1);
+  m.body.innerHTML = `
+    <div class="row" style="margin-bottom:12px">
+      <div class="seg" data-kind>${[['counter', 'كاونتر'], ['table', 'طاولة'], ['takeaway', 'سفري']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select class="input hidden" data-table style="width:auto" aria-label="رقم الطاولة">${Array.from({ length: nTables }, (_, i) => `<option value="${i + 1}">طاولة ${i + 1}</option>`).join('')}</select>
+      <input class="input" data-name maxlength="40" placeholder="اسم الزبون (اختياري)" style="flex:1;min-width:140px">
+    </div>
+    <input class="input" type="search" data-q placeholder="ابحث عن صنف…" aria-label="ابحث عن صنف" style="margin-bottom:10px">
+    <div class="pos-tiles" data-tiles style="max-height:38vh;overflow:auto"></div>
+    <div class="card" style="margin-top:12px">
+      <div data-ticket></div>
+      <input class="input" data-note maxlength="200" placeholder="ملاحظة على الطلب (اختياري)" style="margin:10px 0">
+      <p class="form-error" role="alert"></p>
+      <button class="btn btn-add" type="button" data-send style="width:100%">إرسال للمطبخ ✓</button>
+    </div>`;
+  const B = (s) => m.body.querySelector(s);
+  const paint = () => {
+    B('[data-tiles]').innerHTML = items().map((it) => `<button class="pos-tile" type="button" data-add="${it.id}">
+      ${cart.get(it.id) ? `<span class="in-cart num">${fmtNum(cart.get(it.id))}</span>` : ''}<b>${esc(it.name)}</b><small class="num">${esc(fmtPrice(it.price))}</small></button>`).join('')
+      || '<p class="muted">ما في أصناف متوفرة بهالاسم.</p>';
+    const lines = [...cart].map(([id, n]) => ({ it: menuCache.items.find((x) => x.id === id), n }));
+    const total = lines.reduce((a, l) => a + l.it.price * l.n, 0);
+    B('[data-ticket]').innerHTML = lines.length ? `<ul class="mini-list">${lines.map((l) => `<li><span>${esc(l.it.name)}</span>
+      <span class="row" style="gap:4px"><button class="btn btn-sm btn-icon" type="button" data-dec="${l.it.id}" aria-label="أنقص">−</button><b class="num">${fmtNum(l.n)}</b>
+      <button class="btn btn-sm btn-icon" type="button" data-add="${l.it.id}" aria-label="زد">+</button></span></li>`).join('')}</ul>
+      <div class="row" style="justify-content:space-between;margin-top:8px"><b>المجموع</b><b class="num pay-total" style="margin:0;font-size:22px">${esc(fmtPrice(total))}</b></div>`
+      : '<p class="muted">اضغط على الأصناف لتضيفها للطلب.</p>';
+    B('[data-send]').disabled = !lines.length;
+  };
+  paint();
+  B('[data-q]').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); paint(); });
+  m.body.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.k) {
+      kind = b.dataset.k;
+      m.body.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x === b));
+      B('[data-table]').classList.toggle('hidden', kind !== 'table');
+    } else if (b.dataset.add) { const id = Number(b.dataset.add); cart.set(id, Math.min(50, (cart.get(id) || 0) + 1)); paint(); }
+    else if (b.dataset.dec) { const id = Number(b.dataset.dec), n = (cart.get(id) || 0) - 1; if (n > 0) cart.set(id, n); else cart.delete(id); paint(); }
+    else if (b.dataset.send !== undefined) {
+      withBusy(b, true);
+      const { data: o, error: err } = await sb.rpc('staff_place_order', {
+        p_cafe: cafe.id, p_kind: kind, p_table: kind === 'table' ? Number(B('[data-table]').value) : null,
+        p_name: B('[data-name]').value.trim(), p_note: B('[data-note]').value.trim(),
+        p_lines: [...cart].map(([id, qty]) => ({ id, qty })),
+      });
+      withBusy(b, false);
+      if (err) { B('.form-error').textContent = errText(err); return; }
+      m.close(); toast(`انبعت الطلب #${o.no} للمطبخ ✓`);
+      if (view !== 'today' && view !== 'active' && view !== 'new') view = 'active';
+      feed.reload();
+    }
+  });
+}
+
+// ---------- الإعدادات وأكواد الطاولات ----------
+function openSettings() {
+  const s = board.settings;
+  const m = openModal('⚙️ الطاولات والإعدادات', `<form data-set-form novalidate>
+    <div class="field"><label for="st-tables">عدد الطاولات</label><input class="input num" id="st-tables" name="tables" inputmode="numeric" dir="ltr" value="${s.tables}"></div>
+    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="accepting" ${s.accepting ? 'checked' : ''}> استقبال الطلبات من المنيو (الزبون بيطلب من جواله)</label><br>
+    <label class="check" style="margin-bottom:14px"><input type="checkbox" name="takeaway" ${s.takeaway ? 'checked' : ''}> السفري من المنيو (بالاسم ورقم الجوال)</label>
+    <p class="form-error" role="alert"></p>
+    <button class="btn btn-add" type="submit">💾 حفظ</button>
+  </form>
+  <hr style="border:0;border-top:1px dashed var(--line);margin:18px 0">
+  <h3 style="color:var(--gold);font-size:16px;margin-bottom:6px">أكواد QR للطاولات</h3>
+  <p class="muted" style="margin-bottom:10px">كل طاولة إلها كود برقمها: الزبون بيمسحه وبيطلب، والطلب بيوصلك مكتوب عليه رقم الطاولة.</p>
+  <div class="row"><button class="btn" type="button" data-print-tables>🖨️ طباعة أكواد الطاولات (${fmtNum(s.tables)})</button>
+    <button class="btn" type="button" data-print-takeaway>🖨️ كود السفري / المنيو العام</button></div>`);
+  const f = m.body.querySelector('form');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const n = parseNumber(f.tables.value);
+    if (n === null || n > 200) { $('.form-error', f).textContent = 'عدد الطاولات من 0 لـ 200.'; f.tables.focus(); return; }
+    const btn = f.querySelector('[type=submit]');
+    withBusy(btn, true);
+    const { error } = await sb.rpc('order_settings_save', { p_cafe: cafe.id, p_tables: n, p_accepting: f.accepting.checked, p_takeaway: f.takeaway.checked });
+    withBusy(btn, false);
+    if (error) { $('.form-error', f).textContent = errText(error); return; }
+    board.settings = { tables: n, accepting: f.accepting.checked, takeaway: f.takeaway.checked };
+    m.close(); toast('انحفظت الإعدادات ✓'); render();
+  });
+  m.body.querySelector('[data-print-tables]').addEventListener('click', async (e) => {
+    const n = board.settings.tables;
+    if (!n) { toast('حدّد عدد الطاولات أول.', true); return; }
+    withBusy(e.target, true);
+    const cards = [];
+    for (let t = 1; t <= n; t++) cards.push(await qrCard(cafe, tableUrl(t), { line: 'امسح الكود واطلب من طاولتك', badge: `طاولة ${t}` }));
+    withBusy(e.target, false);
+    await printCards(cards);
+  });
+  m.body.querySelector('[data-print-takeaway]').addEventListener('click', async () => {
+    const cv = await qrCard(cafe, tableUrl(0), { line: board.settings.takeaway ? 'امسح الكود واطلب سفري' : 'امسح الكود لتشوف المنيو' });
+    await printCards([cv, cv, cv, cv]);
+  });
+}
+
+// ---------- الأحداث ----------
+document.addEventListener('click', (e) => {
+  if (!root || !root.contains(e.target)) return;
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  const id = Number(b.closest('[data-id]')?.dataset.id);
+  if (b.dataset.view) {
+    const was = view; view = b.dataset.view;
+    if ((was === 'today') !== (view === 'today')) feed.reload();
+    render();
+  } else if (b.dataset.to) change(b, id, b.dataset.to);
+  else if (b.dataset.cancel !== undefined) cancelOrder(id);
+  else if (b.dataset.newOrder !== undefined) newOrder();
+  else if (b.dataset.settings !== undefined) openSettings();
+});
+
+registerSW();
+start().catch(() => toast('تعذّر التحميل. تأكد من الإنترنت.', true));

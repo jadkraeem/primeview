@@ -6,6 +6,7 @@
 import { sb, $, $$, esc, toast, errText, parseNumber, fmtNum, fmtPrice, mediaUrl, uploadImage, removeImages, registerSW } from './core.js';
 import { applyToolsBrand, renderShell, openModal, confirmDialog, withBusy } from './kit/kit.js';
 import { artSvg, catCode } from '../js/item-art.js';
+import { qrMatrix, drawQr, qrCard, printCards, downloadCanvas } from './kit/qr.js';
 
 let cafe = null, root = null;
 let menu = { can_edit: false, categories: [], items: [] };
@@ -353,59 +354,12 @@ async function deleteCat(id) {
 }
 
 // ---------- الرابط والـ QR ----------
-function qrMatrix(text) {
-  const qr = window.qrcode(0, 'M');
-  qr.addData(text, 'Byte'); qr.make();
-  return qr;
-}
-function drawQr(ctx, qr, x, y, size) {
-  const n = qr.getModuleCount(), cell = size / (n + 8), off = cell * 4;   // هامش 4 خانات (معيار المسح)
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, size, size);
-  ctx.fillStyle = '#111111';
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    if (qr.isDark(r, c)) ctx.fillRect(Math.floor(x + off + c * cell), Math.floor(y + off + r * cell), Math.ceil(cell), Math.ceil(cell));
-  }
-}
-// بطاقة للطباعة أو التنزيل: اسم المقهى + الكود + جملة توضيح
-async function qrCard() {
-  await document.fonts?.ready;
-  const W = 1200, H = 1600, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = cafe.brand_color; ctx.fillRect(0, 0, W, 26);
-  ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = '#14201f';
-  let fs = 92;
-  const head = (s) => `800 ${s}px "Cairo", sans-serif`;
-  ctx.font = head(fs);
-  while (ctx.measureText(cafe.name).width > W - 140 && fs > 40) { fs -= 4; ctx.font = head(fs); }
-  ctx.fillText(cafe.name, W / 2, 190);
-  ctx.font = '600 50px "Cairo", sans-serif'; ctx.fillStyle = '#4a5250';
-  ctx.fillText('امسح الكود لتشوف المنيو', W / 2, 290);
-  drawQr(ctx, qrMatrix(menuUrl()), 150, 360, 900);
-  ctx.font = '600 30px "Cairo", sans-serif'; ctx.fillStyle = '#8a8f8b';
-  ctx.fillText('PrimeView · برايم فيو', W / 2, 1520);
-  return cv;
-}
 async function copyLink() {
   try { await navigator.clipboard.writeText(menuUrl()); toast('انتسخ الرابط ✓'); }
   catch { $('[data-link]').select(); toast('حدّد الرابط وانسخه', true); }
 }
-async function downloadQr() {
-  const cv = await qrCard();
-  cv.toBlob((b) => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(b); a.download = `menu-qr-${cafe.slug}.png`;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }, 'image/png');
-}
-async function printQr() {
-  const src = (await qrCard()).toDataURL('image/png');
-  $('#printSheet').innerHTML = Array.from({ length: 4 }, () => `<img src="${src}" alt="">`).join('');
-  await Promise.all($$('#printSheet img').map((i) => i.decode().catch(() => {})));
-  window.print();
-}
+async function downloadQr() { downloadCanvas(await qrCard(cafe, menuUrl()), `menu-qr-${cafe.slug}.png`); }
+async function printQr() { const cv = await qrCard(cafe, menuUrl()); await printCards([cv, cv, cv, cv]); }
 
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
