@@ -86,7 +86,16 @@
     <h3>إعدادات المقهى</h3>
     <form id="cafeForm" novalidate>
       <label>اسم المقهى<input class="input" name="name" maxlength="80" required></label>
-      <label>لون الهوية<span class="color-row"><input type="color" name="color"><span class="muted">بيظهر بأدوات مقهاك</span></span></label>
+      <label>لون الهوية<span class="color-row"><input type="color" name="color"><span class="muted">بيظهر بأدوات مقهاك وبالمنيو</span></span></label>
+      <div class="logo-field" id="logoField">
+        <span class="field-label">لوغو المقهى</span>
+        <div class="logo-row">
+          <span class="cafe-mark lg" id="logoPreview" aria-hidden="true"></span>
+          <label class="btn btn-ghost btn-sm" id="logoPick">اختيار صورة<input id="logoInput" type="file" accept="image/*" class="sr-only"></label>
+          <button class="link-btn danger" id="logoRemove" type="button">شيل اللوغو</button>
+        </div>
+        <small class="muted">بيتحفظ مباشرة. الأفضل صورة مربّعة بخلفية سادة.</small>
+      </div>
       <p class="form-error" role="alert"></p>
       <button class="btn btn-primary btn-sm" type="submit">حفظ</button>
     </form>

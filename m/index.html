@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>المنيو</title>
+  <meta name="description" content="منيو المقهى: الأصناف والأسعار محدّثة دائماً.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" id="favicon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+  <meta name="theme-color" content="#f7f3ec" id="themeColor">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="menu.css">
+  <script src="../vendor/supabase.js" defer></script>
+</head>
+<body>
+  <!-- الحالات: تحميل، غير موجود، متوقف -->
+  <div class="state" id="state" role="status">
+    <div class="skeleton" aria-hidden="true"><i class="sk-logo"></i><i class="sk-line w60"></i><i class="sk-line w40"></i><i class="sk-card"></i><i class="sk-card"></i><i class="sk-card"></i></div>
+    <span class="sr-only">جارِ تحميل المنيو…</span>
+  </div>
+
+  <div class="page hidden" id="page">
+    <header class="hero">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><span class="sun" aria-hidden="true">☀️</span><span class="moon" aria-hidden="true">🌙</span></button>
+      <span class="logo" id="logo" aria-hidden="true"></span>
+      <h1 id="cafeName"></h1>
+      <p class="sub">المنيو</p>
+    </header>
+
+    <nav class="cats" id="cats" aria-label="أقسام المنيو"></nav>
+
+    <div class="search-wrap">
+      <input class="search" id="search" type="search" placeholder="ابحث بالمنيو…" aria-label="ابحث بالمنيو" autocomplete="off">
+    </div>
+
+    <main id="list"></main>
+    <p class="no-results hidden" id="noResults">ما لقينا شي بهالاسم.</p>
+    <footer class="foot" data-pv-credit></footer>
+  </div>
+
+  <dialog class="sheet" id="itemSheet">
+    <form method="dialog"><button class="sheet-close" aria-label="إغلاق">✕</button></form>
+    <div id="sheetBody"></div>
+  </dialog>
+
+  <script src="../js/pv-credit.js" defer></script>
+  <script type="module" src="menu.js"></script>
+</body>
+</html>

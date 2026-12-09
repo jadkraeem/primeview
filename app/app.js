@@ -4,22 +4,12 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, fetchSiteContent, mergeContent } from '../js/config.js';
 import { DEFAULT_CONTENT } from '../js/content.js';
+import { sb, $, $$, esc, digits, ROLE, toast, busy, errText, applyBrand, cafeMarkHTML, uploadImage, removeImages, bindThemeButton, registerSW } from './core.js';
 
-// جلسة منفصلة عن صفحة الإعدادات (نفس الموقع، حسابات مختلفة)
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'pv-app-auth' },
-});
-
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
-const digits = (n) => String(n || '').replace(/[^\d]/g, '');
 const fmtDay = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'long' }).format(new Date(d));
-const ROLE = { owner: 'المالك', manager: 'مدير', cashier: 'كاشير', kitchen: 'مطبخ' };
 
 // الأدوات اللي صارت جاهزة بالتطبيق (رقم الوحدة ← رابطها). بتنضاف مرحلة بمرحلة.
-const READY = {};
+const READY = { menu: 'menu.html' };
 // وحدات هي خدمات من فريقنا مو أدوات بالتطبيق
 const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'priority']);
 
@@ -28,14 +18,6 @@ let cafe = null;
 
 // ---------- أدوات صغيرة ----------
 function show(id) { ['loading', 'login', 'activate', 'home'].forEach((x) => $(`#${x}`).classList.toggle('hidden', x !== id)); }
-function toast(msg, isErr = false) {
-  const box = $('#toasts');
-  while (box.children.length >= 2) box.firstElementChild.remove();
-  const t = document.createElement('div');
-  t.className = `toast${isErr ? ' err' : ''}`; t.textContent = msg; box.append(t);
-  setTimeout(() => t.remove(), isErr ? 6000 : 3500);
-}
-function busy(btn, on, label) { btn.disabled = on; if (label) btn.textContent = label; }
 const waLink = (text) => {
   const p = (content.contact?.phones || []).find((x) => x.whatsapp && digits(x.number));
   return p ? `https://wa.me/${digits(p.number)}?text=${encodeURIComponent(text)}` : '';
@@ -43,8 +25,8 @@ const waLink = (text) => {
 
 // ---------- الشاشة الرئيسية ----------
 function renderHome() {
-  document.documentElement.style.setProperty('--cafe', cafe.brand_color);
-  $('#cafeMark').textContent = [...cafe.name.trim()][0] || '☕';
+  applyBrand(cafe);
+  $('#cafeMark').innerHTML = cafeMarkHTML(cafe);
   $('#cafeName').textContent = cafe.name;
   $('#cafeRole').textContent = ROLE[cafe.role] || '';
   $('#settingsBtn').classList.toggle('hidden', !['owner', 'manager'].includes(cafe.role));
@@ -162,14 +144,42 @@ $('#activateForm').code.addEventListener('input', (e) => {
 $('#settingsBtn').addEventListener('click', () => {
   const f = $('#cafeForm');
   f.name.value = cafe.name; f.color.value = cafe.brand_color; $('.form-error', f).textContent = '';
+  $('#logoField').classList.toggle('hidden', !cafe.modules.menu);
+  renderLogo();
   $('#settingsDlg').showModal();
+});
+
+// اللوغو: بيظهر بالتطبيق وبمنيو الزبائن
+function renderLogo() {
+  $('#logoPreview').innerHTML = cafeMarkHTML(cafe);
+  $('#logoRemove').classList.toggle('hidden', !cafe.logo_url);
+}
+$('#logoInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0]; e.target.value = '';
+  if (!file) return;
+  const label = $('#logoPick'), old = label.textContent;
+  label.classList.add('is-busy'); label.textContent = 'جارِ الرفع...';
+  try {
+    const path = await uploadImage(cafe.id, file, 512);
+    const { data: prev, error } = await sb.rpc('set_cafe_logo', { p_cafe: cafe.id, p_path: path });
+    if (error) { await removeImages([path]); throw new Error(errText(error)); }
+    await removeImages([prev]);
+    cafe.logo_url = path; renderLogo(); renderHome(); toast('تم تحديث اللوغو ✓');
+  } catch (err) { toast(err.message, true); }
+  finally { label.classList.remove('is-busy'); label.textContent = old; }
+});
+$('#logoRemove').addEventListener('click', async () => {
+  const { data: prev, error } = await sb.rpc('set_cafe_logo', { p_cafe: cafe.id, p_path: '' });
+  if (error) { toast(errText(error), true); return; }
+  await removeImages([prev]);
+  cafe.logo_url = ''; renderLogo(); renderHome(); toast('انشال اللوغو');
 });
 $('#cafeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, err = $('.form-error', f), name = f.name.value.trim();
   if (name.length < 2) { err.textContent = 'اكتب اسم المقهى.'; return; }
   const { error } = await sb.rpc('update_my_cafe', { p_cafe: cafe.id, p_name: name, p_color: f.color.value });
-  if (error) { err.textContent = error.message; return; }
+  if (error) { err.textContent = errText(error); return; }
   $('#settingsDlg').close(); toast('تم الحفظ ✓'); loadCafe();
 });
 
@@ -179,12 +189,8 @@ document.addEventListener('click', async (e) => {
   if (go) { if (go.dataset.go === 'activate') activateMode(false); show(go.dataset.go); return; }
   if (e.target.closest('[data-action="signout"]')) { await sb.auth.signOut(); cafe = null; show('login'); }
 });
-$('#themeBtn').addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('pv-theme', next); } catch { /* تجاهل */ }
-});
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => { /* التطبيق يعمل بدونه */ });
+bindThemeButton($('#themeBtn'));
+registerSW();
 
 // المحتوى (أسماء الوحدات ورقم التواصل) من القاعدة، والافتراضي احتياط
 fetchSiteContent().then((saved) => { if (saved) { content = mergeContent(DEFAULT_CONTENT, saved); if (cafe) renderHome(); } });

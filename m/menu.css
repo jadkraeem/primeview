@@ -1,0 +1,112 @@
+/* =========================================================
+   منيو الزبون — هوية المقهى (--cafe) فوق خلفية هادئة، فاتح وغامق
+   ========================================================= */
+:root {
+  --bg: #f7f3ec; --card: #fffdf9; --line: #e8dfcf; --text: #1d2422; --muted: #6b6f68;
+  --soft: color-mix(in srgb, var(--cafe, #0e9f6e) 10%, var(--card));
+  --danger: #b4412f; --shadow: 0 10px 28px -18px rgba(40, 35, 20, .35);
+  --r: 20px; --r-sm: 14px; --pill: 999px;
+  --font: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-head: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #111615; --card: #1a201f; --line: #2a3331; --text: #f1ece3; --muted: #a3a89f;
+  --soft: color-mix(in srgb, var(--cafe, #0e9f6e) 16%, var(--card));
+  --danger: #f08a78; --shadow: 0 10px 28px -18px rgba(0, 0, 0, .7);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 74px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--font); -webkit-tap-highlight-color: transparent; }
+h1, h2 { font-family: var(--font-head); margin: 0; line-height: 1.3; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.page { width: min(760px, 100%); margin-inline: auto; padding-bottom: env(safe-area-inset-bottom); }
+
+/* ---------- الرأس ---------- */
+.hero { position: relative; display: grid; justify-items: center; gap: 6px; padding: 34px 20px 22px; text-align: center; }
+.hero::before { content: ''; position: absolute; inset: 0 0 30%; z-index: -1; border-radius: 0 0 40px 40px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cafe, #0e9f6e) 22%, transparent), transparent); }
+.logo { width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center; overflow: hidden;
+  background: var(--cafe, #0e9f6e); color: var(--on-cafe, #fff); font: 700 2rem var(--font-head); box-shadow: var(--shadow), 0 0 0 4px var(--card);
+  animation: pop .6s var(--ease) both; }
+.logo img { width: 100%; height: 100%; object-fit: cover; }
+.hero h1 { font-size: clamp(1.5rem, 5vw, 2rem); margin-top: 8px; animation: up .6s .08s var(--ease) both; }
+.sub { margin: 0; color: var(--muted); font-size: .95rem; animation: up .6s .14s var(--ease) both; }
+.theme-btn { position: absolute; top: max(14px, env(safe-area-inset-top)); inset-inline-end: 14px; width: 42px; height: 42px; border: 0; border-radius: 50%;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; font-size: 1rem; }
+:root[data-theme="dark"] .theme-btn .sun, :root:not([data-theme="dark"]) .theme-btn .moon { display: none; }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }
+@keyframes up { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------- شريط الأقسام ---------- */
+.cats { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.cats::-webkit-scrollbar { display: none; }
+.cats.dim { opacity: .5; }
+.cat { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--pill); color: var(--text); text-decoration: none;
+  font-weight: 600; font-size: .92rem; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); transition: background .25s, color .25s, box-shadow .25s; }
+.cat.on { background: var(--cafe, #0e9f6e); color: var(--on-cafe, #fff); box-shadow: none; }
+
+/* ---------- البحث ---------- */
+.search-wrap { padding: 14px 16px 0; }
+.search { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: var(--pill); background: var(--card); color: var(--text);
+  font: inherit; box-shadow: inset 0 0 0 1px var(--line); }
+.search:focus { outline: none; box-shadow: inset 0 0 0 2px var(--cafe, #0e9f6e); }
+.no-results { text-align: center; color: var(--muted); padding: 20px; }
+
+/* ---------- الأصناف ---------- */
+#list { display: grid; gap: 8px; padding: 6px 16px 10px; }
+.sec { padding-top: 14px; }
+.sec h2 { font-size: 1.15rem; margin: 0 4px 10px; display: flex; align-items: center; gap: 10px; }
+.sec h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.items { display: grid; gap: 10px; }
+@media (min-width: 640px) { .items { grid-template-columns: 1fr 1fr; } }
+.item { display: flex; align-items: stretch; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: var(--r-sm); background: var(--card); color: inherit;
+  font: inherit; text-align: start; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); transition: transform .25s var(--ease), box-shadow .25s; animation: up .45s var(--ease) both; }
+.item:hover { box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+.item:active { transform: scale(.985); }
+.item:focus-visible { outline: 2px solid var(--cafe, #0e9f6e); outline-offset: 2px; }
+.it-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-block: 2px; }
+.it-text b { font-weight: 600; font-size: 1.02rem; line-height: 1.45; }
+.it-text small { color: var(--muted); font-size: .86rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.it-price { margin-top: auto; padding-top: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 700; }
+.it-img { flex: none; width: 96px; height: 96px; border-radius: 12px; overflow: hidden; background: var(--soft); }
+.it-img img { width: 100%; height: 100%; object-fit: cover; }
+.item.out .it-img, .item.out b, .item.out .num { opacity: .5; }
+.item.out .num { text-decoration: line-through; }
+.badge-out { padding: 1px 10px; border-radius: var(--pill); font-size: .75rem; font-weight: 700; background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+
+/* ---------- تفاصيل الصنف ---------- */
+.sheet { width: min(480px, calc(100% - 24px)); max-height: 88vh; padding: 0; border: 0; border-radius: var(--r); background: var(--card); color: var(--text);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .5); overflow: auto; }
+.sheet[open] { animation: up .35s var(--ease) both; }
+.sheet::backdrop { background: rgba(10, 12, 12, .55); backdrop-filter: blur(3px); }
+.sheet-close { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 2; width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer;
+  background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font-size: 1rem; }
+.sheet-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--soft); }
+.sheet-text { display: grid; gap: 8px; padding: 18px 20px 22px; }
+.sheet-text h2 { font-size: 1.3rem; padding-inline-end: 40px; }
+.sheet-text p { margin: 0; color: var(--muted); }
+.it-price.big { font-size: 1.15rem; }
+
+/* ---------- الحالات ---------- */
+.state { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.msg { display: grid; justify-items: center; gap: 8px; text-align: center; max-width: 360px; }
+.msg.small { padding: 40px 0; }
+.msg-ico { font-size: 2.4rem; }
+.msg h1 { font-size: 1.35rem; }
+.msg p { margin: 0; color: var(--muted); }
+.skeleton { width: min(760px, 100%); display: grid; justify-items: center; gap: 12px; align-self: start; padding-top: 34px; }
+.skeleton i { display: block; border-radius: 14px; background: linear-gradient(90deg, var(--card), var(--line), var(--card)); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
+.sk-logo { width: 84px; height: 84px; border-radius: 26px !important; }
+.sk-line { height: 18px; } .w60 { width: 60%; } .w40 { width: 35%; margin-bottom: 18px; }
+.sk-card { width: 100%; height: 96px; }
+@keyframes sh { to { background-position: -200% 0; } }
+
+.foot { padding: 18px 12px 26px; color: var(--muted); }
