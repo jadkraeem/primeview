@@ -11,6 +11,7 @@ export const TOOLS = [
   { id: 'kitchen', module: 'kitchen', icon: '👨‍🍳', label: 'المطبخ', href: 'kitchen.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'cash', module: 'accounting', icon: '💰', label: 'الصندوق والورديات', href: 'cash.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'reports', module: 'accounting', icon: '📊', label: 'التقارير', href: 'reports.html', roles: ['owner', 'manager'] },
+  { id: 'inventory', module: 'inventory', icon: '📦', label: 'المخزون', href: 'inventory.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'menu', module: 'menu', icon: '🍔', label: 'إدارة المنيو', href: 'menu.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'staff', module: null, icon: '👥', label: 'الموظفين', href: 'staff.html', roles: ['owner'] },
 ];

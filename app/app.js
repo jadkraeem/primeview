@@ -10,7 +10,7 @@ import { toolsFor } from './kit/kit.js';
 const fmtDay = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'long' }).format(new Date(d));
 
 // الأدوات اللي صارت جاهزة بالتطبيق (رقم الوحدة ← رابطها). بتنضاف مرحلة بمرحلة.
-const READY = { menu: 'menu.html', orders: 'orders.html', kitchen: 'kitchen.html', accounting: 'cash.html' };
+const READY = { menu: 'menu.html', orders: 'orders.html', kitchen: 'kitchen.html', accounting: 'cash.html', inventory: 'inventory.html' };
 // وحدات هي خدمات من فريقنا مو أدوات بالتطبيق
 const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'priority']);
 
