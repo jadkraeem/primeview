@@ -1,10 +1,11 @@
 // =========================================================
-// منيو الزبون (رابط الـ QR): /m/?c=<رابط المقهى>[&t=<رقم الطاولة>]
+// منيو الزبون (رابط الـ QR): /m/?c=<رابط المقهى>[&t=<رقم الطاولة>][&card=<رمز بطاقة الولاء>]
 // بتصميم منيو ديلي دوز، بلون المقهى (درجات من brand-palette).
 // بيقرأ من دالة public_menu بس (ما في وصول للجداول)، وبيتحدّث لحاله
 // لما صاحب المقهى يعدّل (إشارة على قناة 'menu:<رقم المقهى>').
 // الطلب (إذا وحدة الطلبات مفعّلة): سلة + فاتورة ديلي دوز، والسعر بينحسب بالسيرفر
 // (public_place_order). بعد الإرسال الزبون بيتابع حالة طلبه لحظياً ('order:<رمز الطلب>').
+// بطاقة الولاء: رابط البطاقة بيحفظها على الجوال، فبتطلع «بطاقتي» فوق، وكل طلب من هالجوال بينربط فيها (والختم مع الدفع).
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js';
@@ -24,13 +25,15 @@ const tableParam = /^\d{1,3}$/.test(params.get('t') || '') ? Number(params.get('
 const hasAr = (s) => /[؀-ۿ]/.test(s);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const icon = (name) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[name]}</svg>`;
-const CART_KEY = `pv-cart-${slug}`, TRACK_KEY = `pv-track-${slug}`, CONTACT_KEY = 'pv-contact';
+const CART_KEY = `pv-cart-${slug}`, TRACK_KEY = `pv-track-${slug}`, CONTACT_KEY = 'pv-contact', CARD_KEY = `pv-card-${slug}`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let data = null, client = null, menuCh = null, loadedAt = 0;
 let cart = [];                 // [{ id, name, price, qty, note }]
 let mode = null;               // 'table' | 'takeaway' | null (عرض بس)
 let sheetView = null;          // 'item' | 'order' | 'track'
 let errMsg = '', sending = false, lastFocus = null;
+let loyal = null;              // بطاقة الولاء المحفوظة على هالجوال (من public_loyalty_card)
 
 // ---------- الاتصال ----------
 async function rpc(fn, body) {
@@ -128,7 +131,8 @@ function ctl(it) {
 
 function paintNav() {
   const s = totals(), t = tracked();
-  $('#navActs').innerHTML = `${t ? `<button class="chip track-chip" type="button" data-open-track>طلبك #${fmtNum(t.no)}</button>` : ''}
+  $('#navActs').innerHTML = `${loyal ? `<button class="chip${loyal.ready ? ' ready' : ''}" type="button" data-open-card aria-label="بطاقتي: ${fmtNum(loyal.stamps)} من ${fmtNum(loyal.needed)} أختام">${loyal.ready ? '🎁' : '🎟️'}<span class="n">${fmtNum(Math.min(loyal.stamps, loyal.needed))}/${fmtNum(loyal.needed)}</span></button>` : ''}
+    ${t ? `<button class="chip track-chip" type="button" data-open-track>طلبك #${fmtNum(t.no)}</button>` : ''}
     ${mode ? `<button class="chip" type="button" data-open-order aria-label="عرض الطلب">طلبي<span class="n">${fmtNum(s.n)}</span></button>` : ''}`;
   $('#cartN').textContent = fmtNum(s.n);
   $('#cartT').textContent = `${fmtNum(s.t)} ${CUR}`;
@@ -302,12 +306,45 @@ async function sendOrder() {
     });
     cart = []; saveCart();
     track(o);
+    attachCard(o.token);
     sending = false;
     sync();
     showTrack(o, true);
   } catch (e) {
     sending = false; errMsg = e.message; drawOrder();
   }
+}
+
+// ---------- بطاقة الولاء ----------
+const cardToken = () => { try { const t = localStorage.getItem(CARD_KEY); return t && UUID.test(t) ? t : null; } catch { return null; } };
+async function loadCard() {
+  const t = cardToken(); if (!t) return;
+  try {
+    const c = await rpc('public_loyalty_card', { p_token: t });
+    loyal = c.found && c.cafe.slug === slug ? c : null;
+  } catch { /* بنجرّب بعدين */ }
+  if (data) { paintNav(); if (sheetView === 'card') showCard(); }
+}
+// طلب من هالجوال = بينربط بالبطاقة (والختم بينحط لما ينقبض)
+async function attachCard(orderToken) {
+  const t = cardToken(); if (!t || !loyal) return;
+  try { if (await rpc('public_loyalty_attach', { p_card: t, p_order: orderToken })) toast('🎟️ طلبك انربط ببطاقتك'); } catch { /* مو ضروري */ }
+}
+function showCard(animate = false) {
+  const c = loyal; if (!c) return;
+  const have = Math.min(c.stamps, c.needed), left = c.needed - c.stamps;
+  const html = `${rcHead('بطاقة الولاء')}
+    <div class="rc-row" style="margin-top:10px"><span>${esc(c.name || 'بطاقتي')}</span><span dir="ltr">${esc(c.phone)}</span></div>
+    <div class="rc-sep"></div>
+    <div class="rc-stamps" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} أختام">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? '☕' : ''}</i>`).join('')}</div>
+    <div class="rc-sep"></div>
+    ${c.ready ? `<p class="track-msg">🎁 مكافأتك جاهزة: ${esc(c.reward)}! قول للكاشير.</p>`
+      : `<div class="rc-row"><span>ناقصك</span><b>${fmtNum(left)} ${left === 1 ? 'ختم' : 'أختام'}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
+    ${c.rewards ? `<div class="rc-row"><span>مكافآت أخدتها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
+    <div class="rc-sep"></div>
+    <p style="text-align:center;opacity:.75">كل طلب مدفوع = ختم. اطلب من هالجوال، أو اعطي رقمك للكاشير.</p>
+    <button type="button" class="rc-btn" data-close><span>تمام</span><span>✓</span></button>`;
+  if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
 }
 
 // ---------- متابعة الطلب ----------
@@ -383,6 +420,7 @@ document.addEventListener('click', (e) => {
     if (d.close !== undefined) { closeSheet(); return; }
     if (d.openOrder !== undefined || b.id === 'cartBtn') { errMsg = ''; drawOrder(true); return; }
     if (d.openTrack !== undefined) { refreshTrack(true); return; }
+    if (d.openCard !== undefined) { showCard(true); loadCard(); return; }
     if (d.send !== undefined) { sendOrder(); return; }
   }
   const card = e.target.closest('[data-item]');
@@ -435,10 +473,21 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (Date.now() - loadedAt > 60000) load(true);
   refreshTrack();
+  loadCard();
 });
 
 if (!slug) stateMsg('🔍', 'المنيو غير موجود', 'امسح كود الـ QR الموجود على الطاولة.');
 else {
   loadCart();
-  load().then(() => { const t = tracked(); if (t && data) { listenOrder(t.token); refreshTrack(); } });
+  // رابط البطاقة: منحفظها ومنشيلها من العنوان (حتى لو حدا صوّر الشاشة أو شارك الرابط)
+  const fromLink = params.get('card');
+  if (fromLink && UUID.test(fromLink)) {
+    try { localStorage.setItem(CARD_KEY, fromLink); } catch { /* تجاهل */ }
+    params.delete('card'); history.replaceState(null, '', `${location.pathname}?${params}${location.hash}`);
+  }
+  load().then(async () => {
+    const t = tracked(); if (t && data) { listenOrder(t.token); refreshTrack(); }
+    await loadCard();
+    if (fromLink && loyal && !sheetView) showCard(true);
+  });
 }

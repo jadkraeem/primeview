@@ -4,11 +4,14 @@
 // =========================================================
 import { sb, esc, fmtNum, fmtPrice, parseNumber, errText } from '../core.js';
 import { openModal, withBusy } from './kit.js';
+import { loyaltyBox } from './loyalty-kit.js';
 
 export const METHODS = { cash: '💵 كاش', card: '💳 بطاقة', transfer: '📲 تحويل' };
 
-/** نافذة الدفع على طلب. بترجع الطلب بعد الدفع أو null إذا انسكّرت */
-export function payDialog(cafeId, o) {
+/** نافذة الدفع على طلب. بترجع الطلب بعد الدفع أو null إذا انسكّرت.
+ *  cafe = المقهى (إذا بطاقة الولاء مفعّلة بيطلع صندوق ربط البطاقة) */
+export function payDialog(cafe, o) {
+  const cafeId = cafe.id;
   return new Promise((resolve) => {
     let method = 'cash', done = false;
     const total = Number(o.total);
@@ -23,9 +26,11 @@ export function payDialog(cafeId, o) {
         <div class="pay-quick">${quick.map((q) => `<button class="btn btn-sm" type="button" data-q="${q}">${esc(fmtNum(q))}</button>`).join('')}</div>
         <div class="pay-change hidden" data-change></div>
       </div>
+      ${cafe.modules?.loyalty ? '<div class="loy-box" data-loy></div>' : ''}
       <p class="form-error" role="alert"></p>
       <button class="btn btn-add" type="button" data-pay style="width:100%;margin-top:6px">تأكيد الدفع ✓</button>`);
     const B = (s) => m.body.querySelector(s);
+    if (B('[data-loy]')) loyaltyBox(B('[data-loy]'), cafe, o);
     const change = () => {
       const got = parseNumber(B('#pay-got').value), box = B('[data-change]');
       if (got === null || method !== 'cash') { box.classList.add('hidden'); return; }

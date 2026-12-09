@@ -107,6 +107,7 @@ function card(o) {
     <div class="order-body">
       ${linesHTML(o)}
       ${o.note ? `<div class="order-line"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}
+      ${o.card ? `<div class="order-line muted">🎟️ ${esc(o.card.name || o.card.phone)}${o.card.stamped ? ' · انختم ✓' : ''}</div>` : ''}
       ${o.phone ? `<div class="order-line muted">📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a></div>` : ''}
       ${o.status === 'cancelled' && o.cancel_reason ? `<div class="order-line muted">سبب الإلغاء: ${esc(o.cancel_reason)}</div>` : ''}
     </div>
@@ -148,7 +149,7 @@ async function change(btn, id, to, reason = '') {
 // ---------- الدفع ----------
 async function pay(id) {
   const o = board.orders.find((x) => x.id === id);
-  const done = await payDialog(cafe.id, o);
+  const done = await payDialog(cafe, o);
   if (!done) return;
   const i = board.orders.findIndex((x) => x.id === id);
   if (i >= 0) board.orders[i] = done;
@@ -242,7 +243,7 @@ async function newOrder() {
       board.orders.push(o); render();
       feed.reload();
       if (b.dataset.andPay !== undefined) {
-        const done = await payDialog(cafe.id, o);
+        const done = await payDialog(cafe, o);
         if (done) { toast(`انقبض الطلب #${done.no} ✓`); feed.reload(); }
       }
     }

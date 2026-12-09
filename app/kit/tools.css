@@ -100,3 +100,25 @@ body.modal-open { overflow: hidden; }
 .kpis .kpi b { display: block; overflow-wrap: anywhere; }
 .order-foot .badge-paid, .order-foot .badge-unpaid { flex: 0 0 auto; }
 @media (max-width: 700px) { .ch-grid-2 { grid-template-columns: 1fr; } }
+
+/* بطاقة الولاء */
+.loy-box { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+.loy-linked { background: var(--gold-soft); border-radius: var(--r-sm, 12px); padding: 10px 12px; font-size: 14px; margin-bottom: 8px; }
+.stamps { display: flex; flex-wrap: wrap; gap: 8px; }
+.stamps span { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stamps span.on { border: 2px solid var(--gold); background: var(--gold-soft); color: var(--gold); font-size: 20px; }
+.stamps.sm { flex-wrap: nowrap; gap: 4px; }
+.stamps.sm span { width: 14px; height: 14px; font-size: 0; border-width: 1.5px; }
+.stamps.sm span.on { background: var(--gold); font-size: 0; }
+.loy-search { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.loy-search .input { flex: 1 1 220px; font-size: 18px; }
+.loy-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.loy-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.loy-card header b { font-size: 20px; }
+.loy-reward { background: var(--ok-soft); color: var(--ok); border-radius: var(--r-sm, 12px); padding: 10px 12px; font-weight: 700; }
+.nfc-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.nfc-row .link-row input { font-size: 12px; }
+@media (max-width: 640px) { .nfc-row { grid-template-columns: 1fr; } }
+.loy-card header > div:first-child { min-width: 0; }
+.loy-card header .row { flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
+.loy-card > .row { flex-wrap: wrap; }
