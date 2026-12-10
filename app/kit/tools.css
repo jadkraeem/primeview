@@ -147,3 +147,18 @@ body.modal-open { overflow: hidden; }
 .ai-form textarea { flex: 1; resize: none; min-height: 48px; }
 .ai-foot { font-size: 12.5px; margin-top: 6px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+/* ---------- الطباعة: شكل الفاتورة والمعاينة ---------- */
+.receipt-design { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; max-width: 1060px; margin-bottom: 22px; }
+.receipt-design h3 { margin-bottom: 4px; }
+.receipt-design textarea { resize: vertical; border-radius: var(--r-sm); }
+.rc-flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 12px; }
+.rc-preview { position: sticky; top: 76px; text-align: center; max-width: 100%; overflow: auto; }
+.rc-preview.static { position: static; }
+.receipt-frame { display: block; margin: 6px auto 0; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; box-shadow: var(--shadow); color-scheme: light; }
+.kiosk-steps { padding-inline-start: 20px; display: grid; gap: 8px; line-height: 1.7; }
+.kiosk-steps .btn { margin-inline-start: 6px; }
+@media (max-width: 860px) { .receipt-design { grid-template-columns: minmax(0, 1fr); } .rc-preview { position: static; } }
+@media (max-width: 640px) { .pr-kinds { grid-template-columns: 1fr; } }
+.order-foot .k-print { flex: 0 0 auto; min-width: 56px; }
+.order-print .btn { min-height: 38px; }

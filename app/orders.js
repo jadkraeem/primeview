@@ -8,6 +8,7 @@ import { bootTool, openModal, withBusy } from './kit/kit.js';
 import { fmtTime, elapsed, minutesSince, LATE_MIN, STATUS, orderPlace, linesHTML, soundButton, beep, startOrdersFeed, setStatus } from './kit/orders-kit.js';
 import { qrCard, printCards } from './kit/qr.js';
 import { payDialog, METHODS } from './kit/pay-kit.js';
+import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog } from './kit/print-kit.js';
 
 let cafe = null, root = null, feed = null;
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
@@ -26,8 +27,11 @@ async function start() {
   const want = new URLSearchParams(location.search).get('view');
   if (want === 'unpaid' && cafe.modules.accounting) view = 'unpaid';
   $('#top-actions').innerHTML = `<span class="conn" id="conn" title="الاتصال اللحظي بالطلبات"></span>
+    <button class="btn btn-sm" id="auto-btn" type="button"></button>
     <button class="btn btn-sm" id="sound-btn" type="button"></button>`;
   soundButton($('#sound-btn'));
+  autoPrintButton($('#auto-btn'));
+  startPrintLog();
   root.innerHTML = `
     <div class="page-head"><h2>الطلبات</h2>
       <div class="row">
@@ -48,6 +52,7 @@ async function start() {
         const o = data.orders.find((x) => x.id === newIds[0]);
         toast(newIds.length > 1 ? `${fmtNum(newIds.length)} طلبات جديدة` : `طلب جديد #${o.no} · ${orderPlace(o)}`);
         setTimeout(() => { newIds.forEach((id) => fresh.delete(id)); }, 6000);
+        if (autoPrintOn()) autoTickets(newIds);
       }
       render();
     },
@@ -55,6 +60,33 @@ async function start() {
     onError: (e) => toast(errText(e), true),
   });
   setInterval(tick, 1000);
+}
+
+// ---------- الطباعة ----------
+/** طباعة تلقائية لورقة المطبخ (للطلبات الجديدة اللي ما انطبعتلها ورقة) */
+function autoTickets(ids) {
+  ids.map((id) => board.orders.find((x) => x.id === id)).filter((o) => o && !o.ticket_at)
+    .forEach((o) => { o.ticket_at = new Date().toISOString(); printKitchen(cafe.id, { ...o, ticket_at: null }); });
+}
+async function ticket(btn, id) {
+  const o = board.orders.find((x) => x.id === id);
+  if (!o) return;
+  withBusy(btn, true);
+  const d = await printKitchen(cafe.id, o);
+  withBusy(btn, false);
+  if (d) replace(d);
+}
+async function invoice(btn, id, extra = {}) {
+  const o = board.orders.find((x) => x.id === id) || extra;
+  if (!o?.id) return;
+  if (btn) withBusy(btn, true);
+  const d = await printInvoice(cafe.id, { ...o, ...extra });
+  if (btn) withBusy(btn, false);
+  if (d) replace(d);
+}
+function replace(d) {
+  const i = board.orders.findIndex((x) => x.id === d.id);
+  if (i >= 0) { board.orders[i] = d; render(); }
 }
 
 // ---------- العرض ----------
@@ -120,6 +152,9 @@ function card(o) {
       ${canPay() && isUnpaid(o) ? '<button class="btn btn-add" data-pay type="button">💵 دفع</button>' : ''}
       ${canPay() && o.paid && canManage() && o.status !== 'cancelled' ? '<button class="btn btn-sm btn-ghost" data-unpay type="button">تراجع عن الدفع</button>' : ''}
       ${live ? '<button class="btn btn-sm btn-ghost" data-cancel type="button" aria-label="إلغاء الطلب">إلغاء</button>' : ''}</div>` : ''}
+    ${o.status !== 'cancelled' ? `<div class="order-foot order-print">
+      <button class="btn btn-sm btn-ghost" data-ticket type="button">🎫 ${o.ticket_at ? 'نسخة ورقة المطبخ' : 'ورقة المطبخ'}</button>
+      <button class="btn btn-sm btn-ghost" data-invoice type="button">🧾 ${o.printed_at ? 'نسخة الفاتورة' : 'الفاتورة'}</button></div>` : ''}
   </article>`;
 }
 
@@ -154,6 +189,7 @@ async function pay(id) {
   const i = board.orders.findIndex((x) => x.id === id);
   if (i >= 0) board.orders[i] = done;
   render(); toast(`انقبض الطلب #${done.no} ✓`);
+  if (done.print) invoice(null, done.id, { got: done.got, change: done.change });
 }
 async function unpay(btn, id) {
   withBusy(btn, true);
@@ -244,7 +280,11 @@ async function newOrder() {
       feed.reload();
       if (b.dataset.andPay !== undefined) {
         const done = await payDialog(cafe, o);
-        if (done) { toast(`انقبض الطلب #${done.no} ✓`); feed.reload(); }
+        if (done) {
+          toast(`انقبض الطلب #${done.no} ✓`);
+          if (done.print) await printInvoice(cafe.id, done);
+          feed.reload();
+        }
       }
     }
   });
@@ -307,6 +347,8 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.cancel !== undefined) cancelOrder(id);
   else if (b.dataset.pay !== undefined) pay(id);
   else if (b.dataset.unpay !== undefined) unpay(b, id);
+  else if (b.dataset.ticket !== undefined) ticket(b, id);
+  else if (b.dataset.invoice !== undefined) invoice(b, id);
   else if (b.dataset.newOrder !== undefined) newOrder();
   else if (b.dataset.settings !== undefined) openSettings();
 });

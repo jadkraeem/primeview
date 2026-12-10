@@ -6,6 +6,7 @@ import { sb, $, toast, errText, fmtNum, registerSW } from './core.js';
 import { bootTool, withBusy } from './kit/kit.js';
 import { fmtTime, elapsed, minutesSince, LATE_MIN, orderPlace, linesHTML, soundButton, beep, startOrdersFeed, setStatus } from './kit/orders-kit.js';
 import { esc } from './core.js';
+import { printKitchen, autoPrintOn, autoPrintButton, startPrintLog } from './kit/print-kit.js';
 
 let cafe = null, root = null, orders = [];
 const fresh = new Set();
@@ -21,8 +22,11 @@ async function start() {
   ({ cafe, root } = r);
   root.classList.add('k-page');
   $('#top-actions').innerHTML = `<span class="conn" id="conn" title="الاتصال اللحظي بالطلبات"></span>
+    <button class="btn btn-sm" id="auto-btn" type="button"></button>
     <button class="btn btn-sm" id="sound-btn" type="button"></button>`;
   soundButton($('#sound-btn'));
+  autoPrintButton($('#auto-btn'));
+  startPrintLog();
   root.innerHTML = '<div class="k-board" id="board"><div class="state" style="grid-column:1/-1"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div>';
   startOrdersFeed({
     cafeId: cafe.id,
@@ -33,6 +37,11 @@ async function start() {
         beep(3);
         toast(newIds.length > 1 ? `${fmtNum(newIds.length)} طلبات جديدة` : `طلب جديد · ${orderPlace(orders.find((o) => o.id === newIds[0]))}`);
         setTimeout(() => newIds.forEach((id) => fresh.delete(id)), 6000);
+        // طباعة تلقائية لورقة المطبخ (للطلبات اللي ما انطبعتلها ورقة)
+        if (autoPrintOn()) {
+          newIds.map((id) => orders.find((o) => o.id === id)).filter((o) => o && !o.ticket_at)
+            .forEach((o) => { printKitchen(cafe.id, o); o.ticket_at = new Date().toISOString(); });
+        }
       }
       render();
     },
@@ -52,7 +61,8 @@ function card(o, col) {
       <span class="timer num" ${done ? '' : `data-since="${esc(o.created_at)}"`}>${done ? '✓' : elapsed(o.created_at)}</span>
     </div>
     <div class="order-body">${linesHTML(o)}${o.note ? `<div class="order-line"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}</div>
-    ${col.action ? `<div class="order-foot"><button class="btn ${col.action.cls}" data-to="${col.action.to}" type="button">${col.action.label}</button></div>` : ''}
+    <div class="order-foot">${col.action ? `<button class="btn ${col.action.cls}" data-to="${col.action.to}" type="button">${col.action.label}</button>` : ''}
+      <button class="btn btn-sm btn-ghost k-print" data-ticket type="button" aria-label="اطبع ورقة المطبخ" title="${o.ticket_at ? 'انطبعت ورقتها · اطبع نسخة' : 'اطبع ورقة المطبخ'}">🖨️${o.ticket_at ? ' ✓' : ''}</button></div>
   </article>`;
 }
 
@@ -77,6 +87,16 @@ function tick() {
 }
 
 document.addEventListener('click', async (e) => {
+  const pb = e.target.closest('[data-ticket]');
+  if (pb && root?.contains(pb) && !pb.disabled) {
+    const o = orders.find((x) => x.id === Number(pb.closest('[data-id]').dataset.id));
+    if (!o) return;
+    withBusy(pb, true);
+    const d = await printKitchen(cafe.id, o);
+    withBusy(pb, false);
+    if (d) { orders[orders.indexOf(o)] = d; render(); }
+    return;
+  }
   const btn = e.target.closest('[data-to]');
   if (!btn || !root?.contains(btn) || btn.disabled) return;
   const id = Number(btn.closest('[data-id]').dataset.id);

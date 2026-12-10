@@ -7,8 +7,10 @@ import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber, registerSW }
 import { bootTool, openModal, confirmDialog, withBusy } from './kit/kit.js';
 import { fmtTime } from './kit/orders-kit.js';
 import { onCafeChanges } from './kit/pay-kit.js';
+import { printShift, startPrintLog } from './kit/print-kit.js';
 
 let cafe = null, root = null, cur = null, past = null;
+const canPrint = () => !!cafe?.modules?.orders;   // الطباعة جزء من أداة الطلبات
 const boss = () => ['owner', 'manager'].includes(cur?.role);
 const fmtWhen = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
 const dayOf = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date(ts));
@@ -22,6 +24,7 @@ async function start() {
   if (!r) return;
   ({ cafe, root } = r);
   $('#top-actions').innerHTML = '<span class="conn" id="conn" title="التحديث اللحظي"></span>';
+  if (canPrint()) startPrintLog();
   root.innerHTML = '<div data-body><div class="state"><div class="spinner"></div>جارٍ التحميل…</div></div>';
   await load();
   onCafeChanges(cafe.id, load, { onConn: (s) => { const c = $('#conn'); if (c) c.className = `conn ${s}`; } });
@@ -94,12 +97,13 @@ function historyHTML() {
   if (!boss()) return '';
   if (!past?.length) return '<section class="section"><h3>الورديات السابقة</h3><p class="muted">لسا ما في ورديات مسكّرة.</p></section>';
   return `<section class="section"><h3>الورديات السابقة</h3><div class="table-wrap"><table class="data"><thead><tr>
-      <th>الفتح</th><th>الإغلاق</th><th>البداية</th><th>المبيعات</th><th>المفروض بالدرج</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>
-    ${past.map((h) => `<tr><td>${esc(fmtWhen(h.opened_at))}<br><small class="muted">${esc(h.opened_by)}</small></td>
+      <th>الفتح</th><th>الإغلاق</th><th>البداية</th><th>المبيعات</th><th>المفروض بالدرج</th><th>المعدود</th><th>الفرق</th>${canPrint() ? '<th></th>' : ''}</tr></thead><tbody>
+    ${past.map((h) => `<tr data-shift="${h.id}"><td>${esc(fmtWhen(h.opened_at))}<br><small class="muted">${esc(h.opened_by)}</small></td>
       <td>${esc(sameDay(h.opened_at, h.closed_at) ? fmtTime(h.closed_at) : fmtWhen(h.closed_at))}<br><small class="muted">${esc(h.closed_by)}</small></td>
       <td class="num">${esc(fmtPrice(h.opening_cash))}</td><td class="num">${esc(fmtPrice(h.sales))}</td>
       <td class="num">${esc(fmtPrice(h.expected_cash))}</td><td class="num">${esc(fmtPrice(h.counted_cash))}</td>
-      <td>${diffHTML(h.diff)}${h.note ? `<br><small class="muted">${esc(h.note)}</small>` : ''}</td></tr>`).join('')}
+      <td>${diffHTML(h.diff)}${h.note ? `<br><small class="muted">${esc(h.note)}</small>` : ''}</td>
+      ${canPrint() ? '<td><button class="btn btn-sm btn-ghost" type="button" data-print-shift aria-label="اطبع تقرير الوردية">🖨️</button></td>' : ''}</tr>`).join('')}
     </tbody></table></div></section>`;
 }
 
@@ -127,6 +131,7 @@ function closeShift() {
     <div class="field"><label for="cl-count">عدّ الكاش بالدرج واكتب المبلغ</label><input class="input num" id="cl-count" name="count" inputmode="numeric" dir="ltr" required></div>
     <div class="pay-change hidden" data-diff></div>
     <div class="field"><label for="cl-note">ملاحظة (اختياري)</label><input class="input" id="cl-note" name="note" maxlength="200" placeholder="مثلاً: سحبنا 50,000 للبنك"></div>
+    ${canPrint() ? '<label class="check" style="margin-bottom:10px"><input type="checkbox" name="print" checked> 🖨️ اطبع تقرير الوردية بعد الإغلاق</label>' : ''}
     <p class="form-error" role="alert"></p>
     <button class="btn btn-red" type="submit" style="width:100%">إغلاق الوردية</button></form>`);
   const f = m.body.querySelector('form'), box = m.body.querySelector('[data-diff]');
@@ -147,6 +152,7 @@ function closeShift() {
     withBusy(btn, false);
     if (error) { err.textContent = errText(error); return; }
     m.close();
+    if (f.print?.checked) printShift(cafe.id, data);
     toast(data.diff === 0 ? 'انسكّرت الوردية ✓ الدرج مضبوط' : `انسكّرت الوردية · ${data.diff > 0 ? 'زيادة' : 'نقص'} ${fmtPrice(Math.abs(data.diff))}`);
     load();
   });
@@ -197,7 +203,10 @@ document.addEventListener('click', (e) => {
   if (b.dataset.openShift !== undefined) openShift(b);
   else if (b.dataset.closeShift !== undefined) closeShift();
   else if (b.dataset.expense !== undefined) addExpense();
-  else if (b.dataset.delExp !== undefined) delExpense(Number(b.closest('[data-exp]').dataset.exp));
+  else if (b.dataset.printShift !== undefined) {
+    const h = past?.find((x) => String(x.id) === b.closest('[data-shift]').dataset.shift);
+    if (h) { printShift(cafe.id, h); toast('انبعت التقرير للطابعة'); }
+  } else if (b.dataset.delExp !== undefined) delExpense(Number(b.closest('[data-exp]').dataset.exp));
 });
 
 registerSW();

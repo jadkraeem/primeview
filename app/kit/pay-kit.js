@@ -8,7 +8,10 @@ import { loyaltyBox } from './loyalty-kit.js';
 
 export const METHODS = { cash: '💵 كاش', card: '💳 بطاقة', transfer: '📲 تحويل' };
 
-/** نافذة الدفع على طلب. بترجع الطلب بعد الدفع أو null إذا انسكّرت.
+const PRINT_KEY = 'pv-pay-print';   // «اطبع الفاتورة بعد الدفع» محفوظة لكل جهاز
+const printAfter = () => { try { return localStorage.getItem(PRINT_KEY) === '1'; } catch { return false; } };
+
+/** نافذة الدفع على طلب. بترجع الطلب بعد الدفع (+ got/change للفاتورة، و print إذا بدّه يطبع) أو null إذا انسكّرت.
  *  cafe = المقهى (إذا بطاقة الولاء مفعّلة بيطلع صندوق ربط البطاقة) */
 export function payDialog(cafe, o) {
   const cafeId = cafe.id;
@@ -27,6 +30,7 @@ export function payDialog(cafe, o) {
         <div class="pay-change hidden" data-change></div>
       </div>
       ${cafe.modules?.loyalty ? '<div class="loy-box" data-loy></div>' : ''}
+      ${cafe.role !== 'kitchen' ? `<label class="check" style="margin:4px 0 8px"><input type="checkbox" data-print ${printAfter() ? 'checked' : ''}> 🖨️ اطبع الفاتورة بعد الدفع</label>` : ''}
       <p class="form-error" role="alert"></p>
       <button class="btn btn-add" type="button" data-pay style="width:100%;margin-top:6px">تأكيد الدفع ✓</button>`);
     const B = (s) => m.body.querySelector(s);
@@ -53,7 +57,10 @@ export function payDialog(cafe, o) {
         const { data, error } = await sb.rpc('order_pay', { p_cafe: cafeId, p_id: o.id, p_method: method });
         withBusy(b, false);
         if (error) { B('.form-error').textContent = errText(error); return; }
-        done = true; resolve(data); m.close();
+        const print = !!B('[data-print]')?.checked;
+        try { localStorage.setItem(PRINT_KEY, print ? '1' : '0'); } catch { /* تجاهل */ }
+        const paidCash = method === 'cash' && got !== null;
+        done = true; resolve({ ...data, got: paidCash ? got : null, change: paidCash ? got - total : null, print }); m.close();
       }
     });
     new MutationObserver((_, ob) => { if (!m.root.isConnected) { ob.disconnect(); if (!done) resolve(null); } }).observe(document.body, { childList: true });
