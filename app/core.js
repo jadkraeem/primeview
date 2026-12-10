@@ -38,8 +38,8 @@ export function busy(btn, on, label) { btn.disabled = on; if (label) btn.textCon
 export function errText(error) {
   const m = error?.message || '';
   if (/[؀-ۿ]/.test(m)) return m;
-  if (/fetch|network/i.test(m)) return 'تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية.';
-  return 'صار خطأ، جرّب مرة ثانية.';
+  if (/fetch|network/i.test(m)) return 'تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.';
+  return 'حدث خطأ، حاول مرة أخرى.';
 }
 
 // ---------- الصور (مخزن cafe-media، مجلد لكل مقهى) ----------
@@ -48,9 +48,9 @@ export const mediaUrl = (path) => (path ? `${SUPABASE_URL}/storage/v1/object/pub
 
 // تصغير الصورة بالجوال قبل الرفع (أسرع على النت الضعيف وأخف على المخزن)
 export async function compressImage(file, max = 900, quality = 0.82) {
-  if (!/^image\//.test(file?.type || '')) throw new Error('اختار ملف صورة.');
+  if (!/^image\//.test(file?.type || '')) throw new Error('اختر ملف صورة.');
   const bmp = await createImageBitmap(file).catch(() => null);
-  if (!bmp) throw new Error('ما قدرنا نفتح الصورة. جرّب صورة ثانية (JPG أو PNG).');
+  if (!bmp) throw new Error('تعذّر فتح الصورة. جرّب صورة أخرى (JPG أو PNG).');
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
@@ -58,7 +58,7 @@ export async function compressImage(file, max = 900, quality = 0.82) {
   bmp.close?.();
   let blob = await new Promise((r) => c.toBlob(r, 'image/webp', quality));
   if (!blob || blob.type !== 'image/webp') blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
-  if (!blob) throw new Error('ما قدرنا نجهّز الصورة.');
+  if (!blob) throw new Error('تعذّر تجهيز الصورة.');
   return blob;
 }
 
@@ -67,7 +67,7 @@ export async function uploadImage(cafeId, file, max) {
   const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${cafeId}/${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}.${ext}`;
   const { error } = await sb.storage.from(CAFE_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
-  if (error) throw new Error(/size|large/i.test(error.message) ? 'الصورة كبيرة كتير.' : 'تعذّر رفع الصورة. جرّب مرة ثانية.');
+  if (error) throw new Error(/size|large/i.test(error.message) ? 'حجم الصورة كبير جداً.' : 'تعذّر رفع الصورة. حاول مرة أخرى.');
   return path;
 }
 

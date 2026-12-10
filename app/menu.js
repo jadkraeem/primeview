@@ -33,9 +33,9 @@ async function start() {
   if (!cafe.modules.menu) {
     const expired = cafe.state === 'expired' && cafe.subscribed?.menu;
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
-      <h3>${expired ? 'اشتراكك منتهي' : 'المنيو مو ضمن باقتك'}</h3>
-      <p>${expired ? 'أصنافك وصورك محفوظة كلها. جدّد اشتراكك وبيرجع المنيو يشتغل متل ما كان.' : 'ضيف أداة المنيو لباقتك لتقدر تستعملها.'}</p>
-      <a class="btn btn-add" href="./">رجوع للأدوات</a></div>`;
+      <h3>${expired ? 'اشتراكك منتهي' : 'المنيو ليس ضمن باقتك'}</h3>
+      <p>${expired ? 'أصنافك وصورك محفوظة كلها. جدّد اشتراكك ليعود المنيو إلى العمل كما كان.' : 'أضف أداة المنيو إلى باقتك لتتمكن من استخدامها.'}</p>
+      <a class="btn btn-add" href="./">العودة إلى الأدوات</a></div>`;
     return;
   }
   $('#top-actions').innerHTML = `<a class="btn btn-sm" id="openMenuTop" target="_blank" rel="noopener" href="${esc(menuUrl())}">فتح المنيو ↗</a>`;
@@ -57,33 +57,33 @@ function buildPage() {
   root.innerHTML = `
     ${edit ? `<div class="page-head"><h2>إضافة / تعديل عنصر في المنيو</h2>
       <button class="btn" data-cats type="button">🗂️ الأقسام</button></div>
-    <div class="edit-bar hidden" data-editbar role="status"><span>✏️ عم تعدّل: <strong data-editname></strong></span>
+    <div class="edit-bar hidden" data-editbar role="status"><span>✏️ تعديل: <strong data-editname></strong></span>
       <button type="button" class="btn btn-sm" data-cancel>إلغاء التعديل</button></div>
     <form class="panel" data-form novalidate>
       <div class="field field-img"><label>الصورة</label>
         <div class="img-pick"><span class="img-preview" data-preview></span>
           <label class="btn btn-sm">اختيار<input type="file" accept="image/*" class="sr-only" data-img></label>
-          <button class="btn btn-sm btn-ghost hidden" type="button" data-img-remove aria-label="شيل الصورة">✕</button></div></div>
+          <button class="btn btn-sm btn-ghost hidden" type="button" data-img-remove aria-label="احذف الصورة">✕</button></div></div>
       <div class="field"><label for="mi-name">اسم الصنف</label><input class="input" id="mi-name" name="name" maxlength="80" placeholder="مثال: سبانيش لاتيه"></div>
       <div class="field"><label for="mi-cat">القسم</label><select class="input" id="mi-cat" name="category"></select></div>
       <div class="field"><label for="mi-price">السعر (ل.س)</label><input class="input num" id="mi-price" name="price" inputmode="numeric" dir="ltr" placeholder="15000"></div>
       <div class="field field-wide"><label for="mi-desc">وصف قصير (اختياري)</label><input class="input" id="mi-desc" name="description" maxlength="300" placeholder="مثال: بالهيل، تقدّم مع تمر"></div>
-      <label class="check"><input type="checkbox" name="available" checked> متوفر هلق</label>
-      <button class="btn btn-add" type="submit" data-save>+ إضافة للمنيو</button>
+      <label class="check"><input type="checkbox" name="available" checked> متوفر الآن</label>
+      <button class="btn btn-add" type="submit" data-save>+ إضافة إلى المنيو</button>
       <p class="form-error" role="alert"></p>
     </form>` : `<div class="page-head"><h2>المنيو</h2></div>
-    <p class="note">بتقدر تعلّم الأصناف «نفد» أو «متوفر». تعديل الأسعار والأصناف للمالك أو المدير.</p>`}
+    <p class="note">يمكنك تحديد الأصناف «نفد» أو «متوفر». تعديل الأسعار والأصناف من صلاحية المالك أو المدير.</p>`}
 
     <section class="panel share">
-      <div class="qr-box"><canvas data-qr width="300" height="300" role="img" aria-label="كود QR لمنيو مقهاك"></canvas></div>
+      <div class="qr-box"><canvas data-qr width="300" height="300" role="img" aria-label="رمز QR لمنيو مقهاك"></canvas></div>
       <div class="share-text">
         <h3>رابط المنيو للزبائن</h3>
-        <p class="muted">هاد الرابط بيفتح المنيو عند زبائنك. أي تعديل هون بيوصلهم فوراً، بلا ما يحدّثوا الصفحة.</p>
+        <p class="muted">يفتح هذا الرابط المنيو لدى زبائنك. أي تعديل هنا يصلهم فوراً دون تحديث الصفحة.</p>
         <div class="link-row"><input class="input" dir="ltr" readonly data-link aria-label="رابط المنيو" value="${esc(menuUrl())}">
           <button class="btn btn-sm btn-soft" type="button" data-copy>نسخ</button></div>
         <div class="row">
           <a class="btn btn-sm btn-add" target="_blank" rel="noopener" href="${esc(menuUrl())}">فتح المنيو ↗</a>
-          <button class="btn btn-sm" type="button" data-download>تنزيل الـ QR</button>
+          <button class="btn btn-sm" type="button" data-download>تنزيل رمز QR</button>
           <button class="btn btn-sm" type="button" data-print>طباعة للطاولات</button>
         </div>
       </div>
@@ -128,8 +128,8 @@ function renderList() {
     ? `${fmtNum(menu.categories.length)} ${menu.categories.length === 1 ? 'قسم' : 'أقسام'} · ${fmtNum(menu.items.length)} صنف${nOut ? ` · ${fmtNum(nOut)} نفد` : ''}` : '';
 
   if (!menu.categories.length) {
-    list.innerHTML = `<div class="state"><div style="font-size:40px">☕</div><h3>المنيو لسا فاضي</h3>
-      <p>${edit ? 'ابدأ بقسم، أو اختار من هدول بضغطة:' : 'صاحب المقهى لسا ما ضاف أصناف.'}</p>
+    list.innerHTML = `<div class="state"><div style="font-size:40px">☕</div><h3>المنيو فارغ بعد</h3>
+      <p>${edit ? 'ابدأ بقسم، أو اختر أحد هذه الأقسام بضغطة:' : 'لم يُضف صاحب المقهى أصنافاً بعد.'}</p>
       ${edit ? `<div class="chips">${QUICK.map((q) => `<button class="btn btn-sm btn-soft" type="button" data-quick="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>` : ''}</div>`;
     return;
   }
@@ -138,8 +138,8 @@ function renderList() {
   const shown = all.filter((it) => (filterCat === 'all' || String(it.category_id) === filterCat)
     && (!q || `${it.name} ${it.description || ''}`.toLowerCase().includes(q)));
   if (!shown.length) {
-    list.innerHTML = `<div class="state"><h3>${menu.items.length ? 'ما في نتائج' : 'ما في أصناف لسا'}</h3>
-      ${!menu.items.length && edit ? '<p>عبّي النموذج فوق واضغط «إضافة للمنيو».</p>' : ''}</div>`;
+    list.innerHTML = `<div class="state"><h3>${menu.items.length ? 'لا توجد نتائج' : 'لا توجد أصناف بعد'}</h3>
+      ${!menu.items.length && edit ? '<p>املأ النموذج في الأعلى واضغط «إضافة إلى المنيو».</p>' : ''}</div>`;
     return;
   }
   list.innerHTML = `<div class="cards">${shown.map((it) => {
@@ -156,8 +156,8 @@ function renderList() {
       </div>
       <p class="price num">السعر: ${esc(fmtPrice(it.price))}</p>
       ${edit ? `<div class="row" style="justify-content:space-between"><span class="idx">${String(all.indexOf(it) + 1).padStart(3, '0')}</span>
-        <span class="row" style="gap:4px"><button class="btn btn-sm btn-icon" type="button" data-move="${it.id}" data-dir="-1" ${k === 0 ? 'disabled' : ''} aria-label="لفوق بالقسم">↑</button>
-        <button class="btn btn-sm btn-icon" type="button" data-move="${it.id}" data-dir="1" ${k === sib.length - 1 ? 'disabled' : ''} aria-label="لتحت بالقسم">↓</button></span></div>` : ''}
+        <span class="row" style="gap:4px"><button class="btn btn-sm btn-icon" type="button" data-move="${it.id}" data-dir="-1" ${k === 0 ? 'disabled' : ''} aria-label="إلى الأعلى في القسم">↑</button>
+        <button class="btn btn-sm btn-icon" type="button" data-move="${it.id}" data-dir="1" ${k === sib.length - 1 ? 'disabled' : ''} aria-label="إلى الأسفل في القسم">↓</button></span></div>` : ''}
       <footer>
         <button class="btn btn-sm ${it.available ? 'btn-warn' : 'btn-ok'}" data-status="${it.id}" type="button">الحالة ▾</button>
         ${edit ? `<button class="btn btn-sm btn-soft" data-edit="${it.id}" type="button">تعديل ✏️</button>
@@ -179,7 +179,7 @@ function resetForm() {
   f.reset(); f.category.value = cat;
   previewImg('');
   $('.form-error', f).textContent = '';
-  $('[data-save]').textContent = '+ إضافة للمنيو';
+  $('[data-save]').textContent = '+ إضافة إلى المنيو';
   $('[data-editbar]').classList.add('hidden');
 }
 function startEdit(id) {
@@ -202,7 +202,7 @@ function bindForm() {
   $('[data-img]').addEventListener('change', (e) => {
     const file = e.target.files?.[0]; e.target.value = '';
     if (!file) return;
-    if (!/^image\//.test(file.type)) { toast('اختار ملف صورة.', true); return; }
+    if (!/^image\//.test(file.type)) { toast('اختر ملف صورة.', true); return; }
     pendingFile = file; removeImg = false;
     previewImg(URL.createObjectURL(file));
   });
@@ -214,10 +214,10 @@ function bindForm() {
     const btn = $('[data-save]');
     const bad = (el, msg) => { err.textContent = msg; el.focus(); };
     const name = f.name.value.trim(), price = parseNumber(f.price.value);
-    if (!menu.categories.length) { err.textContent = 'ضيف قسم أول من زر «🗂️ الأقسام».'; return; }
+    if (!menu.categories.length) { err.textContent = 'أضف قسماً أولاً من زر «🗂️ الأقسام».'; return; }
     if (!name) return bad(f.name, 'اكتب اسم الصنف.');
-    if (!f.category.value) return bad(f.category, 'اختار القسم.');
-    if (price === null) return bad(f.price, 'اكتب السعر أرقام بس، متل 15000.');
+    if (!f.category.value) return bad(f.category, 'اختر القسم.');
+    if (price === null) return bad(f.price, 'اكتب السعر بالأرقام فقط، مثل 15000.');
     err.textContent = '';
     withBusy(btn, true);
     let newPath = null;
@@ -232,7 +232,7 @@ function bindForm() {
       if (error) throw new Error(errText(error));
       if (old && old !== image_path) await removeImages([old]);
       resetForm();
-      toast(was ? 'تم حفظ التعديل ✓' : `انضاف «${name}» للمنيو ✓`);
+      toast(was ? 'تم حفظ التعديل ✓' : `أُضيف «${name}» إلى المنيو ✓`);
       await reload();
     } catch (ex) {
       if (newPath) await removeImages([newPath]);
@@ -248,7 +248,7 @@ function openStatus(id) {
   const it = menu.items.find((i) => i.id === id);
   const m = openModal(`حالة «${it.name}»`, `<div class="status-opts">
     <button class="btn${it.available ? ' on' : ''}" type="button" data-set="1">✅ متوفر</button>
-    <button class="btn${it.available ? '' : ' on'}" type="button" data-set="0">⛔ نفد (بيبيّن للزبون إنو خلص)</button></div>`);
+    <button class="btn${it.available ? '' : ' on'}" type="button" data-set="0">⛔ نفد (يظهر للزبون أنه نفد)</button></div>`);
   m.body.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-set]');
     if (!b) return;
@@ -258,18 +258,18 @@ function openStatus(id) {
     const { error } = await sb.rpc('menu_set_available', { p_cafe: cafe.id, p_id: id, p_on: on });
     if (error) { toast(errText(error), true); return; }
     it.available = on; renderList();
-    toast(on ? `«${it.name}» رجع متوفر` : `«${it.name}» صار «نفد» عند الزبائن`);
+    toast(on ? `«${it.name}» متوفر من جديد` : `«${it.name}» يظهر الآن «نفد» للزبائن`);
   });
 }
 
 async function deleteItem(id) {
   const it = menu.items.find((i) => i.id === id);
-  if (!it || !(await confirmDialog(`بدك تحذف «${it.name}» من المنيو؟`, 'حذف 🗑️'))) return;
+  if (!it || !(await confirmDialog(`هل تريد حذف «${it.name}» من المنيو؟`, 'حذف 🗑️'))) return;
   const { data, error } = await sb.rpc('menu_delete_item', { p_cafe: cafe.id, p_id: id });
   if (error) { toast(errText(error), true); return; }
   await removeImages([data]);
   if (editing?.id === id) resetForm();
-  toast('انحذف الصنف'); await reload();
+  toast('حُذف الصنف'); await reload();
 }
 
 // ---------- الترتيب (أسهم: أسهل على الجوال من السحب) ----------
@@ -305,10 +305,10 @@ function renderCats() {
       <input class="input" name="name" maxlength="60" value="${esc(c.name)}" aria-label="اسم القسم">
       <small class="muted">${fmtNum(menu.items.filter((x) => x.category_id === c.id).length)} صنف</small>
       <button class="btn btn-sm btn-icon" type="submit" aria-label="حفظ الاسم">💾</button>
-      <button class="btn btn-sm btn-icon" type="button" data-cmove="${c.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="لفوق">↑</button>
-      <button class="btn btn-sm btn-icon" type="button" data-cmove="${c.id}" data-dir="1" ${i === cats.length - 1 ? 'disabled' : ''} aria-label="لتحت">↓</button>
+      <button class="btn btn-sm btn-icon" type="button" data-cmove="${c.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="إلى الأعلى">↑</button>
+      <button class="btn btn-sm btn-icon" type="button" data-cmove="${c.id}" data-dir="1" ${i === cats.length - 1 ? 'disabled' : ''} aria-label="إلى الأسفل">↓</button>
       <button class="btn btn-sm btn-icon btn-red" type="button" data-cdel="${c.id}" aria-label="حذف القسم">🗑️</button>
-    </form>`).join('')}</div>` : '<p class="muted" style="margin-bottom:10px">ما في أقسام لسا. ابدأ بواحد، أو اختار بضغطة:</p>'}
+    </form>`).join('')}</div>` : '<p class="muted" style="margin-bottom:10px">لا توجد أقسام بعد. ابدأ بقسم، أو اختر بضغطة:</p>'}
     <form class="cat-add" data-cat-form="new">
       <input class="input" name="name" maxlength="60" placeholder="اسم قسم جديد، مثلاً: مشروبات ساخنة" aria-label="اسم قسم جديد">
       <button class="btn btn-add" type="submit">+ إضافة</button>
@@ -330,13 +330,13 @@ async function onCatSubmit(e) {
   withBusy(btn, true);
   const ok = await saveCat(key === 'new' ? null : Number(key), name);
   withBusy(btn, false);
-  if (ok) { toast(key === 'new' ? `انضاف قسم «${name}» ✓` : 'تم تعديل اسم القسم ✓'); catModal?.body.querySelector('[data-cat-form="new"] input')?.focus(); }
+  if (ok) { toast(key === 'new' ? `أُضيف قسم «${name}» ✓` : 'تم تعديل اسم القسم ✓'); catModal?.body.querySelector('[data-cat-form="new"] input')?.focus(); }
 }
 async function onCatClick(e) {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   const d = b.dataset;
-  if (d.quick) { if (await saveCat(null, d.quick)) toast(`انضاف قسم «${d.quick}» ✓`); }
+  if (d.quick) { if (await saveCat(null, d.quick)) toast(`أُضيف قسم «${d.quick}» ✓`); }
   else if (d.cmove) { await move('cat', Number(d.cmove), Number(d.dir)); renderCats(); catModal.body.querySelector(`[data-cmove="${d.cmove}"][data-dir="${d.dir}"]`)?.focus(); }
   else if (d.cdel) await deleteCat(Number(d.cdel));
 }
@@ -344,18 +344,18 @@ async function deleteCat(id) {
   const c = menu.categories.find((x) => x.id === id);
   const n = menu.items.filter((i) => i.category_id === id).length;
   catModal.close();
-  const ok = await confirmDialog(n ? `بدك تحذف قسم «${c.name}» مع ${fmtNum(n)} صنف فيه؟ ما بيرجعوا.` : `بدك تحذف قسم «${c.name}»؟`, 'حذف القسم');
+  const ok = await confirmDialog(n ? `هل تريد حذف قسم «${c.name}» مع ${fmtNum(n)} صنف فيه؟ لا يمكن استرجاعها.` : `هل تريد حذف قسم «${c.name}»؟`, 'حذف القسم');
   if (ok) {
     const { data, error } = await sb.rpc('menu_delete_category', { p_cafe: cafe.id, p_id: id });
     if (error) toast(errText(error), true);
-    else { await removeImages(data); toast('انحذف القسم'); await reload(); }
+    else { await removeImages(data); toast('حُذف القسم'); await reload(); }
   }
   openCats();
 }
 
 // ---------- الرابط والـ QR ----------
 async function copyLink() {
-  try { await navigator.clipboard.writeText(menuUrl()); toast('انتسخ الرابط ✓'); }
+  try { await navigator.clipboard.writeText(menuUrl()); toast('نُسخ الرابط ✓'); }
   catch { $('[data-link]').select(); toast('حدّد الرابط وانسخه', true); }
 }
 async function downloadQr() { downloadCanvas(await qrCard(cafe, menuUrl()), `menu-qr-${cafe.slug}.png`); }
@@ -374,7 +374,7 @@ document.addEventListener('click', async (e) => {
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.cats !== undefined) openCats();
-  else if (d.quick) { if (await saveCat(null, d.quick)) toast(`انضاف قسم «${d.quick}» ✓`); }
+  else if (d.quick) { if (await saveCat(null, d.quick)) toast(`أُضيف قسم «${d.quick}» ✓`); }
   else if (d.status) openStatus(Number(d.status));
   else if (d.edit) startEdit(Number(d.edit));
   else if (d.del) deleteItem(Number(d.del));

@@ -20,7 +20,7 @@ export function mountPOS(host, opts) {
   let menu = { categories: [], items: [] };
   let cat = 'all', q = '', kind = 'counter', table = '';
   let lines = [];            // {key, id, name, price, menuPrice, qty, note, manual}
-  let editing = null;        // مفتاح السطر اللي عم يتعدّل سعره
+  let editing = null;        // مفتاح السطر الذي يُعدَّل سعره
   const canPrice = () => !!opts.settings.can_price;
   const items = () => menu.items.filter((i) => i.available);
   const byId = (id) => menu.items.find((i) => i.id === id);
@@ -39,7 +39,7 @@ export function mountPOS(host, opts) {
     <h2 class="sr-only">طلب جديد</h2>
     <div class="pos">
       <section>
-        <div class="filters pos-top-row"><button class="btn btn-sm" type="button" data-pos-back aria-label="رجوع للطلبات">→<span class="pos-back-txt"> الطلبات</span></button>
+        <div class="filters pos-top-row"><button class="btn btn-sm" type="button" data-pos-back aria-label="العودة إلى الطلبات">→<span class="pos-back-txt"> الطلبات</span></button>
           <input class="input" type="search" data-search placeholder="🔍 ابحث عن صنف…" aria-label="ابحث عن صنف"></div>
         <div class="filters" data-cats></div>
         <div class="pos-tiles" data-tiles><div class="state"><div class="spinner"></div>جارٍ تحميل المنيو…</div></div>
@@ -52,14 +52,14 @@ export function mountPOS(host, opts) {
         <div class="row" style="margin-top:10px">
           <div class="seg">${[['counter', 'كاونتر'], ['table', 'طاولة'], ['takeaway', 'سفري']].map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join('')}</div>
           <select class="input hidden" data-table style="width:auto;min-width:110px" aria-label="رقم الطاولة">
-            <option value="">اختار الطاولة</option>
+            <option value="">اختر الطاولة</option>
             ${Array.from({ length: Math.max(opts.settings.tables, 1) }, (_, i) => `<option value="${i + 1}">طاولة ${i + 1}</option>`).join('')}
           </select>
         </div>
         <input class="input pos-name" data-name maxlength="40" placeholder="اسم الزبون (اختياري)" aria-label="اسم الزبون">
         <div class="ticket-lines" data-lines></div>
         ${canPrice() ? `<details class="pos-manual" data-manual>
-          <summary class="btn btn-sm btn-ghost">+ سطر يدوي (صنف مو بالمنيو)</summary>
+          <summary class="btn btn-sm btn-ghost">+ سطر يدوي (صنف غير موجود في المنيو)</summary>
           <form class="row" data-manual-form novalidate>
             <input class="input" name="name" maxlength="80" placeholder="الاسم" aria-label="اسم السطر" style="flex:2;min-width:110px">
             <input class="input num" name="price" inputmode="numeric" dir="ltr" placeholder="السعر" aria-label="السعر" style="flex:1;min-width:80px">
@@ -70,7 +70,7 @@ export function mountPOS(host, opts) {
         <p class="form-error" data-err role="alert"></p>
         <div class="row send-row">
           ${opts.canPay ? '<button class="btn btn-gold" data-send data-and-pay type="button" style="flex:1;min-height:48px">💵 إرسال ودفع</button>' : ''}
-          <button class="btn ${opts.canPay ? '' : 'btn-add'}" data-send type="button" style="${opts.canPay ? '' : 'flex:1;'}min-height:48px">إرسال للمطبخ ✓</button>
+          <button class="btn ${opts.canPay ? '' : 'btn-add'}" data-send type="button" style="${opts.canPay ? '' : 'flex:1;'}min-height:48px">إرسال إلى المطبخ ✓</button>
         </div></div>
       </aside>
     </div>`;
@@ -86,22 +86,23 @@ export function mountPOS(host, opts) {
     const list = q ? searchSorted(items(), q, (i) => [i.name], (i) => i.name) : items().filter((i) => cat === 'all' || i.category_id === Number(cat));
     B('[data-tiles]').innerHTML = list.map((i) => `<button class="pos-tile" data-item="${i.id}" type="button">
         ${qtyOf(i.id) ? `<span class="in-cart num">${fmtNum(qtyOf(i.id))}</span>` : ''}<b>${esc(i.name)}</b><small class="num">${esc(fmtPrice(i.price))}</small></button>`).join('')
-      || `<div class="state"><h3>${q ? 'ما لقينا صنف بهالاسم' : 'ما في أصناف متوفرة'}</h3>${q && canPrice() ? '<p>فيك تضيفه كسطر يدوي من الطلب.</p>' : ''}</div>`;
+      || `<div class="state"><h3>${q ? 'لا يوجد صنف بهذا الاسم' : 'لا توجد أصناف متوفرة'}</h3>${q && canPrice() ? '<p>يمكنك إضافته سطراً يدوياً في الطلب.</p>' : ''}</div>`;
   }
   function paintTicket() {
     host.querySelectorAll('[data-kind]').forEach((b) => b.classList.toggle('on', b.dataset.kind === kind));
     B('[data-table]').classList.toggle('hidden', kind !== 'table');
+    B('[data-name]').classList.toggle('hidden', kind === 'table');   // طلب الطاولة يُعرف برقمها فقط
     B('[data-table]').value = table;
     const box = B('[data-lines]');
     if (!lines.length) {
-      box.innerHTML = '<p class="muted" style="text-align:center;padding:24px 0">اضغط على الأصناف لتضيفها</p>';
+      box.innerHTML = '<p class="muted" style="text-align:center;padding:24px 0">اضغط على الأصناف لإضافتها</p>';
     } else {
       box.innerHTML = lines.map((l) => {
         const custom = !l.manual && l.price !== l.menuPrice;
         const priceTpl = editing === l.key
-          ? `<form class="price-edit" data-price-form novalidate><input class="input num" name="price" inputmode="numeric" dir="ltr" value="${esc(fmtNum(l.price))}" aria-label="سعر الواحدة">
+          ? `<form class="price-edit" data-price-form novalidate><input class="input num" name="price" inputmode="numeric" dir="ltr" value="${esc(fmtNum(l.price))}" aria-label="سعر الوحدة">
               <button class="btn btn-sm btn-gold" type="submit">تم</button></form>`
-          : canPrice() ? `<button class="line-price${custom || l.manual ? ' custom' : ''}" data-edit-price type="button" title="غيّر سعر الواحدة"><span class="num">${esc(fmtPrice(l.price))}</span> ✎</button>
+          : canPrice() ? `<button class="line-price${custom || l.manual ? ' custom' : ''}" data-edit-price type="button" title="تغيير سعر الوحدة"><span class="num">${esc(fmtPrice(l.price))}</span> ✎</button>
               ${custom ? '<button class="line-price" data-reset-price type="button">↺ سعر المنيو</button>' : ''}`
             : `<span class="line-price num">${esc(fmtPrice(l.price))}</span>`;
         return `<div class="cart-line" data-key="${l.key}">
@@ -110,7 +111,7 @@ export function mountPOS(host, opts) {
             <div class="stepper" style="display:flex;align-items:center;gap:6px">
               <button class="btn btn-sm" data-dec type="button" aria-label="أنقص ${esc(l.name)}">−</button>
               <span class="num" style="min-width:20px;text-align:center;font-weight:800">${fmtNum(l.qty)}</span>
-              <button class="btn btn-sm btn-gold" data-inc type="button" aria-label="زيد ${esc(l.name)}">+</button>
+              <button class="btn btn-sm btn-gold" data-inc type="button" aria-label="زد ${esc(l.name)}">+</button>
             </div>
           </div>
           <input class="input" data-line-note maxlength="${MAX_NOTE}" placeholder="ملاحظة (اختياري)" value="${esc(l.note)}" aria-label="ملاحظة ${esc(l.name)}">
@@ -122,7 +123,7 @@ export function mountPOS(host, opts) {
   function paintTotals() {
     const custom = lines.some((l) => l.manual || l.price !== l.menuPrice);
     B('[data-totals]').innerHTML = lines.length ? `<div class="totals">
-      <div class="row" style="justify-content:space-between"><span>الإجمالي${custom ? ' <small class="muted">(فيه سعر خاص)</small>' : ''}</span>
+      <div class="row" style="justify-content:space-between"><span>الإجمالي${custom ? ' <small class="muted">(يتضمن سعراً خاصاً)</small>' : ''}</span>
         <b class="num pay-total" style="margin:0;font-size:22px">${esc(fmtPrice(total()))}</b></div></div>` : '';
     host.querySelectorAll('[data-send]').forEach((b) => { b.disabled = !lines.length; });
   }
@@ -131,7 +132,7 @@ export function mountPOS(host, opts) {
   function add(id) {
     const it = byId(id);
     if (!it || !it.available) return;
-    if (qtyOf(id) >= 50) { toast('الحد 50 من الصنف الواحد.', true); return; }
+    if (qtyOf(id) >= 50) { toast('الحد الأقصى 50 من الصنف الواحد.', true); return; }
     const l = lines.find((x) => x.id === id && !x.note && x.price === x.menuPrice);
     if (l) l.qty += 1;
     else lines.push({ key: newKey(), id, name: it.name, price: it.price, menuPrice: it.price, qty: 1, note: '', manual: false });
@@ -141,23 +142,23 @@ export function mountPOS(host, opts) {
   async function send(btn) {
     const err = B('[data-err]');
     err.textContent = '';
-    if (!lines.length) { err.textContent = 'أضف صنف واحد على الأقل.'; return; }
-    if (kind === 'table' && !table) { err.textContent = 'اختار رقم الطاولة.'; B('[data-table]').focus(); return; }
-    if (lines.length > 30) { err.textContent = 'الطلب كبير كتير (أكتر من 30 سطر).'; return; }
+    if (!lines.length) { err.textContent = 'أضف صنفاً واحداً على الأقل.'; return; }
+    if (kind === 'table' && !table) { err.textContent = 'اختر رقم الطاولة.'; B('[data-table]').focus(); return; }
+    if (lines.length > 30) { err.textContent = 'الطلب كبير جداً (أكثر من 30 سطراً).'; return; }
     const payload = lines.map((l) => (l.manual
       ? { manual: true, name: l.name, price: l.price, qty: l.qty, note: l.note.trim() }
       : { id: l.id, qty: l.qty, note: l.note.trim(), ...(l.price !== l.menuPrice ? { price: l.price } : {}) }));
     withBusy(btn, true);
     const { data: o, error } = await sb.rpc('staff_place_order', {
       p_cafe: cafe.id, p_kind: kind, p_table: kind === 'table' ? Number(table) : null,
-      p_name: B('[data-name]').value.trim(), p_note: B('[data-note]').value.trim(), p_lines: payload,
+      p_name: kind === 'table' ? '' : B('[data-name]').value.trim(), p_note: B('[data-note]').value.trim(), p_lines: payload,
     });
     withBusy(btn, false);
     if (error) { err.textContent = errText(error); return; }
     lines = []; editing = null; table = ''; q = '';
     B('[data-name]').value = ''; B('[data-note]').value = ''; B('[data-search]').value = '';
     paintAll();
-    toast(`انبعت الطلب #${o.no} للمطبخ ✓`);
+    toast(`أُرسل الطلب #${o.no} إلى المطبخ ✓`);
     opts.onSent(o, btn.dataset.andPay !== undefined);
   }
 
@@ -193,13 +194,13 @@ export function mountPOS(host, opts) {
     if (f.matches('[data-price-form]')) {
       const l = lines.find((x) => x.key === f.closest('[data-key]').dataset.key);
       const v = parseNumber(f.elements.price.value);
-      if (v === null || v > 100000000) { toast('اكتب سعر صحيح.', true); f.elements.price.focus(); return; }
+      if (v === null || v > 100000000) { toast('اكتب سعراً صحيحاً.', true); f.elements.price.focus(); return; }
       if (l) l.price = v;
       editing = null; paintTicket();
     } else if (f.matches('[data-manual-form]')) {
       const el = f.elements, name = el.name.value.trim().replace(/\s+/g, ' '), price = parseNumber(el.price.value);
       if (!name) { toast('اكتب اسم السطر.', true); el.name.focus(); return; }
-      if (price === null || price > 100000000) { toast('اكتب سعر صحيح.', true); el.price.focus(); return; }
+      if (price === null || price > 100000000) { toast('اكتب سعراً صحيحاً.', true); el.price.focus(); return; }
       lines.push({ key: newKey(), id: null, name: name.slice(0, 80), price, menuPrice: price, qty: 1, note: '', manual: true });
       f.reset(); B('[data-manual]').open = false;
       paintTicket();

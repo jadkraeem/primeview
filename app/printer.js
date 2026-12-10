@@ -15,8 +15,8 @@ import {
 let cafe = null, root = null, st = null, design = null;
 const boss = () => ['owner', 'manager'].includes(cafe.role);
 const KINDS = { kitchen: '🎫 ورقة المطبخ', invoice: '🧾 فاتورة الزبون' };
-const FIELDS = { font: 'حجم الخط %', min: 'أقل طول للورقة (ملم)', extra: 'فراغ بآخر الورقة (ملم)' };
-const FLAGS = { cup: 'رسمة الفنجان جنب الاسم', price: 'عمود سعر الواحدة', count: 'عدد القطع', totalDark: 'الإجمالي بخلفية سودا' };
+const FIELDS = { font: 'حجم الخط %', min: 'أقل طول للورقة (ملم)', extra: 'فراغ في آخر الورقة (ملم)' };
+const FLAGS = { cup: 'رسمة الفنجان بجانب الاسم', price: 'عمود سعر الوحدة', count: 'عدد القطع', totalDark: 'الإجمالي بخلفية سوداء' };
 
 async function start() {
   const r = await bootTool({ sb, active: 'printer', title: '🖨️ إعدادات الطباعة', module: 'orders', label: 'إعدادات الطباعة' });
@@ -41,12 +41,12 @@ function render() {
     <section class="section">
       <h3>⚡ الطباعة التلقائية</h3>
       <label class="switch-row" style="max-width:760px"><input type="checkbox" data-auto ${autoPrintOn() ? 'checked' : ''}>
-        <span><b>اطبع ورقة المطبخ لحالها لكل طلب جديد من الطاولات</b>
-        <small class="muted">بتشتغل على <b>هالجهاز</b> بس وهو فاتح شاشة الطلبات أو المطبخ. شغّلها على جهاز واحد بس (الموصول بالطابعة)، حتى ما تنطبع الورقة مرتين.</small></span></label>
+        <span><b>اطبع ورقة المطبخ تلقائياً لكل طلب جديد من الطاولات</b>
+        <small class="muted">تعمل على <b>هذا الجهاز</b> فقط عندما تكون شاشة الطلبات أو المطبخ مفتوحة. فعّلها على جهاز واحد فقط (الموصول بالطابعة) كي لا تُطبع الورقة مرتين.</small></span></label>
     </section>
     <section class="section">
       <h3>📏 قياس الورق</h3>
-      <p class="muted" style="margin-bottom:12px">بتنحفظ على <b>هالجهاز</b> بس، فاضبطها على الجهاز الموصولة فيه الطابعة.</p>
+      <p class="muted" style="margin-bottom:12px">تُحفظ على <b>هذا الجهاز</b> فقط، فاضبطها على الجهاز الموصول بالطابعة.</p>
       <form data-paper novalidate style="max-width:760px">
         <div class="card" style="margin-bottom:12px"><div class="field" style="margin:0"><label for="pr-width">عرض ورق الطابعة</label>
           <select class="input" id="pr-width" name="width">
@@ -61,22 +61,22 @@ function render() {
             <button class="btn btn-sm" type="button" data-test="${k}">🖨️ اطبع تجربة</button>
           </section>`).join('')}
         </div>
-        <p class="muted" style="font-size:13px;margin:12px 0">أقصر ورقة هي عرض الورق + ١ (يعني ٨١ ملم على ورق ٨٠)، لأن الأقصر بتطلع بالعرض. بنافذة الطباعة اختار الهوامش «بلا». وبتعريف الطابعة بالويندوز اختار ورق اللفة المستمرة.</p>
+        <p class="muted" style="font-size:13px;margin:12px 0">أقصر ورقة هي عرض الورق + ١ (أي ٨١ ملم على ورق ٨٠)، لأن الأقصر منها تُطبع بالعرض. في نافذة الطباعة اختر الهوامش «بلا»، وفي تعريف الطابعة في ويندوز اختر ورق اللفة المستمرة.</p>
         <div class="row"><button class="btn btn-add" type="submit">💾 حفظ</button>
-          <button class="btn" type="button" data-reset>رجّع الأصلي</button></div>
+          <button class="btn" type="button" data-reset>استعادة الأصل</button></div>
       </form>
     </section>
     <section class="card" style="max-width:760px">
       <h3 style="margin-bottom:6px">⚡ طباعة مباشرة بدون نافذة (ويندوز)</h3>
-      <p class="muted" style="margin-bottom:10px">بتخلّي الفواتير وأوراق المطبخ تنطبع لحالها بلا ما تطلع نافذة الطباعة. بتنعمل مرة وحدة على الكمبيوتر الموصول بالطابعة، وبتشتغل مع التطبيق المثبّت.</p>
+      <p class="muted" style="margin-bottom:10px">تجعل الفواتير وأوراق المطبخ تُطبع مباشرة دون ظهور نافذة الطباعة. تُضبط مرة واحدة على الحاسوب الموصول بالطابعة، وتعمل مع التطبيق المثبّت.</p>
       <ol class="kiosk-steps">
-        <li>ثبّت التطبيق على الكمبيوتر (زر التثبيت بشريط عنوان Chrome أو Edge).</li>
+        <li>ثبّت التطبيق على الحاسوب (زر التثبيت في شريط عنوان Chrome أو Edge).</li>
         <li>نزّل الأداة: <a class="btn btn-sm btn-gold" href="downloads/primeview-print.bat" download>⬇ أداة الطباعة المباشرة</a></li>
-        <li>افتح الملف اللي نزل (دبل كليك). إذا طلع تحذير أزرق من ويندوز: «More info» ثم «Run anyway».</li>
-        <li>سكّر كل نوافذ Chrome و Edge، وخلّي طابعة الفواتير هي <b>الطابعة الافتراضية</b> بويندوز.</li>
-        <li>افتح التطبيق من أيقونته واطبع «تجربة» من هون: لازم تنطبع بلا نافذة.</li>
+        <li>افتح الملف الذي نزّلته (نقر مزدوج). إذا ظهر تحذير أزرق من ويندوز فاضغط «More info» ثم «Run anyway».</li>
+        <li>أغلق كل نوافذ Chrome وEdge، واجعل طابعة الفواتير <b>الطابعة الافتراضية</b> في ويندوز.</li>
+        <li>افتح التطبيق من أيقونته واطبع «تجربة» من هنا: يجب أن تُطبع دون نافذة.</li>
       </ol>
-      <p class="muted" style="font-size:12px;margin-top:8px">بدك ترجع النافذة؟ <a href="downloads/primeview-print-undo.bat" download>نزّل أداة الرجوع</a> وشغّلها بنفس الطريقة.</p>
+      <p class="muted" style="font-size:12px;margin-top:8px">تريد استعادة النافذة؟ <a href="downloads/primeview-print-undo.bat" download>نزّل أداة الاستعادة</a> وشغّلها بالطريقة نفسها.</p>
     </section>`;
   lengths();
   paintPreview();
@@ -91,10 +91,10 @@ function designHTML() {
   return `<section class="card receipt-design">
     <form data-design novalidate>
       <h3>🧾 شكل الفاتورة وعبارة النهاية</h3>
-      <p class="muted" style="font-size:13px;margin-bottom:12px">بتنحفظ للمقهى كله: بتوصل لكل أجهزة الكاشير.</p>
+      <p class="muted" style="font-size:13px;margin-bottom:12px">تُحفظ للمقهى كله وتصل إلى كل أجهزة الكاشير.</p>
       <div class="field"><label>الشكل</label><div class="seg seg-wide">
         ${Object.entries(RECEIPT_STYLES).map(([k, l]) => `<button type="button" class="${d.style === k ? 'on' : ''}" data-style="${k}">${l}</button>`).join('')}</div></div>
-      ${text('title', 'الاسم اللي فوق', st.cafe)}
+      ${text('title', 'الاسم في الأعلى', st.cafe)}
       <div class="field"><label for="rc-size">حجم الاسم</label><select class="input" id="rc-size" name="titleSize">
         <option value="normal" ${d.titleSize === 'normal' ? 'selected' : ''}>عادي</option><option value="big" ${d.titleSize === 'big' ? 'selected' : ''}>كبير</option></select></div>
       ${text('address', 'العنوان (اختياري)', 'مثلاً: دمشق، المزة، شارع الجلاء')}
@@ -102,12 +102,12 @@ function designHTML() {
       ${text('header', 'عبارة تحت الاسم (اختياري)', 'مثلاً: أهلاً وسهلاً', 2)}
       ${text('footer', 'عبارة النهاية', '', 2)}
       ${text('footer2', 'سطر صغير تحتها (اختياري)', 'مثلاً: تابعونا على إنستغرام', 2)}
-      <div class="field"><label>شو يبين بالفاتورة</label><div class="rc-flags">
+      <div class="field"><label>ما يظهر في الفاتورة</label><div class="rc-flags">
         ${Object.entries(FLAGS).map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}" ${d[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>
       <p class="form-error" role="alert"></p>
       <div class="row"><button class="btn btn-add" type="submit">💾 حفظ شكل الفاتورة</button>
         <button class="btn" type="button" data-design-test>🖨️ اطبع تجربة</button>
-        <button class="btn btn-ghost" type="button" data-design-reset>رجّع الأصلي</button></div>
+        <button class="btn btn-ghost" type="button" data-design-reset>استعادة الأصل</button></div>
     </form>
     <div class="rc-preview"><small class="muted">معاينة</small><div data-preview data-preview-id="receipt"></div></div>
   </section>`;
@@ -132,7 +132,7 @@ async function saveDesign(btn) {
   withBusy(btn, false);
   if (error) { err.textContent = errText(error); return; }
   st.receipt = design;
-  toast('انحفظ شكل الفاتورة ✓');
+  toast('حُفظ شكل الفاتورة ✓');
 }
 
 // ---------- قياس الورق ----------
@@ -145,7 +145,7 @@ function lengths() {
   Object.keys(KINDS).forEach((k) => { $(`[data-kind="${k}"] [data-len]`).textContent = measureThermal(sampleTpl(k), p); });
 }
 function savePaper(p, msg) {
-  if (setPaper(p)) toast(msg); else toast('ما قدرنا نحفظ على هالجهاز.', true);
+  if (setPaper(p)) toast(msg); else toast('تعذّر الحفظ على هذا الجهاز.', true);
   render();
 }
 
@@ -158,23 +158,23 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-auto]')) {
     setAutoPrint(e.target.checked);
-    toast(e.target.checked ? 'الطباعة التلقائية شغّالة على هالجهاز ✓' : 'الطباعة التلقائية انطفت على هالجهاز');
+    toast(e.target.checked ? 'الطباعة التلقائية مفعّلة على هذا الجهاز ✓' : 'أُوقفت الطباعة التلقائية على هذا الجهاز');
   } else if (e.target.closest('[data-design]')) onDesign();
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.matches('[data-design]')) { design = readDesign(); saveDesign(e.target.querySelector('[type=submit]')); }
-  else if (e.target.matches('[data-paper]')) savePaper(readPaper(), 'انحفظت إعدادات الورق ✓');
+  else if (e.target.matches('[data-paper]')) savePaper(readPaper(), 'حُفظت إعدادات الورق ✓');
 });
 document.addEventListener('click', (e) => {
   const sBtn = e.target.closest('[data-style]');
   if (sBtn) { $$('[data-style]').forEach((b) => b.classList.toggle('on', b === sBtn)); onDesign(); return; }
   if (e.target.closest('[data-design-test]')) { design = readDesign(); printThermal(sampleTpl('invoice')); return; }
-  if (e.target.closest('[data-design-reset]')) { design = { ...RECEIPT_DEFAULT }; render(); toast('رجع الشكل الأصلي بالمعاينة. اضغط «حفظ» لتثبيته.'); return; }
-  if (e.target.closest('[data-reset]')) { savePaper(PAPER_DEFAULT, 'رجعت الإعدادات الأصلية'); return; }
+  if (e.target.closest('[data-design-reset]')) { design = { ...RECEIPT_DEFAULT }; render(); toast('عاد الشكل الأصلي في المعاينة. اضغط «حفظ» لتثبيته.'); return; }
+  if (e.target.closest('[data-reset]')) { savePaper(PAPER_DEFAULT, 'استُعيدت الإعدادات الأصلية'); return; }
   const t = e.target.closest('[data-test]');
   if (!t) return;
-  setPaper(readPaper());   // التجربة بتنطبع بالقيم المكتوبة، وبتنحفظ
+  setPaper(readPaper());   // تُطبع التجربة بالقيم المكتوبة وتُحفظ
   const k = t.dataset.test;
   render();
   printThermal(sampleTpl(k));

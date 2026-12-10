@@ -1,24 +1,24 @@
 @echo off
-rem PrimeView: بيرجّع الطباعة العادية (مع نافذة) لتطبيق PrimeView
+rem PrimeView: يعيد الطباعة العادية (مع نافذة) لتطبيق PrimeView
 chcp 65001 >nul
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$f='%~f0'; iex ((Get-Content -LiteralPath $f -Encoding UTF8 | Select-Object -Skip 7) -join [char]10)"
 echo.
 pause
 exit /b
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$shell = New-Object -ComObject Shell.Application   # بيدعم أسماء الاختصارات العربية
+$shell = New-Object -ComObject Shell.Application   # يدعم أسماء الاختصارات العربية
 $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
   [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms'),
   (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'))
 Write-Host ''
-Write-Host '  PrimeView — رجوع الطباعة العادية (مع نافذة)'
+Write-Host '  PrimeView — استعادة الطباعة العادية (مع نافذة)'
 Write-Host '  ----------------------------------------'
 $n = 0
 foreach ($d in $dirs) {
   if (-not $d -or -not (Test-Path -LiteralPath $d)) { continue }
   Get-ChildItem -LiteralPath $d -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -match 'PrimeView' } | ForEach-Object {
     $l = $shell.Namespace($_.DirectoryName).ParseName($_.Name).GetLink
-    # تطبيق PrimeView المثبّت بس (الاختصارات اللي فيها --app-id)
+    # تطبيق PrimeView المثبّت فقط (الاختصارات التي فيها --app-id)
     if ($l.Arguments -match '--app-id') {
       if ($l.Arguments -match '--kiosk-printing') { $l.Arguments = ($l.Arguments -replace '\s*--kiosk-printing', ''); $l.Save() }
       Write-Host ('  ✓ ' + $_.BaseName)
@@ -28,8 +28,8 @@ foreach ($d in $dirs) {
 }
 Write-Host ''
 if ($n -eq 0) {
-  Write-Host '  ما لقينا تطبيق PrimeView مثبّت على هالجهاز.'
-  Write-Host '  ثبّت التطبيق من المتصفح (زر التثبيت بشريط العنوان)، وبعدين شغّل هالملف مرة تانية.'
+  Write-Host '  لم نجد تطبيق PrimeView مثبّتاً على هذا الجهاز.'
+  Write-Host '  ثبّت التطبيق من المتصفح (زر التثبيت في شريط العنوان)، ثم شغّل هذا الملف مرة أخرى.'
 } else {
-  Write-Host '  تمام! سكّر كل نوافذ Chrome و Edge، وافتح التطبيق من جديد: رح ترجع نافذة الطباعة.'
+  Write-Host '  تم! أغلق كل نوافذ Chrome وEdge، ثم افتح التطبيق من جديد: ستعود نافذة الطباعة.'
 }

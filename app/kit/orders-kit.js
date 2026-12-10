@@ -19,7 +19,7 @@ export const LATE_MIN = 15;   // الطلب بيصير أحمر بعد ١٥ دق
 
 export const STATUS = {
   new: { label: 'جديد', badge: 'badge-gold' },
-  preparing: { label: 'عم يتحضّر', badge: 'badge-warn' },
+  preparing: { label: 'قيد التحضير', badge: 'badge-warn' },
   ready: { label: 'جاهز', badge: 'badge-ok' },
   done: { label: 'تم التسليم', badge: '' },
   cancelled: { label: 'ملغى', badge: 'badge-danger' },
@@ -49,7 +49,7 @@ document.addEventListener('pointerdown', () => { if (soundOn() && !audioReady())
 export function soundButton(btn) {
   const paint = () => {
     const on = soundOn();
-    btn.textContent = !on ? '🔕 الصوت مطفي' : audioReady() ? '🔔 الصوت شغّال' : '🔔 اضغط لتشغيل الصوت';
+    btn.textContent = !on ? '🔕 الصوت متوقف' : audioReady() ? '🔔 الصوت مفعّل' : '🔔 اضغط لتفعيل الصوت';
     btn.classList.toggle('btn-gold', on && audioReady());
     btn.setAttribute('aria-pressed', String(on));
   };

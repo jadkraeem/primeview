@@ -26,7 +26,7 @@ export function openHelp(cafe, active) {
   const md = openModal('؟ المساعدة والتعليمات', `
     <p class="muted" style="margin-bottom:10px">التعليمات حسب دورك: <b>${esc(ROLE[cafe.role] || '')}</b></p>
     <div class="filters help-tabs" role="tablist" data-help-tabs></div>
-    <input class="input" type="search" data-help-q placeholder="ابحث بالتعليمات…" aria-label="ابحث بالتعليمات" style="margin:4px 0 12px">
+    <input class="input" type="search" data-help-q placeholder="ابحث في التعليمات…" aria-label="ابحث في التعليمات" style="margin:4px 0 12px">
     <div data-help-body></div>`, { wide: true });
   const B = (s) => md.body.querySelector(s);
   const title = (id) => (id === AI ? '💬 اسأل المساعد' : HELP[id].title);
@@ -35,14 +35,14 @@ export function openHelp(cafe, active) {
     const msgs = chat.map((m) => `<div class="ai-msg ${m.role === 'user' ? 'me' : 'bot'}${m.err ? ' err' : ''}">${fmt(m.text).replace(/\n/g, '<br>')}</div>`).join('');
     B('[data-help-body]').innerHTML = `
       <div class="ai-chat" data-ai-list aria-live="polite">
-        ${msgs || `<p class="note">اسألني عن أي شي بالنظام («كيف بسكّر الوردية؟») أو عن أرقام مقهاك («قديش بعنا اليوم؟»)، وبجاوبك حسب صلاحياتك.</p>`}
-        ${waiting ? '<div class="ai-msg bot ai-wait">عم فكّر…</div>' : ''}
+        ${msgs || `<p class="note">اسألني عن أي شيء في النظام («كيف أغلق الوردية؟») أو عن أرقام مقهاك («كم بعنا اليوم؟»)، وسأجيبك حسب صلاحياتك.</p>`}
+        ${waiting ? '<div class="ai-msg bot ai-wait">جارٍ التفكير…</div>' : ''}
       </div>
       <form class="ai-form" data-ai-form>
         <textarea class="input" data-ai-q rows="2" maxlength="1500" placeholder="اكتب سؤالك…" aria-label="سؤالك للمساعد" ${waiting ? 'disabled' : ''}></textarea>
         <button class="btn btn-gold" type="submit" ${waiting ? 'disabled' : ''}>إرسال</button>
       </form>
-      <p class="muted ai-foot">${left != null ? `باقيلك اليوم ${left} سؤال · ` : ''}${chat.length ? '<button class="linkish" type="button" data-ai-clear>محادثة جديدة</button>' : ''}</p>`;
+      <p class="muted ai-foot">${left != null ? `بقي لك اليوم ${left} سؤال · ` : ''}${chat.length ? '<button class="linkish" type="button" data-ai-clear>محادثة جديدة</button>' : ''}</p>`;
     const list = B('[data-ai-list]'); list.scrollTop = list.scrollHeight;
     if (!waiting) B('[data-ai-q]').focus();
   };
@@ -61,7 +61,7 @@ export function openHelp(cafe, active) {
         ${items.map((i, n) => `<details class="help-item"${!q && n === 0 ? ' open' : ''} data-tool="${id}"><summary>${fmt(i.q)}</summary>
           <ol>${i.steps.map((s) => `<li>${fmt(s)}</li>`).join('')}</ol></details>`).join('')}`;
     }).join('');
-    B('[data-help-body]').innerHTML = html || '<p class="muted">ما لقينا شي. جرّب كلمة تانية.</p>';
+    B('[data-help-body]').innerHTML = html || '<p class="muted">لم نجد نتائج. جرّب كلمة أخرى.</p>';
   };
 
   async function ask(text) {
@@ -70,16 +70,16 @@ export function openHelp(cafe, active) {
     let reply, err = false;
     try {
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) throw new Error('سجّل دخول من جديد.');
+      if (!session) throw new Error('سجّل الدخول من جديد.');
       const res = await fetch(AI_URL, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ cafe: cafe.id, tool, messages }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.reply) throw new Error(data?.error || 'المساعد مو متاح هلق. جرّب بعد شوي.');
+      if (!res.ok || !data?.reply) throw new Error(data?.error || 'المساعد غير متاح الآن. حاول بعد قليل.');
       reply = cleanEmoji(data.reply); left = data.left ?? left;
-    } catch (e) { reply = e.message || 'صار خطأ. جرّب مرة تانية.'; err = true; }
+    } catch (e) { reply = e.message || 'حدث خطأ. حاول مرة أخرى.'; err = true; }
     waiting = false;
     chat.push({ role: 'assistant', text: reply, err }); saveChat(cafe, chat);
     if (md.root.isConnected && cur === AI) paintChat();

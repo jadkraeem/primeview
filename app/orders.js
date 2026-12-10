@@ -16,7 +16,7 @@ let cafe = null, root = null, feed = null;
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
 let view = 'active';          // active | new | preparing | ready | unpaid | today
 const fresh = new Set();
-let pending = new Map();      // رقم الطلب ← طلب موافقة ناطر
+let pending = new Map();      // رقم الطلب ← طلب موافقة بالانتظار
 let badge = null;
 const canManage = () => ['owner', 'manager'].includes(board.role);
 const canPay = () => !!cafe?.modules?.accounting && board.role !== 'kitchen';   // المحاسبة مفعّلة: الدفع على كل طلب
@@ -43,7 +43,7 @@ async function start() {
         <button class="btn btn-add" type="button" data-new-order>+ طلب جديد</button>
         <button class="btn hidden" type="button" data-settings>⚙️ الطاولات والإعدادات</button>
       </div></div>
-    <p class="note hidden" data-paused>⏸️ استقبال الطلبات من المنيو موقّف هلق. الزبون بيشوف المنيو بس. شغّله من «الإعدادات».</p>
+    <p class="note hidden" data-paused>⏸️ استقبال الطلبات من المنيو متوقف حالياً، والزبون يرى المنيو فقط. فعّله من «الإعدادات».</p>
     <div class="filters" data-filters role="tablist" aria-label="تصفية الطلبات"></div>
     <div data-list><div class="state"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div></div>
     <div data-pos-view class="hidden"></div>`;
@@ -130,25 +130,25 @@ async function moveOrder(id) {
   const others = open.filter((x) => x.id !== o.id && !x.paid && x.status !== 'cancelled');
   let kind = o.kind === 'table' ? 'table' : o.kind;
   m.body.innerHTML = `
-    <h4 class="mv-h">نقل لمكان تاني <small class="muted">(هلق: ${esc(orderPlace(o))})</small></h4>
+    <h4 class="mv-h">نقل إلى مكان آخر <small class="muted">(حالياً: ${esc(orderPlace(o))})</small></h4>
     <div class="row" style="margin-bottom:6px">
       <div class="seg" data-mv-kinds>${[['table', 'طاولة'], ['counter', 'كاونتر'], ['takeaway', 'سفري']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>
       <select class="input${kind === 'table' ? '' : ' hidden'}" data-mv-table style="width:auto;min-width:150px" aria-label="الطاولة الجديدة">
-        <option value="">اختار الطاولة</option>
+        <option value="">اختر الطاولة</option>
         ${Array.from({ length: Math.max(board.settings.tables, 1) }, (_, i) => i + 1).filter((t) => !(o.kind === 'table' && o.table === t))
           .map((t) => `<option value="${t}">طاولة ${t}${busy.has(t) ? ' (عليها طلب)' : ''}</option>`).join('')}
       </select>
       <button class="btn btn-gold" type="button" data-mv-go>🔀 نقل</button>
     </div>
     ${o.paid ? '' : `<hr class="mv-sep">
-    <h4 class="mv-h">دمج مع طلب تاني (فاتورة وحدة)</h4>
-    <p class="muted" style="margin-bottom:8px">أصناف هالطلب بتنضاف للطلب يلي بتختاره، وهالطلب بيتسكّر. مفيد لما طاولتين بدهم يدفعوا سوا.</p>
-    ${others.length ? `<div class="mv-list" role="radiogroup" aria-label="الطلب اللي بينضم إله">${others.map((x) => `<label class="mv-pick">
+    <h4 class="mv-h">دمج مع طلب آخر (فاتورة واحدة)</h4>
+    <p class="muted" style="margin-bottom:8px">تُضاف أصناف هذا الطلب إلى الطلب الذي تختاره، ويُغلق هذا الطلب. مفيد عندما تريد طاولتان الدفع معاً.</p>
+    ${others.length ? `<div class="mv-list" role="radiogroup" aria-label="الطلب الذي سيُضم إليه">${others.map((x) => `<label class="mv-pick">
         <input type="radio" name="into" value="${x.id}"><span><b>${esc(orderPlace(x))}</b> <span class="muted num">#${fmtNum(x.no)}</span>
         <small class="muted">${esc(x.lines.map((l) => `${l.qty}× ${l.name}`).join('، ').slice(0, 70))}</small></span>
         <b class="num">${esc(fmtPrice(x.total))}</b></label>`).join('')}</div>
       <button class="btn btn-add" type="button" data-mg-go style="width:100%;margin-top:10px" disabled>دمج</button>`
-    : '<p class="muted">ما في طلبات تانية مفتوحة ومو مدفوعة اليوم.</p>'}`}
+    : '<p class="muted">لا توجد اليوم طلبات أخرى مفتوحة وغير مدفوعة.</p>'}`}
     <p class="form-error" role="alert"></p>`;
   const err = m.body.querySelector('.form-error'), sel = m.body.querySelector('[data-mv-table]');
   m.body.addEventListener('change', (e) => {
@@ -162,13 +162,13 @@ async function moveOrder(id) {
       m.body.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x === b));
       sel.classList.toggle('hidden', kind !== 'table');
     } else if (b.dataset.mvGo !== undefined) {
-      if (kind === 'table' && !sel.value) { err.textContent = 'اختار الطاولة الجديدة.'; sel.focus(); return; }
+      if (kind === 'table' && !sel.value) { err.textContent = 'اختر الطاولة الجديدة.'; sel.focus(); return; }
       withBusy(b, true);
       const { data: d, error: er } = await sb.rpc('order_move', { p_cafe: cafe.id, p_id: o.id, p_kind: kind, p_table: kind === 'table' ? Number(sel.value) : null });
       withBusy(b, false);
       if (er) { err.textContent = errText(er); return; }
       m.close(); replace(d); feed.reload();
-      toast(`انتقل الطلب #${o.no} لـ${orderPlace(d)} ✓`);
+      toast(`نُقل الطلب #${o.no} إلى ${orderPlace(d)} ✓`);
     } else if (b.dataset.mgGo !== undefined) {
       const into = Number(m.body.querySelector('[name=into]:checked')?.value);
       if (!into) return;
@@ -177,13 +177,13 @@ async function moveOrder(id) {
       withBusy(b, false);
       if (er) { err.textContent = errText(er); return; }
       m.close(); feed.reload();
-      toast(`انضم الطلب #${o.no} للطلب #${d.no} ✓ · الإجمالي ${fmtPrice(d.total)} · اطبع ورقة مطبخ جديدة إذا لزم`);
+      toast(`ضُمّ الطلب #${o.no} إلى الطلب #${d.no} ✓ · الإجمالي ${fmtPrice(d.total)} · اطبع ورقة مطبخ جديدة عند الحاجة`);
     }
   });
 }
 
 // ---------- العرض ----------
-const FILTERS = [['active', 'الشغّالة'], ['new', 'جديد'], ['preparing', 'عم يتحضّر'], ['ready', 'جاهز'], ['unpaid', '💵 مو مدفوع'], ['today', 'كل اليوم']];
+const FILTERS = [['active', 'الجارية'], ['new', 'جديد'], ['preparing', 'قيد التحضير'], ['ready', 'جاهز'], ['unpaid', '💵 غير مدفوع'], ['today', 'كل اليوم']];
 function render() {
   $('[data-settings]').classList.toggle('hidden', !canManage());
   $('[data-paused]').classList.toggle('hidden', board.settings.accepting);
@@ -197,9 +197,9 @@ function render() {
   let list = view === 'today' ? [...board.orders].reverse() : view === 'unpaid' ? board.orders.filter(isUnpaid) : view === 'active' ? live : live.filter((o) => o.status === view);
   if (!list.length) {
     $('[data-list]').innerHTML = view === 'unpaid'
-      ? '<div class="state"><div style="font-size:40px">✅</div><h3>كل طلبات اليوم مدفوعة</h3><p>الطلبات اللي لسا ما انقبضت بتطلع هون.</p></div>'
-      : `<div class="state"><div style="font-size:40px">🧾</div><h3>${view === 'today' ? 'ما في طلبات اليوم لسا' : 'ما في طلبات هلق'}</h3>
-      <p>الطلبات من منيو الطاولات بتطلع هون لحالها مع صوت تنبيه.</p></div>`;
+      ? '<div class="state"><div style="font-size:40px">✅</div><h3>كل طلبات اليوم مدفوعة</h3><p>تظهر هنا الطلبات التي لم تُدفع بعد.</p></div>'
+      : `<div class="state"><div style="font-size:40px">🧾</div><h3>${view === 'today' ? 'لا توجد طلبات اليوم بعد' : 'لا توجد طلبات حالياً'}</h3>
+      <p>تظهر هنا طلبات منيو الطاولات تلقائياً مع صوت تنبيه.</p></div>`;
     return;
   }
   if (view === 'today') {
@@ -232,14 +232,14 @@ function card(o) {
     <div class="order-body">
       ${linesHTML(o, true)}
       ${o.note ? `<div class="order-line"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}
-      ${o.card ? `<div class="order-line muted">🎟️ ${esc(o.card.name || o.card.phone)}${o.card.stamped ? ' · انختم ✓' : ''}</div>` : ''}
+      ${o.card ? `<div class="order-line muted">🎟️ ${esc(o.card.name || o.card.phone)}${o.card.stamped ? ' · خُتمت ✓' : ''}</div>` : ''}
       ${o.phone ? `<div class="order-line muted">📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a></div>` : ''}
       ${o.status === 'cancelled' && o.cancel_reason ? `<div class="order-line muted">سبب الإلغاء: ${esc(o.cancel_reason)}</div>` : ''}
-      ${pending.has(o.id) ? `<div class="order-line pending-req">⏳ ناطر موافقة: ${esc(pending.get(o.id).summary)}<small class="muted"> · ${esc(pending.get(o.id).by)}</small></div>` : ''}
+      ${pending.has(o.id) ? `<div class="order-line pending-req">⏳ بانتظار الموافقة: ${esc(pending.get(o.id).summary)}<small class="muted"> · ${esc(pending.get(o.id).by)}</small></div>` : ''}
     </div>
     <div class="order-foot">
       <span class="badge ${st.badge}">${st.label}</span>
-      ${canPay() && o.status !== 'cancelled' ? (o.paid ? `<span class="badge badge-paid">مدفوع ${esc(METHODS[o.pay_method] || '')}</span>` : '<span class="badge badge-unpaid">مو مدفوع</span>') : ''}
+      ${canPay() && o.status !== 'cancelled' ? (o.paid ? `<span class="badge badge-paid">مدفوع ${esc(METHODS[o.pay_method] || '')}</span>` : '<span class="badge badge-unpaid">غير مدفوع</span>') : ''}
       <b class="num" style="margin-inline-start:auto">${esc(fmtPrice(o.total))}</b>
     </div>
     ${live || o.status === 'done' ? `<div class="order-foot">${live ? acts : ''}
@@ -251,7 +251,7 @@ function card(o) {
       <button class="btn btn-sm btn-ghost" data-invoice type="button">🧾 ${o.printed_at ? 'نسخة الفاتورة' : 'الفاتورة'}</button>
       ${!o.paid && !pending.has(o.id) ? '<button class="btn btn-sm btn-ghost" data-edit type="button">✏️ تعديل</button>' : ''}
       <button class="btn btn-sm btn-ghost" data-move type="button">🔀 ${o.paid ? 'نقل' : 'نقل / دمج'}</button></div>` : ''}
-    ${o.status === 'cancelled' && o.merged_into ? `<div class="order-foot"><span class="muted">انضم للطلب #${fmtNum(o.merged_into)}</span></div>` : ''}
+    ${o.status === 'cancelled' && o.merged_into ? `<div class="order-foot"><span class="muted">ضُمّ إلى الطلب #${fmtNum(o.merged_into)}</span></div>` : ''}
   </article>`;
 }
 
@@ -274,8 +274,8 @@ async function change(btn, id, to, reason = '') {
     if (i >= 0) board.orders[i] = o;
     fresh.delete(id);
     render();
-    if (to === 'done') toast(`الطلب #${o.no} انسلّم ✓${canPay() && !o.paid ? ' · لسا مو مدفوع' : ''}`);
-    else if (to === 'cancelled') toast(`انلغى الطلب #${o.no}`);
+    if (to === 'done') toast(`سُلّم الطلب #${o.no} ✓${canPay() && !o.paid ? ' · لم يُدفع بعد' : ''}`);
+    else if (to === 'cancelled') toast(`أُلغي الطلب #${o.no}`);
   } catch (e) { toast(errText(e), true); withBusy(btn, false); }
 }
 // ---------- الدفع ----------
@@ -285,7 +285,7 @@ async function pay(id) {
   if (!done) return;
   const i = board.orders.findIndex((x) => x.id === id);
   if (i >= 0) board.orders[i] = done;
-  render(); toast(`انقبض الطلب #${done.no} ✓`);
+  render(); toast(`دُفع الطلب #${done.no} ✓`);
   if (done.print) invoice(null, done.id, { got: done.got, change: done.change });
 }
 async function unpay(btn, id) {
@@ -294,16 +294,16 @@ async function unpay(btn, id) {
   if (error) { toast(errText(error), true); withBusy(btn, false); return; }
   const i = board.orders.findIndex((x) => x.id === id);
   if (i >= 0) board.orders[i] = data;
-  render(); toast(`انلغى دفع الطلب #${data.no}`);
+  render(); toast(`أُلغي دفع الطلب #${data.no}`);
 }
 
 async function cancelOrder(id) {
   const o = board.orders.find((x) => x.id === id);
   if (!o) return;
-  const paidNote = o.paid ? `الطلب مدفوع (${esc(fmtPrice(o.total))}). الإلغاء يعني إنك رجّعت المبلغ للزبون، وبينشال من مبيعات الوردية.` : '';
+  const paidNote = o.paid ? `الطلب مدفوع (${esc(fmtPrice(o.total))}). الإلغاء يعني أنك أعدت المبلغ إلى الزبون، ويُحذف من مبيعات الوردية.` : '';
   // الكاشير بعد ربع ساعة (أو طلب مطبوع/مدفوع/جاهز): طلب موافقة
   if (!canManage() && !orderDirect(o)) {
-    const why = await askReason(`طلب إلغاء الطلب #${o.no}`, { label: 'سبب الإلغاء', note: `⏳ إلغاء هالطلب بدو موافقة المالك أو المدير.${paidNote ? `<br>${paidNote}` : ''}` });
+    const why = await askReason(`طلب إلغاء الطلب #${o.no}`, { label: 'سبب الإلغاء', note: `⏳ إلغاء هذا الطلب يحتاج إلى موافقة المالك أو المدير.${paidNote ? `<br>${paidNote}` : ''}` });
     if (!why) return;
     if (await requestApproval(cafe.id, 'order_cancel', id, {}, why)) loadPending();
     return;
@@ -313,7 +313,7 @@ async function cancelOrder(id) {
   try {
     const d = await setStatus(cafe.id, id, 'cancelled', why);
     replace(d);
-    toast(`انلغى الطلب #${o.no}`);
+    toast(`أُلغي الطلب #${o.no}`);
   } catch (e) { toast(errText(e), true); }
 }
 
@@ -335,7 +335,7 @@ function newOrder() {
       if (!andPay) return;
       const done = await payDialog(cafe, o);
       if (done) {
-        toast(`انقبض الطلب #${done.no} ✓`);
+        toast(`دُفع الطلب #${done.no} ✓`);
         if (done.print) await printInvoice(cafe.id, done);
         feed.reload();
       }
@@ -354,22 +354,22 @@ function openSettings() {
   const s = board.settings;
   const m = openModal('⚙️ الطاولات والإعدادات', `<form data-set-form novalidate>
     <div class="field"><label for="st-tables">عدد الطاولات</label><input class="input num" id="st-tables" name="tables" inputmode="numeric" dir="ltr" value="${s.tables}"></div>
-    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="accepting" ${s.accepting ? 'checked' : ''}> استقبال الطلبات من المنيو (الزبون بيطلب من جواله)</label><br>
-    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="takeaway" ${s.takeaway ? 'checked' : ''}> السفري من المنيو (بالاسم ورقم الجوال)</label><br>
-    <label class="check" style="margin-bottom:14px"><input type="checkbox" name="cashierPrice" ${s.cashier_price ? 'checked' : ''}> الكاشير بيقدر يغيّر سعر صنف بالطلب ويضيف سطر يدوي (بينكتب بسجل التتبع)</label>
+    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="accepting" ${s.accepting ? 'checked' : ''}> استقبال الطلبات من المنيو (يطلب الزبون من جواله)</label><br>
+    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="takeaway" ${s.takeaway ? 'checked' : ''}> الطلب السفري من المنيو (بالاسم ورقم الجوال)</label><br>
+    <label class="check" style="margin-bottom:14px"><input type="checkbox" name="cashierPrice" ${s.cashier_price ? 'checked' : ''}> يستطيع الكاشير تغيير سعر صنف في الطلب وإضافة سطر يدوي (يُسجَّل في سجل التتبع)</label>
     <p class="form-error" role="alert"></p>
     <button class="btn btn-add" type="submit">💾 حفظ</button>
   </form>
   <hr style="border:0;border-top:1px dashed var(--line);margin:18px 0">
-  <h3 style="color:var(--gold);font-size:16px;margin-bottom:6px">أكواد QR للطاولات</h3>
-  <p class="muted" style="margin-bottom:10px">كل طاولة إلها كود برقمها: الزبون بيمسحه وبيطلب، والطلب بيوصلك مكتوب عليه رقم الطاولة.</p>
-  <div class="row"><button class="btn" type="button" data-print-tables>🖨️ طباعة أكواد الطاولات (${fmtNum(s.tables)})</button>
-    <button class="btn" type="button" data-print-takeaway>🖨️ كود السفري / المنيو العام</button></div>`);
+  <h3 style="color:var(--gold);font-size:16px;margin-bottom:6px">رموز QR للطاولات</h3>
+  <p class="muted" style="margin-bottom:10px">لكل طاولة رمز برقمها: يمسحه الزبون ويطلب، ويصلك الطلب مكتوباً عليه رقم الطاولة.</p>
+  <div class="row"><button class="btn" type="button" data-print-tables>🖨️ طباعة رموز الطاولات (${fmtNum(s.tables)})</button>
+    <button class="btn" type="button" data-print-takeaway>🖨️ رمز السفري / المنيو العام</button></div>`);
   const f = m.body.querySelector('form');
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const n = parseNumber(f.tables.value);
-    if (n === null || n > 200) { $('.form-error', f).textContent = 'عدد الطاولات من 0 لـ 200.'; f.tables.focus(); return; }
+    if (n === null || n > 200) { $('.form-error', f).textContent = 'عدد الطاولات من 0 إلى 200.'; f.tables.focus(); return; }
     const btn = f.querySelector('[type=submit]');
     withBusy(btn, true);
     let { error } = await sb.rpc('order_settings_save', { p_cafe: cafe.id, p_tables: n, p_accepting: f.accepting.checked, p_takeaway: f.takeaway.checked });
@@ -377,19 +377,19 @@ function openSettings() {
     withBusy(btn, false);
     if (error) { $('.form-error', f).textContent = errText(error); return; }
     board.settings = { ...board.settings, tables: n, accepting: f.accepting.checked, takeaway: f.takeaway.checked, cashier_price: f.cashierPrice.checked };
-    m.close(); toast('انحفظت الإعدادات ✓'); render();
+    m.close(); toast('حُفظت الإعدادات ✓'); render();
   });
   m.body.querySelector('[data-print-tables]').addEventListener('click', async (e) => {
     const n = board.settings.tables;
-    if (!n) { toast('حدّد عدد الطاولات أول.', true); return; }
+    if (!n) { toast('حدّد عدد الطاولات أولاً.', true); return; }
     withBusy(e.target, true);
     const cards = [];
-    for (let t = 1; t <= n; t++) cards.push(await qrCard(cafe, tableUrl(t), { line: 'امسح الكود واطلب من طاولتك', badge: `طاولة ${t}` }));
+    for (let t = 1; t <= n; t++) cards.push(await qrCard(cafe, tableUrl(t), { line: 'امسح الرمز واطلب من طاولتك', badge: `طاولة ${t}` }));
     withBusy(e.target, false);
     await printCards(cards);
   });
   m.body.querySelector('[data-print-takeaway]').addEventListener('click', async () => {
-    const cv = await qrCard(cafe, tableUrl(0), { line: board.settings.takeaway ? 'امسح الكود واطلب سفري' : 'امسح الكود لتشوف المنيو' });
+    const cv = await qrCard(cafe, tableUrl(0), { line: board.settings.takeaway ? 'امسح الرمز واطلب سفري' : 'امسح الرمز لعرض المنيو' });
     await printCards([cv, cv, cv, cv]);
   });
 }

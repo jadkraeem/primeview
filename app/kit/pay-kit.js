@@ -6,7 +6,7 @@ import { sb, esc, fmtNum, fmtPrice, parseNumber, errText } from '../core.js';
 import { openModal, withBusy } from './kit.js';
 import { loyaltyBox } from './loyalty-kit.js';
 
-export const METHODS = { cash: '💵 كاش', card: '💳 بطاقة', transfer: '📲 تحويل' };
+export const METHODS = { cash: '💵 نقداً', card: '💳 بطاقة', transfer: '📲 تحويل' };
 
 const PRINT_KEY = 'pv-pay-print';   // «اطبع الفاتورة بعد الدفع» محفوظة لكل جهاز
 const printAfter = () => { try { return localStorage.getItem(PRINT_KEY) === '1'; } catch { return false; } };
@@ -24,7 +24,7 @@ export function payDialog(cafe, o) {
       <p class="pay-total num">${esc(fmtPrice(total))}</p>
       <div class="seg seg-wide" data-methods style="margin-bottom:14px">${Object.entries(METHODS).map(([k, l]) => `<button type="button" data-m="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div data-cash>
-        <div class="field"><label for="pay-got">المبلغ اللي استلمته (اختياري، لحساب الباقي)</label>
+        <div class="field"><label for="pay-got">المبلغ المستلم (اختياري، لحساب الباقي)</label>
           <input class="input num" id="pay-got" inputmode="numeric" dir="ltr" placeholder="${esc(fmtNum(total))}"></div>
         <div class="pay-quick">${quick.map((q) => `<button class="btn btn-sm" type="button" data-q="${q}">${esc(fmtNum(q))}</button>`).join('')}</div>
         <div class="pay-change hidden" data-change></div>
@@ -40,7 +40,7 @@ export function payDialog(cafe, o) {
       if (got === null || method !== 'cash') { box.classList.add('hidden'); return; }
       box.classList.remove('hidden');
       box.classList.toggle('bad', got < total);
-      box.textContent = got < total ? `ناقص ${fmtPrice(total - got)}` : `الباقي للزبون: ${fmtPrice(got - total)}`;
+      box.textContent = got < total ? `ينقص ${fmtPrice(total - got)}` : `الباقي للزبون: ${fmtPrice(got - total)}`;
     };
     B('#pay-got').addEventListener('input', change);
     m.body.addEventListener('click', async (e) => {

@@ -12,7 +12,7 @@ let cafe = null, root = null, orders = [];
 const fresh = new Set();
 const COLS = [
   { key: 'new', title: 'جديد', action: { to: 'preparing', label: 'بدء التحضير', cls: 'btn-gold' } },
-  { key: 'preparing', title: 'عم يتحضّر', action: { to: 'ready', label: 'جاهز ✓', cls: 'btn-ok' } },
+  { key: 'preparing', title: 'قيد التحضير', action: { to: 'ready', label: 'جاهز ✓', cls: 'btn-ok' } },
   { key: 'ready', title: 'جاهز للتسليم', action: null },
 ];
 
@@ -62,7 +62,7 @@ function card(o, col) {
     </div>
     <div class="order-body">${linesHTML(o)}${o.note ? `<div class="order-line"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}</div>
     <div class="order-foot">${col.action ? `<button class="btn ${col.action.cls}" data-to="${col.action.to}" type="button">${col.action.label}</button>` : ''}
-      <button class="btn btn-sm btn-ghost k-print" data-ticket type="button" aria-label="اطبع ورقة المطبخ" title="${o.ticket_at ? 'انطبعت ورقتها · اطبع نسخة' : 'اطبع ورقة المطبخ'}">🖨️${o.ticket_at ? ' ✓' : ''}</button></div>
+      <button class="btn btn-sm btn-ghost k-print" data-ticket type="button" aria-label="اطبع ورقة المطبخ" title="${o.ticket_at ? 'طُبعت ورقته · اطبع نسخة' : 'اطبع ورقة المطبخ'}">🖨️${o.ticket_at ? ' ✓' : ''}</button></div>
   </article>`;
 }
 
@@ -72,7 +72,7 @@ function render() {
     const list = orders.filter((o) => o.status === c.key && (c.key !== 'ready' || minutesSince(o.ready_at || o.created_at) < 20));
     return `<section class="k-col" data-col="${c.key}">
       <div class="k-col-head"><h2>${c.title}</h2><span class="badge num">${fmtNum(list.length)}</span></div>
-      <div class="k-col-body">${list.length ? list.map((o) => card(o, c)).join('') : '<div class="state">ما في طلبات</div>'}</div>
+      <div class="k-col-body">${list.length ? list.map((o) => card(o, c)).join('') : '<div class="state">لا توجد طلبات</div>'}</div>
     </section>`;
   }).join('');
 }

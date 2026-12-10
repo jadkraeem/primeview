@@ -12,7 +12,7 @@ import { KIND_LABEL, askReason } from './kit/approvals-kit.js';
 let cafe = null, root = null, rows = [], lastPending = null;
 const boss = () => ['owner', 'manager'].includes(cafe.role);
 const fmtWhen = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
-const STATUS = { pending: ['⏳ ناطر', 'badge-warn'], approved: ['✓ انوافق عليه', 'badge-ok'], rejected: ['✕ انرفض', 'badge-danger'], withdrawn: ['انسحب', ''] };
+const STATUS = { pending: ['⏳ بالانتظار', 'badge-warn'], approved: ['✓ تمت الموافقة', 'badge-ok'], rejected: ['✕ مرفوض', 'badge-danger'], withdrawn: ['مسحوب', ''] };
 
 async function start() {
   const r = await bootTool({ sb, active: 'approvals', title: '🔔 الموافقات', module: null, label: 'الموافقات' });
@@ -21,8 +21,8 @@ async function start() {
   $('#top-actions').innerHTML = '<span class="conn" id="conn" title="التحديث اللحظي"></span>';
   root.innerHTML = `<div class="page-head"><h2>الموافقات</h2></div>
     <p class="muted" style="margin-bottom:14px">${boss()
-    ? 'طلبات الكاشير اللي بدها موافقتك: إلغاء أو تعديل طلب بعد ربع ساعة (أو بعد الفاتورة)، وتعديل أو حذف مصروف. الموافقة بتطبّق التغيير فوراً وبتنسجّل بسجل التتبع.'
-    : 'طلباتك للمالك والمدير وشو صار فيها (آخر ٧ أيام).'}</p>
+    ? 'طلبات الكاشير التي تحتاج إلى موافقتك: إلغاء طلب أو تعديله بعد ربع ساعة (أو بعد الفاتورة)، وتعديل مصروف أو حذفه. تطبّق الموافقة التغيير فوراً وتُسجَّل في سجل التتبع.'
+    : 'طلباتك إلى المالك والمدير وما آلت إليه (آخر ٧ أيام).'}</p>
     <div data-body><div class="state"><div class="spinner"></div>جارٍ التحميل…</div></div>`;
   await load();
   onCafeChanges(cafe.id, load, { onConn: (s) => { const c = $('#conn'); if (c) c.className = `conn ${s}`; } });
@@ -51,7 +51,7 @@ function target(r) {
     const e = r.expense;
     return `<div class="req-target"><b>${esc(e.category)}</b> <span class="muted num">${esc(fmtPrice(e.amount))}${e.from_drawer ? ' · من الدرج' : ''} · ${esc(e.by)}</span>${e.note ? `<br><small class="muted">${esc(e.note)}</small>` : ''}</div>`;
   }
-  return '<p class="muted">ما عاد موجود.</p>';
+  return '<p class="muted">لم يعد موجوداً.</p>';
 }
 
 function card(r) {
@@ -65,15 +65,15 @@ function card(r) {
     ${r.status !== 'pending' && r.decided_by ? `<p class="muted req-meta">${r.status === 'approved' ? 'وافق' : 'رفض'}: ${esc(r.decided_by)} · ${esc(fmtWhen(r.decided_at))}${r.decide_note ? ` · «${esc(r.decide_note)}»` : ''}</p>` : ''}
     ${r.status === 'pending' ? `<div class="row req-acts">${boss()
     ? '<button class="btn btn-add" type="button" data-yes>✓ موافقة</button><button class="btn btn-red" type="button" data-no>✕ رفض</button>'
-    : r.mine ? '<button class="btn btn-sm btn-ghost" type="button" data-withdraw>اسحب الطلب</button>' : ''}</div>` : ''}
+    : r.mine ? '<button class="btn btn-sm btn-ghost" type="button" data-withdraw>سحب الطلب</button>' : ''}</div>` : ''}
   </article>`;
 }
 
 function render() {
   const pend = rows.filter((r) => r.status === 'pending'), done = rows.filter((r) => r.status !== 'pending');
   $('[data-body]').innerHTML = `
-    <section class="section"><h3>ناطرة ${pend.length ? `<span class="badge badge-warn num">${fmtNum(pend.length)}</span>` : ''}</h3>
-      ${pend.length ? `<div class="req-grid">${pend.map(card).join('')}</div>` : '<div class="state"><div style="font-size:40px">✅</div><h3>ما في طلبات ناطرة</h3></div>'}</section>
+    <section class="section"><h3>بالانتظار ${pend.length ? `<span class="badge badge-warn num">${fmtNum(pend.length)}</span>` : ''}</h3>
+      ${pend.length ? `<div class="req-grid">${pend.map(card).join('')}</div>` : '<div class="state"><div style="font-size:40px">✅</div><h3>لا توجد طلبات بالانتظار</h3></div>'}</section>
     ${done.length ? `<section class="section"><h3>آخر ٧ أيام</h3><div class="req-grid">${done.map(card).join('')}</div></section>` : ''}`;
 }
 
@@ -92,15 +92,15 @@ document.addEventListener('click', async (e) => {
     withBusy(b, true);
     const { error } = await sb.rpc('request_decide', { p_cafe: cafe.id, p_id: r.id, p_approve: yes, p_note: note });
     withBusy(b, false);
-    if (error) { toast(`${yes ? 'ما انطبّق' : 'ما انرفض'}: ${errText(error)}`, true); return; }
-    toast(yes ? 'انوافق وانطبّق التغيير ✓' : 'انرفض الطلب');
+    if (error) { toast(`${yes ? 'لم يُطبَّق' : 'لم يُرفض'}: ${errText(error)}`, true); return; }
+    toast(yes ? 'تمت الموافقة وطُبّق التغيير ✓' : 'رُفض الطلب');
     load();
   } else if (b.dataset.withdraw !== undefined) {
     withBusy(b, true);
     const { error } = await sb.rpc('request_withdraw', { p_cafe: cafe.id, p_id: r.id });
     withBusy(b, false);
     if (error) { toast(errText(error), true); return; }
-    toast('انسحب الطلب'); load();
+    toast('سُحب الطلب'); load();
   }
 });
 

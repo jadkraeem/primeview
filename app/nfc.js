@@ -25,16 +25,16 @@ async function start() {
 }
 
 function render() {
-  const rows = [[0, 'المنيو العام', 'للباب، الكاونتر، أو أي مكان بلا طاولة'], ...Array.from({ length: tables }, (_, i) => [i + 1, `طاولة ${fmtNum(i + 1)}`, 'الطلب بيوصل للمطبخ برقم هالطاولة'])];
+  const rows = [[0, 'المنيو العام', 'للباب أو الكاونتر أو أي مكان دون طاولة'], ...Array.from({ length: tables }, (_, i) => [i + 1, `طاولة ${fmtNum(i + 1)}`, 'يصل الطلب إلى المطبخ برقم هذه الطاولة'])];
   root.innerHTML = `<div class="page-head"><h2>ملصقات NFC</h2></div>
     <section class="panel" style="margin-bottom:14px">
-      <h3 style="margin-bottom:8px">كيف بتشتغل؟</h3>
-      <p class="muted" style="margin-bottom:8px">بتلزق ملصق NFC صغير على كل طاولة. الزبون بيقرّب جواله منه، فبينفتح المنيو فوراً على رقم طاولته، بلا ما يصوّر الكود.</p>
-      ${canWrite ? `<p class="note">✓ جوالك بيقدر يكتب على الملصقات. اضغط «✍️ اكتب» جنب الطاولة، وقرّب الملصق من ظهر الجوال.</p>
-        <label class="switch-row" style="margin-top:10px"><input type="checkbox" data-lock ${lock ? 'checked' : ''}><span><b>اقفل الملصق بعد الكتابة</b><small class="muted">منصح فيه: ما حدا بيقدر يغيّر رابطه بعدين. بس انتبه: القفل نهائي.</small></span></label>`
-        : `<p class="note">للكتابة من هون افتح هالصفحة على جوال أندرويد بمتصفح Chrome.<br>على الآيفون: نزّل تطبيق «NFC Tools» ← Write ← Add a record ← URL ← الصق رابط الطاولة ← Write، وقرّب الملصق.</p>`}
+      <h3 style="margin-bottom:8px">كيف تعمل؟</h3>
+      <p class="muted" style="margin-bottom:8px">تُلصق ملصق NFC صغيراً على كل طاولة. يقرّب الزبون جواله منه، فيُفتح المنيو فوراً على رقم طاولته دون مسح الرمز.</p>
+      ${canWrite ? `<p class="note">✓ يستطيع جوالك الكتابة على الملصقات. اضغط «✍️ اكتب» بجانب الطاولة، وقرّب الملصق من ظهر الجوال.</p>
+        <label class="switch-row" style="margin-top:10px"><input type="checkbox" data-lock ${lock ? 'checked' : ''}><span><b>قفل الملصق بعد الكتابة</b><small class="muted">يُنصح به: لا يستطيع أحد تغيير رابطه لاحقاً. انتبه: القفل نهائي.</small></span></label>`
+        : `<p class="note">للكتابة من هنا افتح هذه الصفحة على جوال أندرويد بمتصفح Chrome.<br>على آيفون: نزّل تطبيق «NFC Tools» ← Write ← Add a record ← URL ← الصق رابط الطاولة ← Write، ثم قرّب الملصق.</p>`}
     </section>
-    ${tables ? '' : '<p class="muted" style="margin-bottom:12px">ما في طاولات مفعّلة للطلب. إذا عندك أداة الطلبات، حدّد عدد الطاولات من «الطلبات ← الطاولات والإعدادات».</p>'}
+    ${tables ? '' : '<p class="muted" style="margin-bottom:12px">لا توجد طاولات مفعّلة للطلب. إذا كانت لديك أداة الطلبات، فحدّد عدد الطاولات من «الطلبات ← الطاولات والإعدادات».</p>'}
     <div class="cards" style="grid-template-columns:1fr">${rows.map(([n, title, sub]) => `<article class="card nfc-row" data-n="${n}">
       <div><b>${esc(title)}</b><br><small class="muted">${esc(sub)}</small></div>
       <div class="link-row"><input class="input" dir="ltr" readonly value="${esc(linkFor(n))}" aria-label="رابط ${esc(title)}"></div>
@@ -49,7 +49,7 @@ async function write(n, btn) {
   const md = openModal(n ? `ملصق طاولة ${fmtNum(n)}` : 'ملصق المنيو العام', `<div style="text-align:center">
     <div style="font-size:48px">📶</div>
     <h3 data-msg style="margin:8px 0">قرّب الملصق من ظهر الجوال…</h3>
-    <p class="muted" data-sub>خليه ثابت لحد ما تسمع الصوت أو تشوف «✓».</p></div>`);
+    <p class="muted" data-sub>أبقِه ثابتاً حتى تسمع الصوت أو ترى «✓».</p></div>`);
   const msg = (t, s = '') => { md.body.querySelector('[data-msg]').textContent = t; md.body.querySelector('[data-sub]').textContent = s; };
   new MutationObserver((_, ob) => { if (!md.root.isConnected) { ob.disconnect(); ctrl.abort(); } }).observe(document.body, { childList: true });
   withBusy(btn, true);
@@ -57,16 +57,16 @@ async function write(n, btn) {
     const nd = new window.NDEFReader();
     await nd.write({ records: [{ recordType: 'url', data: url }] }, { signal: ctrl.signal });
     if (lock && nd.makeReadOnly) {
-      msg('انكتب ✓ هلق عم نقفله…', 'خلي الملصق قريب لحظة كمان.');
+      msg('كُتب ✓ جارٍ قفله…', 'أبقِ الملصق قريباً لحظة أخرى.');
       await nd.makeReadOnly({ signal: ctrl.signal });
     }
-    msg('✓ جاهز', 'جرّبه: قرّب جوال تاني من الملصق، لازم ينفتح المنيو.');
-    toast(n ? `انكتب ملصق طاولة ${fmtNum(n)} ✓` : 'انكتب ملصق المنيو ✓');
+    msg('✓ جاهز', 'جرّبه: قرّب جوالاً آخر من الملصق، يجب أن يُفتح المنيو.');
+    toast(n ? `كُتب ملصق طاولة ${fmtNum(n)} ✓` : 'كُتب ملصق المنيو ✓');
     setTimeout(() => md.close(), 1800);
   } catch (e) {
     if (e.name === 'AbortError') return;
-    msg('ما زبطت الكتابة', e.name === 'NotAllowedError' ? 'اسمح للمتصفح يستعمل NFC، وتأكد إنو الـ NFC شغّال بإعدادات الجوال.'
-      : e.name === 'NotSupportedError' ? 'هالملصق ما بيقبل الكتابة (يمكن مقفول). جرّب ملصق تاني (NTAG213 أو NTAG215).' : 'قرّب الملصق أكتر وجرّب مرة تانية.');
+    msg('لم تنجح الكتابة', e.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام NFC، وتأكد أن NFC مفعّل في إعدادات الجوال.'
+      : e.name === 'NotSupportedError' ? 'هذا الملصق لا يقبل الكتابة (ربما مقفل). جرّب ملصقاً آخر (NTAG213 أو NTAG215).' : 'قرّب الملصق أكثر وحاول مرة أخرى.');
   } finally { withBusy(btn, false); }
 }
 
@@ -76,7 +76,7 @@ document.addEventListener('click', async (e) => {
   const n = Number(b.closest('[data-n]')?.dataset.n || 0);
   if (b.dataset.write !== undefined) write(n, b);
   else if (b.dataset.copy !== undefined) {
-    try { await navigator.clipboard.writeText(linkFor(n)); toast('انتسخ الرابط ✓'); } catch { toast('ما قدرنا ننسخ. حدد الرابط وانسخه يدوي.', true); }
+    try { await navigator.clipboard.writeText(linkFor(n)); toast('نُسخ الرابط ✓'); } catch { toast('تعذّر النسخ. حدّد الرابط وانسخه يدوياً.', true); }
   }
 });
 document.addEventListener('change', (e) => { if (e.target.matches('[data-lock]')) lock = e.target.checked; });

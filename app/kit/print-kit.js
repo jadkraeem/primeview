@@ -36,15 +36,15 @@ export const setAutoPrint = (on) => store.set(AUTO_KEY, !!on);
 export function autoPrintButton(btn) {
   const paint = () => {
     const on = autoPrintOn();
-    btn.textContent = on ? '🖨️ طباعة تلقائية: شغّالة' : '🖨️ طباعة تلقائية: مطفية';
+    btn.textContent = on ? '🖨️ الطباعة التلقائية: مفعّلة' : '🖨️ الطباعة التلقائية: متوقفة';
     btn.classList.toggle('btn-gold', on);
     btn.setAttribute('aria-pressed', String(on));
-    btn.title = 'ورقة المطبخ بتنطبع لحالها لكل طلب جديد (على هالجهاز بس)';
+    btn.title = 'تُطبع ورقة المطبخ تلقائياً لكل طلب جديد (على هذا الجهاز فقط)';
   };
   btn.addEventListener('click', () => {
     setAutoPrint(!autoPrintOn());
     paint();
-    toast(autoPrintOn() ? 'كل طلب جديد بتنطبعلو ورقة مطبخ لحالها على هالجهاز ✓' : 'انطفت الطباعة التلقائية على هالجهاز');
+    toast(autoPrintOn() ? 'ستُطبع ورقة مطبخ تلقائياً لكل طلب جديد على هذا الجهاز ✓' : 'أُوقفت الطباعة التلقائية على هذا الجهاز');
   });
   paint();
 }
@@ -77,7 +77,7 @@ export async function loadPrintSettings(cafeId, force = false) {
 export const printSettings = () => settings;
 
 // ---------- القوالب ----------
-const PAY = { cash: 'كاش', card: 'بطاقة', transfer: 'تحويل' };
+const PAY = { cash: 'نقداً', card: 'بطاقة', transfer: 'تحويل' };
 const lines = (t, cls) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `<div class="${cls}">${esc(x)}</div>`).join('');
 /** مكان الطلب بلا إيموجي */
 export function placeText(o) {
@@ -150,17 +150,17 @@ export function shiftTpl(sh, s = settings) {
     ${row('الفتح', `${esc(fmtDT(sh.opened_at))}`)}
     ${row('فتحها', esc(sh.opened_by || '—'))}
     ${row('الإغلاق', sh.closed_at ? esc(fmtDT(sh.closed_at)) : '—')}
-    ${row('سكّرها', esc(sh.closed_by || '—'))}
+    ${row('أغلقها', esc(sh.closed_by || '—'))}
     <hr>
     ${row('رصيد البداية', p(sh.opening_cash))}
-    ${row('مبيعات كاش', p(sh.cash))}
+    ${row('مبيعات نقدية', p(sh.cash))}
     ${row('بطاقة', p(sh.card))}
     ${row('تحويل', p(sh.transfer))}
     ${row('مجموع المبيعات', p(sh.sales))}
     ${row('عدد الطلبات', esc(fmtNum(sh.orders ?? 0)))}
     ${row('مصاريف من الدرج', p(sh.drawer_expenses))}
     <hr>
-    ${row('المفروض بالدرج', p(sh.expected_cash))}
+    ${row('المتوقع في الدرج', p(sh.expected_cash))}
     ${row('المعدود', sh.counted_cash != null ? p(sh.counted_cash) : '—')}
     <div class="line total"><span>الفرق</span><span>${sh.diff != null ? `${sh.diff > 0 ? '+' : sh.diff < 0 ? '−' : ''}${p(Math.abs(sh.diff))}` : '—'}</span></div>
     ${sh.note ? `<p class="small">ملاحظة: ${esc(sh.note)}</p>` : ''}
@@ -275,7 +275,7 @@ function next() {
   printing = true;
   const { frame } = build(tpl, getPaper(), 'pv-print-frame');
   setTimeout(() => {
-    try { frame.contentWindow.focus(); frame.contentWindow.print(); }   // نافذة الطباعة بتوقّف التنفيذ لحتى تتسكّر
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); }   // نافذة الطباعة توقف التنفيذ حتى تُغلق
     finally { setTimeout(next, 700); }
   }, 150);
 }
@@ -321,10 +321,10 @@ async function flush() {
       if (!error) { writeQ(readQ().filter((x) => x.ref !== e.ref)); continue; }
       // بلا نت أو الجلسة خلصت: بتضل ناطرة للمرة الجاية
       if (!navigator.onLine || /fetch|network|JWT|Gateway|Unavailable/i.test(error.message || '') || ['PGRST301', 'PGRST303'].includes(error.code)) break;
-      const tries = (e.tries || 0) + 1;   // خطأ بالبيانات نفسها: منجرّب كم مرة وبعدين منتركها
+      const tries = (e.tries || 0) + 1;   // خطأ في البيانات نفسها: نحاول بضع مرات ثم نتركها
       writeQ(readQ().flatMap((x) => (x.ref !== e.ref ? [x] : tries < 10 ? [{ ...x, tries }] : [])));
     }
-  } catch { /* بتنعاد بعدين */ } finally { sending = false; }
+  } catch { /* تُعاد لاحقاً */ } finally { sending = false; }
 }
 
 /** بيشغّل رفع السجل (مرة وحدة بالصفحة) */
@@ -365,7 +365,7 @@ export async function printInvoice(cafeId, o) {
 
 /** تقرير الوردية */
 export async function printShift(cafeId, sh) {
-  try { await loadPrintSettings(cafeId); } catch { /* بينطبع بلا اسم المقهى */ }
+  try { await loadPrintSettings(cafeId); } catch { /* تُطبع دون اسم المقهى */ }
   printThermal(shiftTpl(sh));
   logPrint(cafeId, 'shift', sh);
 }

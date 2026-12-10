@@ -16,7 +16,7 @@ const UNITS = {
   pc: { small: 'قطعة', big: null, name: 'قطعة', bigName: null, f: 1 },
 };
 const KIND = { purchase: ['شراء', 'badge-ok'], sale: ['بيع', 'badge-gold'], cancel: ['إلغاء طلب', 'badge'], waste: ['هدر', 'badge-danger'], count: ['جرد', 'badge-warn'] };
-const WASTE_WHY = ['انكب', 'خرب', 'انتهت صلاحيته', 'تجربة وصفة'];
+const WASTE_WHY = ['انسكب', 'تلف', 'انتهت صلاحيته', 'تجربة وصفة'];
 const fmtDec = (n, d = 2) => new Intl.NumberFormat('ar-SY-u-nu-latn', { maximumFractionDigits: d }).format(n);
 /** الكمية بوحدة مقروءة: 1,250 غ ← 1.25 كغ */
 function fmtQty(n, unit) {
@@ -44,7 +44,7 @@ function readQty(box, id) {
   return round3(v * mult);
 }
 const matById = (id) => data.materials.find((m) => m.id === id);
-const status = (m) => (m.stock <= 0 ? ['خلص', 'badge-danger'] : Number(m.stock) <= Number(m.min) ? ['قرب يخلص', 'badge-warn'] : ['تمام', 'badge-ok']);
+const status = (m) => (m.stock <= 0 ? ['نفد', 'badge-danger'] : Number(m.stock) <= Number(m.min) ? ['قارب على النفاد', 'badge-warn'] : ['جيد', 'badge-ok']);
 
 async function start() {
   const r = await bootTool({ sb, active: 'inventory', title: '📦 المخزون', module: 'inventory', label: 'المخزون والجرد' });
@@ -82,7 +82,7 @@ function render() {
         ${canBuy ? '<button class="btn" type="button" data-buy>🛒 شراء</button>' : ''}
         <button class="btn" type="button" data-waste>🗑️ هدر</button>
       </div></div>
-    ${low.length ? `<p class="note">⚠️ ${fmtNum(low.length)} ${low.length === 1 ? 'مادة' : 'مواد'} خلصت أو قرّبت تخلص: ${low.slice(0, 6).map((m) => esc(m.name)).join('، ')}${low.length > 6 ? '…' : ''}</p>` : ''}
+    ${low.length ? `<p class="note">⚠️ ${fmtNum(low.length)} ${low.length === 1 ? 'مادة' : 'مواد'} نفدت أو قاربت على النفاد: ${low.slice(0, 6).map((m) => esc(m.name)).join('، ')}${low.length > 6 ? '…' : ''}</p>` : ''}
     <div class="filters" role="tablist">${tabs.map(([k, l]) => `<button class="btn btn-sm${tab === k ? ' on' : ''}" type="button" role="tab" aria-selected="${tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>
     <div data-body></div>`;
   ({ materials: renderMaterials, recipes: renderRecipes, count: renderCount, moves: renderMoves, report: renderReport })[tab]();
@@ -92,31 +92,31 @@ function render() {
 function renderMaterials() {
   const list = data.materials.filter((m) => !q || m.name.toLowerCase().includes(q));
   if (!data.materials.length) {
-    $('[data-body]').innerHTML = `<div class="state"><div style="font-size:40px">📦</div><h3>لسا ما في مواد</h3>
-      <p>${boss() ? 'ضيف المواد اللي بتستعملها (بن، حليب، سكر، كاسات…)، وبعدين سجّل الشراء وحط وصفة لكل صنف، فبينخصم المخزون لحاله مع كل بيع.' : 'صاحب المقهى لسا ما ضاف مواد.'}</p>
+    $('[data-body]').innerHTML = `<div class="state"><div style="font-size:40px">📦</div><h3>لا توجد مواد بعد</h3>
+      <p>${boss() ? 'أضف المواد التي تستخدمها (بن، حليب، سكر، أكواب…)، ثم سجّل الشراء وأضف وصفة لكل صنف، فيُخصم المخزون تلقائياً مع كل بيع.' : 'لم يُضف صاحب المقهى مواد بعد.'}</p>
       ${boss() ? '<button class="btn btn-add" type="button" data-new-mat>+ أول مادة</button>' : ''}</div>`;
     return;
   }
   $('[data-body]').innerHTML = `<input class="input" type="search" data-q placeholder="ابحث عن مادة…" aria-label="ابحث عن مادة" value="${esc(q)}" style="margin-bottom:12px;max-width:320px">
     <div class="table-wrap"><table class="data"><thead><tr><th>المادة</th><th>الرصيد</th><th>حد التنبيه</th><th>الحالة</th>${boss() ? '<th>الكلفة</th>' : ''}<th></th></tr></thead><tbody>
-    ${list.map((m) => { const [sl, sc] = status(m); return `<tr data-mat="${m.id}"><td class="wrap"><b>${esc(m.name)}</b>${m.used_in ? `<br><small class="muted">بـ${fmtNum(m.used_in)} ${m.used_in === 1 ? 'صنف' : 'أصناف'}</small>` : ''}</td>
+    ${list.map((m) => { const [sl, sc] = status(m); return `<tr data-mat="${m.id}"><td class="wrap"><b>${esc(m.name)}</b>${m.used_in ? `<br><small class="muted">في ${fmtNum(m.used_in)} ${m.used_in === 1 ? 'صنف' : 'أصناف'}</small>` : ''}</td>
       <td class="num"><b>${esc(fmtQty(m.stock, m.unit))}</b></td><td class="num muted">${esc(fmtQty(m.min, m.unit))}</td>
       <td><span class="badge ${sc}">${sl}</span></td>${boss() ? `<td class="num">${Number(m.cost) ? esc(unitCost(m)) : '<span class="muted">—</span>'}</td>` : ''}
       <td><div class="row" style="gap:4px;flex-wrap:nowrap">${data.role !== 'kitchen' ? '<button class="btn btn-sm" type="button" data-buy>🛒</button>' : ''}
         <button class="btn btn-sm" type="button" data-waste aria-label="هدر">🗑️</button>
         ${boss() ? '<button class="btn btn-sm" type="button" data-edit-mat aria-label="تعديل">✏️</button><button class="btn btn-sm btn-ghost" type="button" data-del-mat aria-label="حذف">✕</button>' : ''}</div></td></tr>`; }).join('')}
     </tbody></table></div>
-    ${list.length ? '' : '<p class="muted" style="margin-top:10px">ما في مادة بهالاسم.</p>'}`;
+    ${list.length ? '' : '<p class="muted" style="margin-top:10px">لا توجد مادة بهذا الاسم.</p>'}`;
 }
 
 function editMaterial(id) {
   const m = id ? matById(id) : null;
   let unit = m?.unit || 'g';
   const md = openModal(m ? `تعديل ${m.name}` : '+ مادة جديدة', `<form novalidate>
-    <div class="field"><label for="mt-name">الاسم</label><input class="input" id="mt-name" maxlength="60" value="${esc(m?.name || '')}" placeholder="مثلاً: بن عربي، حليب، كاسات 8oz"></div>
+    <div class="field"><label for="mt-name">الاسم</label><input class="input" id="mt-name" maxlength="60" value="${esc(m?.name || '')}" placeholder="مثلاً: بن عربي، حليب، أكواب 8oz"></div>
     <div class="field"><label>الوحدة</label><div class="seg seg-wide" data-units>${Object.entries(UNITS).map(([k, u]) => `<button type="button" data-u="${k}" class="${k === unit ? 'on' : ''}">${u.name}${u.big ? ` / ${u.bigName}` : ''}</button>`).join('')}</div></div>
     <div data-min></div>
-    <p class="muted" style="font-size:13px;margin-bottom:10px">بتوصلك ملاحظة لما الرصيد ينزل لهالحد. الرصيد الأول بتسجّله من «شراء» أو من «الجرد».</p>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">تصلك ملاحظة عندما ينخفض الرصيد إلى هذا الحد. سجّل الرصيد الأول من «شراء» أو من «الجرد».</p>
     <p class="form-error" role="alert"></p>
     <button class="btn btn-add" type="submit" style="width:100%">💾 حفظ</button></form>`);
   const paintMin = () => {
@@ -138,39 +138,39 @@ function editMaterial(id) {
     const name = f.querySelector('#mt-name').value.trim(), err = $('.form-error', f);
     const min = f.querySelector('#mt-min').value.trim() ? readQty(f, 'mt-min') : 0;
     if (!name) { err.textContent = 'اكتب اسم المادة.'; return; }
-    if (min === null) { err.textContent = 'حد التنبيه رقم (مثلاً 1.5).'; return; }
+    if (min === null) { err.textContent = 'حد التنبيه يجب أن يكون رقماً (مثلاً 1.5).'; return; }
     const btn = f.querySelector('[type=submit]');
     withBusy(btn, true);
     const { error } = await sb.rpc('inv_save_material', { p_cafe: cafe.id, p_id: id || null, p_name: name, p_unit: unit, p_min: min });
     withBusy(btn, false);
     if (error) { err.textContent = errText(error); return; }
-    md.close(); toast('انحفظت المادة ✓'); load();
+    md.close(); toast('حُفظت المادة ✓'); load();
   });
 }
 
 async function delMaterial(id) {
   const m = matById(id);
-  if (!await confirmDialog(`حذف «${m.name}»؟ بتنشال من كل الوصفات، وحركاتها القديمة بتضل بالسجل.`, 'حذف')) return;
+  if (!await confirmDialog(`حذف «${m.name}»؟ ستُحذف من كل الوصفات، وتبقى حركاتها القديمة في السجل.`, 'حذف')) return;
   const { error } = await sb.rpc('inv_delete_material', { p_cafe: cafe.id, p_id: id });
   if (error) { toast(errText(error), true); return; }
-  toast('انحذفت المادة'); load();
+  toast('حُذفت المادة'); load();
 }
 
 const matSelect = (id, sel) => `<div class="field"><label for="${id}">المادة</label><select class="input" id="${id}">
   ${data.materials.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)} (${esc(fmtQty(m.stock, m.unit))})</option>`).join('')}</select></div>`;
 
 function buy(id) {
-  if (!data.materials.length) { toast('ضيف مادة أول.', true); return; }
+  if (!data.materials.length) { toast('أضف مادة أولاً.', true); return; }
   let mid = id || data.materials[0].id;
   const acc = !!cafe.modules?.accounting;
   const md = openModal('🛒 شراء', `<form novalidate>
     ${matSelect('by-mat', mid)}
     <div data-qty></div>
-    <div class="field"><label for="by-total">السعر الكلي اللي دفعته</label><input class="input num" id="by-total" inputmode="numeric" dir="ltr" placeholder="مثلاً 200,000"></div>
+    <div class="field"><label for="by-total">السعر الكلي الذي دفعته</label><input class="input num" id="by-total" inputmode="numeric" dir="ltr" placeholder="مثلاً 200,000"></div>
     <p class="muted" data-unit-price style="font-size:13px;margin:-4px 0 10px"></p>
     <div class="field"><label for="by-note">ملاحظة (اختياري)</label><input class="input" id="by-note" maxlength="200" placeholder="مثلاً: من المحمصة"></div>
-    ${acc ? `<label class="switch-row"><input type="checkbox" data-exp checked><span><b>سجّلها كمصروف «مواد أولية»</b><small class="muted">بتطلع بالمصاريف والتقارير.</small></span></label>
-    <label class="switch-row" data-drawer-row><input type="checkbox" data-drawer><span><b>انصرفت من درج الكاش</b><small class="muted">بتنقص من حساب الوردية المفتوحة.</small></span></label>` : ''}
+    ${acc ? `<label class="switch-row"><input type="checkbox" data-exp checked><span><b>تسجيلها مصروفاً «مواد أولية»</b><small class="muted">تظهر في المصاريف والتقارير.</small></span></label>
+    <label class="switch-row" data-drawer-row><input type="checkbox" data-drawer><span><b>دُفعت من درج النقد</b><small class="muted">تُخصم من حساب الوردية المفتوحة.</small></span></label>` : ''}
     <p class="form-error" role="alert"></p>
     <button class="btn btn-add" type="submit" style="width:100%">💾 تسجيل الشراء</button></form>`);
   const f = md.body.querySelector('form');
@@ -181,7 +181,7 @@ function buy(id) {
   };
   const price = () => {
     const m = matById(mid), qty = readQty(f, 'by-qty'), total = parseNumber(f.querySelector('#by-total').value);
-    md.body.querySelector('[data-unit-price]').textContent = qty && total ? `يعني ${fmtPrice(Math.round((total / qty) * UNITS[m.unit].f))} لكل ${UNITS[m.unit].bigName || 'قطعة'}` : '';
+    md.body.querySelector('[data-unit-price]').textContent = qty && total ? `أي ${fmtPrice(Math.round((total / qty) * UNITS[m.unit].f))} لكل ${UNITS[m.unit].bigName || 'قطعة'}` : '';
   };
   paint();
   f.addEventListener('input', price); f.addEventListener('change', (e) => { if (e.target.id === 'by-mat') { mid = Number(e.target.value); paint(); } else price(); });
@@ -190,24 +190,24 @@ function buy(id) {
     e.preventDefault();
     const qty = readQty(f, 'by-qty'), total = parseNumber(f.querySelector('#by-total').value), err = $('.form-error', f);
     if (!qty) { err.textContent = 'اكتب الكمية (مثلاً 2.5).'; return; }
-    if (total === null) { err.textContent = 'اكتب السعر الكلي (0 إذا ببلاش).'; return; }
+    if (total === null) { err.textContent = 'اكتب السعر الكلي (0 إذا كانت مجانية).'; return; }
     const btn = f.querySelector('[type=submit]');
     withBusy(btn, true);
     const { error } = await sb.rpc('inv_purchase', { p_cafe: cafe.id, p_material: mid, p_qty: qty, p_total: total,
       p_as_expense: !!f.querySelector('[data-exp]')?.checked, p_from_drawer: !!f.querySelector('[data-drawer]')?.checked, p_note: f.querySelector('#by-note').value.trim() });
     withBusy(btn, false);
     if (error) { err.textContent = errText(error); return; }
-    md.close(); toast(`انسجّل الشراء ✓ ${matById(mid).name}`); load();
+    md.close(); toast(`سُجّل الشراء ✓ ${matById(mid).name}`); load();
   });
 }
 
 function waste(id) {
-  if (!data.materials.length) { toast('ما في مواد لسا.', true); return; }
+  if (!data.materials.length) { toast('لا توجد مواد بعد.', true); return; }
   let mid = id || data.materials[0].id;
   const md = openModal('🗑️ هدر أو تالف', `<form novalidate>
     ${matSelect('ws-mat', mid)}
     <div data-qty></div>
-    <div class="field"><label for="ws-why">السبب</label><input class="input" id="ws-why" maxlength="200" placeholder="اختار أو اكتب">
+    <div class="field"><label for="ws-why">السبب</label><input class="input" id="ws-why" maxlength="200" placeholder="اختر أو اكتب">
       <div class="chips" style="justify-content:flex-start">${WASTE_WHY.map((w) => `<button class="btn btn-sm" type="button" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>
     <p class="form-error" role="alert"></p>
     <button class="btn btn-red" type="submit" style="width:100%">تسجيل الهدر</button></form>`);
@@ -226,7 +226,7 @@ function waste(id) {
     const { error } = await sb.rpc('inv_waste', { p_cafe: cafe.id, p_material: mid, p_qty: qty, p_note: why });
     withBusy(btn, false);
     if (error) { err.textContent = errText(error); return; }
-    md.close(); toast('انسجّل الهدر'); load();
+    md.close(); toast('سُجّل الهدر'); load();
   });
 }
 
@@ -234,23 +234,23 @@ function waste(id) {
 const recipeText = (r) => r.map((l) => { const m = matById(l.material_id); return m ? `${m.name} ${fmtQty(l.qty, m.unit)}` : ''; }).filter(Boolean).join(' · ');
 const marginOf = (it) => ({ amount: it.price - it.cost, pct: it.price ? Math.round(((it.price - it.cost) / it.price) * 100) : 0 });
 function renderRecipes() {
-  if (!data.items.length) { $('[data-body]').innerHTML = '<div class="state"><h3>ما في أصناف بالمنيو</h3><p>ضيف أصناف من «إدارة المنيو» أول.</p></div>'; return; }
+  if (!data.items.length) { $('[data-body]').innerHTML = '<div class="state"><h3>لا توجد أصناف في المنيو</h3><p>أضف أصنافاً من «إدارة المنيو» أولاً.</p></div>'; return; }
   const none = data.items.filter((i) => !i.recipe.length).length;
   const cats = [...new Set(data.items.map((i) => i.category))];
-  $('[data-body]').innerHTML = `<p class="muted" style="margin-bottom:12px">الوصفة = شو بيدخل بالصنف الواحد. لما ينباع الصنف، هالكميات بتنخصم من المخزون لحالها.${none ? ` <b>${fmtNum(none)} ${none === 1 ? 'صنف' : 'أصناف'} بلا وصفة.</b>` : ''}</p>
+  $('[data-body]').innerHTML = `<p class="muted" style="margin-bottom:12px">الوصفة هي ما يدخل في الصنف الواحد. عند بيع الصنف تُخصم هذه الكميات من المخزون تلقائياً.${none ? ` <b>${fmtNum(none)} ${none === 1 ? 'صنف' : 'أصناف'} بلا وصفة.</b>` : ''}</p>
     ${cats.map((c) => `<h3 class="list-title">${esc(c)}</h3><div class="cards">${data.items.filter((i) => i.category === c).map((it) => {
       const mg = marginOf(it);
       return `<article class="card staff-card" data-item="${it.id}"><header><b>${esc(it.name)}</b><span class="num muted">${esc(fmtPrice(it.price))}</span></header>
         ${it.recipe.length ? `<p class="muted">${esc(recipeText(it.recipe))}</p>
           <p>الكلفة <b class="num">${esc(fmtPrice(it.cost))}</b> · الربح <b class="num pct-text ${mg.pct >= 60 ? 'ok' : mg.pct >= 35 ? 'warn' : 'danger'}">${esc(fmtPrice(mg.amount))} (${fmtNum(mg.pct)}%)</b></p>`
-        : '<p><span class="badge badge-warn">بلا وصفة</span> <small class="muted">ما بينخصم شي لما ينباع</small></p>'}
-        <div class="row"><button class="btn btn-sm" type="button" data-recipe>✏️ ${it.recipe.length ? 'تعديل الوصفة' : 'حط وصفة'}</button></div></article>`;
+        : '<p><span class="badge badge-warn">بلا وصفة</span> <small class="muted">لا يُخصم شيء عند بيعه</small></p>'}
+        <div class="row"><button class="btn btn-sm" type="button" data-recipe>✏️ ${it.recipe.length ? 'تعديل الوصفة' : 'أضف وصفة'}</button></div></article>`;
     }).join('')}</div>`).join('')}`;
 }
 
 function editRecipe(itemId) {
   const it = data.items.find((i) => i.id === itemId);
-  if (!data.materials.length) { toast('ضيف مواد أول من تبويب «المواد».', true); return; }
+  if (!data.materials.length) { toast('أضف مواد أولاً من تبويب «المواد».', true); return; }
   const rows = it.recipe.map((l) => ({ ...l, qty: Number(l.qty) }));
   const md = openModal(`وصفة ${it.name}`, `<div data-rows></div>
     <button class="btn btn-sm" type="button" data-add-row style="margin:6px 0 14px">+ مادة</button>
@@ -264,8 +264,8 @@ function editRecipe(itemId) {
       return `<div class="cat-line" data-i="${i}"><select class="input" data-r-mat aria-label="المادة">${data.materials.map((x) => `<option value="${x.id}" ${x.id === r.material_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <input class="input num" data-r-qty inputmode="decimal" dir="ltr" value="${r.qty ? esc(fmtDec(r.qty, 3)) : ''}" style="max-width:110px" aria-label="الكمية">
         <small class="muted">${esc(UNITS[m.unit].name)}</small>
-        <button class="btn btn-sm btn-icon btn-ghost" type="button" data-r-del aria-label="شيل">✕</button></div>`;
-    }).join('') : '<p class="muted">لسا ما في مواد بهالوصفة.</p>';
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" data-r-del aria-label="احذف">✕</button></div>`;
+    }).join('') : '<p class="muted">لا توجد مواد في هذه الوصفة بعد.</p>';
     sum();
   };
   const sum = () => {
@@ -274,7 +274,7 @@ function editRecipe(itemId) {
     B('[data-sum]').innerHTML = `<div class="row" style="justify-content:space-between"><span>سعر البيع</span><b class="num">${esc(fmtPrice(it.price))}</b></div>
       <div class="row" style="justify-content:space-between"><span>كلفة المواد</span><b class="num">${esc(fmtPrice(Math.round(cost)))}</b></div>
       <div class="row" style="justify-content:space-between"><span>الربح</span><b class="num pct-text ${pct >= 60 ? 'ok' : pct >= 35 ? 'warn' : 'danger'}">${esc(fmtPrice(Math.round(mg)))} (${fmtNum(pct)}%)</b></div>
-      ${rows.some((r) => !Number(matById(r.material_id)?.cost)) ? '<small class="muted">بعض المواد لسا ما إلها كلفة: سجّل شراءها لتطلع الكلفة صح.</small>' : ''}`;
+      ${rows.some((r) => !Number(matById(r.material_id)?.cost)) ? '<small class="muted">بعض المواد ليس لها كلفة بعد: سجّل شراءها لتظهر الكلفة صحيحة.</small>' : ''}`;
   };
   paint();
   md.body.addEventListener('input', (e) => {
@@ -290,28 +290,28 @@ function editRecipe(itemId) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.addRow !== undefined) {
       const free = data.materials.find((m) => !rows.some((r) => r.material_id === m.id));
-      if (!free) { toast('كل المواد صارت بالوصفة.', true); return; }
+      if (!free) { toast('كل المواد موجودة في الوصفة.', true); return; }
       rows.push({ material_id: free.id, qty: 0 }); paint();
       md.body.querySelector(`[data-i="${rows.length - 1}"] [data-r-qty]`).focus();
     } else if (b.dataset.rDel !== undefined) { rows.splice(Number(b.closest('[data-i]').dataset.i), 1); paint(); }
     else if (b.dataset.saveRecipe !== undefined) {
       const err = B('.form-error');
-      if (rows.some((r) => !(r.qty > 0))) { err.textContent = 'اكتب كمية لكل مادة (أو شيلها).'; return; }
-      if (new Set(rows.map((r) => r.material_id)).size !== rows.length) { err.textContent = 'في مادة مكررة.'; return; }
+      if (rows.some((r) => !(r.qty > 0))) { err.textContent = 'اكتب كمية لكل مادة (أو احذفها).'; return; }
+      if (new Set(rows.map((r) => r.material_id)).size !== rows.length) { err.textContent = 'توجد مادة مكررة.'; return; }
       withBusy(b, true);
       const { error } = await sb.rpc('inv_set_recipe', { p_cafe: cafe.id, p_item: itemId, p_lines: rows.map((r) => ({ material_id: r.material_id, qty: String(round3(r.qty)) })) });
       withBusy(b, false);
       if (error) { err.textContent = errText(error); return; }
-      md.close(); toast(`انحفظت وصفة ${it.name} ✓`); load();
+      md.close(); toast(`حُفظت وصفة ${it.name} ✓`); load();
     }
   });
 }
 
 // ---------- الجرد ----------
 function renderCount() {
-  if (!data.materials.length) { $('[data-body]').innerHTML = '<div class="state"><h3>ما في مواد لسا</h3></div>'; return; }
-  $('[data-body]').innerHTML = `<p class="muted" style="margin-bottom:12px">عدّ الموجود فعلياً واكتبه. المادة اللي بتتركها فاضية ما بتتغيّر. الفرق بينسجّل بالحركات وبيطلع بالتقرير.</p>
-    <div class="table-wrap"><table class="data" data-count><thead><tr><th>المادة</th><th>المفروض</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>
+  if (!data.materials.length) { $('[data-body]').innerHTML = '<div class="state"><h3>لا توجد مواد بعد</h3></div>'; return; }
+  $('[data-body]').innerHTML = `<p class="muted" style="margin-bottom:12px">عُدّ الموجود فعلياً واكتبه. المادة التي تتركها فارغة لا تتغير. يُسجَّل الفرق في الحركات ويظهر في التقرير.</p>
+    <div class="table-wrap"><table class="data" data-count><thead><tr><th>المادة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>
     ${data.materials.map((m) => `<tr data-mat="${m.id}"><td><b>${esc(m.name)}</b></td><td class="num">${esc(fmtQty(m.stock, m.unit))}</td>
       <td><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="input num" data-counted inputmode="decimal" dir="ltr" style="width:110px" aria-label="المعدود من ${esc(m.name)}"><small class="muted">${esc(UNITS[m.unit].name)}</small></div></td>
       <td class="num" data-diff>—</td></tr>`).join('')}
@@ -325,9 +325,9 @@ function countDiffs() {
     const m = matById(Number(tr.dataset.mat)), raw = tr.querySelector('[data-counted]').value.trim(), cell = tr.querySelector('[data-diff]');
     if (!raw) { cell.textContent = '—'; cell.className = 'num'; return; }
     const v = parseQty(raw);
-    if (v === null) { cell.textContent = 'رقم غلط'; cell.className = 'num pct-text danger'; lines.push(null); return; }
+    if (v === null) { cell.textContent = 'رقم خاطئ'; cell.className = 'num pct-text danger'; lines.push(null); return; }
     const d = round3(v - Number(m.stock));
-    cell.textContent = d === 0 ? 'مضبوط ✓' : `${d > 0 ? '+' : '−'}${fmtQty(Math.abs(d), m.unit)}`;
+    cell.textContent = d === 0 ? 'مطابق ✓' : `${d > 0 ? '+' : '−'}${fmtQty(Math.abs(d), m.unit)}`;
     cell.className = `num pct-text ${d === 0 ? 'ok' : d > 0 ? 'warn' : 'danger'}`;
     lines.push({ material_id: m.id, counted: String(v), d });
   });
@@ -335,24 +335,24 @@ function countDiffs() {
 }
 async function saveCount(btn) {
   const lines = countDiffs(), err = $('[data-body] .form-error');
-  if (lines.includes(null)) { err.textContent = 'في رقم غلط بالجدول.'; return; }
-  if (!lines.length) { err.textContent = 'اكتب الكمية المعدودة لمادة وحدة على الأقل.'; return; }
+  if (lines.includes(null)) { err.textContent = 'يوجد رقم خاطئ في الجدول.'; return; }
+  if (!lines.length) { err.textContent = 'اكتب الكمية المعدودة لمادة واحدة على الأقل.'; return; }
   const changed = lines.filter((l) => l.d !== 0).length;
-  if (!await confirmDialog(`حفظ الجرد؟ ${changed ? `رح يتصحّح رصيد ${fmtNum(changed)} ${changed === 1 ? 'مادة' : 'مواد'}.` : 'كل المعدود مطابق.'}`, 'حفظ الجرد', false)) return;
+  if (!await confirmDialog(`حفظ الجرد؟ ${changed ? `سيُصحَّح رصيد ${fmtNum(changed)} ${changed === 1 ? 'مادة' : 'مواد'}.` : 'كل المعدود مطابق.'}`, 'حفظ الجرد', false)) return;
   withBusy(btn, true);
   const { data: r, error } = await sb.rpc('inv_count', { p_cafe: cafe.id, p_lines: lines.map(({ material_id, counted }) => ({ material_id, counted })), p_note: $('#ct-note').value.trim() });
   withBusy(btn, false);
   if (error) { err.textContent = errText(error); return; }
-  toast(r.changed ? `انحفظ الجرد ✓ ${r.value < 0 ? 'نقص' : 'زيادة'} بقيمة ${fmtPrice(Math.abs(r.value))}` : 'انحفظ الجرد ✓ كل شي مطابق');
+  toast(r.changed ? `حُفظ الجرد ✓ ${r.value < 0 ? 'نقص' : 'زيادة'} بقيمة ${fmtPrice(Math.abs(r.value))}` : 'حُفظ الجرد ✓ كل شيء مطابق');
   tab = 'moves'; load();
 }
 
 // ---------- الحركات ----------
 function renderMoves() {
-  if (!data.moves.length) { $('[data-body]').innerHTML = '<div class="state"><h3>ما في حركات لسا</h3><p>الشراء والبيع والهدر والجرد بيطلعوا هون.</p></div>'; return; }
+  if (!data.moves.length) { $('[data-body]').innerHTML = '<div class="state"><h3>لا توجد حركات بعد</h3><p>تظهر هنا عمليات الشراء والبيع والهدر والجرد.</p></div>'; return; }
   const fmtWhen = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', day: 'numeric', month: 'short' }).format(new Date(ts));
   $('[data-body]').innerHTML = `<p class="muted" style="margin-bottom:10px">آخر ${fmtNum(data.moves.length)} حركة.</p>
-    <div class="table-wrap"><table class="data"><thead><tr><th>الوقت</th><th>المادة</th><th>الحركة</th><th>الكمية</th><th>الرصيد بعدها</th>${boss() ? '<th>القيمة</th>' : ''}<th>مين</th><th>ملاحظة</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="data"><thead><tr><th>الوقت</th><th>المادة</th><th>الحركة</th><th>الكمية</th><th>الرصيد بعدها</th>${boss() ? '<th>القيمة</th>' : ''}<th>الموظف</th><th>ملاحظة</th></tr></thead><tbody>
     ${data.moves.map((mv) => { const [kl, kc] = KIND[mv.kind]; const qn = Number(mv.qty); return `<tr><td class="num">${esc(fmtWhen(mv.at))} ${esc(fmtTime(mv.at))}</td><td>${esc(mv.name)}</td>
       <td><span class="badge ${kc}">${kl}</span></td><td class="num pct-text ${qn >= 0 ? 'ok' : 'danger'}">${qn >= 0 ? '+' : '−'}${esc(fmtQty(Math.abs(qn), mv.unit))}</td>
       <td class="num">${esc(fmtQty(mv.stock_after, mv.unit))}</td>${boss() ? `<td class="num">${Number(mv.value) ? esc(fmtPrice(Math.round(mv.value))) : '—'}</td>` : ''}
@@ -364,7 +364,7 @@ function renderMoves() {
 const TZ = 'Asia/Damascus';
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 const addDays = (d, n) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const RANGES = [['today', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'هالشهر'], ['last-month', 'الشهر الماضي']];
+const RANGES = [['today', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['last-month', 'الشهر الماضي']];
 function rangeDates() {
   const t = today();
   if (range === 'today') return [t, t];
@@ -396,11 +396,11 @@ async function renderReport() {
       <div class="kpi"><small>المشتريات</small><b class="num">${esc(fmtPrice(r.purchases))}</b></div>
       <div class="kpi ${r.count_diff === 0 ? '' : r.count_diff > 0 ? 'warn' : 'danger'}"><small>فروقات الجرد</small><b class="num">${r.count_diff === 0 ? '—' : `${r.count_diff > 0 ? 'زيادة' : 'نقص'} ${esc(fmtPrice(Math.abs(r.count_diff)))}`}</b></div>
     </div>
-    <p class="muted" style="margin:-6px 0 14px;font-size:13px">كلفة المواد محسوبة من الوصفات بمتوسط سعر الشراء. الأصناف اللي بلا وصفة ما إلها كلفة هون.</p>
+    <p class="muted" style="margin:-6px 0 14px;font-size:13px">كلفة المواد محسوبة من الوصفات بمتوسط سعر الشراء. الأصناف التي ليس لها وصفة لا تظهر كلفتها هنا.</p>
     <div class="ch-grid-2">
-      <section class="card ch-card"><h3>أكتر المواد استهلاكاً</h3>${r.usage.length ? bars(r.usage.map((u) => ({ label: u.name, value: u.value, text: `${fmtQty(u.qty, u.unit)} · ${fmtPrice(u.value)}` }))) : empty('ما في استهلاك بهالفترة.')}</section>
-      <section class="card ch-card"><h3>الهدر</h3>${r.waste_list.length ? bars(r.waste_list.map((u) => ({ label: u.name, value: u.value, text: `${fmtQty(u.qty, u.unit)} · ${fmtPrice(u.value)}` })), 'bad') : empty('ما في هدر بهالفترة 👌')}</section>
-      <section class="card ch-card wide"><h3>ربح كل صنف (من الأقل)</h3>${withRecipe.length ? bars(withRecipe.map((i) => { const mg = marginOf(i); return { label: i.name, value: Math.max(mg.pct, 0), text: `${fmtNum(mg.pct)}% · ${fmtPrice(mg.amount)}` }; }), 'ok') : empty('حط وصفات للأصناف لتطلع أرباحها.')}</section>
+      <section class="card ch-card"><h3>أكثر المواد استهلاكاً</h3>${r.usage.length ? bars(r.usage.map((u) => ({ label: u.name, value: u.value, text: `${fmtQty(u.qty, u.unit)} · ${fmtPrice(u.value)}` }))) : empty('لا يوجد استهلاك في هذه الفترة.')}</section>
+      <section class="card ch-card"><h3>الهدر</h3>${r.waste_list.length ? bars(r.waste_list.map((u) => ({ label: u.name, value: u.value, text: `${fmtQty(u.qty, u.unit)} · ${fmtPrice(u.value)}` })), 'bad') : empty('لا يوجد هدر في هذه الفترة 👌')}</section>
+      <section class="card ch-card wide"><h3>ربح كل صنف (من الأقل)</h3>${withRecipe.length ? bars(withRecipe.map((i) => { const mg = marginOf(i); return { label: i.name, value: Math.max(mg.pct, 0), text: `${fmtNum(mg.pct)}% · ${fmtPrice(mg.amount)}` }; }), 'ok') : empty('أضف وصفات للأصناف لتظهر أرباحها.')}</section>
     </div>`;
 }
 

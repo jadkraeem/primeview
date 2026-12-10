@@ -23,7 +23,7 @@ export function askReason(title, { label = 'السبب', ok = 'إرسال للم
     const m = openModal(title, `<form novalidate>
       ${note ? `<p class="note">${note}</p>` : ''}
       <div class="field"><label for="rs-text">${esc(label)}${optional ? ' (اختياري)' : ''}</label>
-        <input class="input" id="rs-text" name="reason" maxlength="${optional ? 120 : 200}" ${optional ? '' : 'required'} placeholder="مثلاً: الزبون غيّر رأيه"></div>
+        <input class="input" id="rs-text" name="reason" maxlength="${optional ? 120 : 200}" ${optional ? '' : 'required'} placeholder="مثلاً: غيّر الزبون رأيه"></div>
       <p class="form-error" role="alert"></p>
       <div class="row"><button class="btn ${danger ? 'btn-red' : 'btn-add'}" type="submit">${esc(ok)}</button>
         <button class="btn" type="button" data-close>رجوع</button></div></form>`);
@@ -44,7 +44,7 @@ export function askReason(title, { label = 'السبب', ok = 'إرسال للم
 export async function requestApproval(cafeId, kind, target, payload, reason) {
   const { data, error } = await sb.rpc('request_create', { p_cafe: cafeId, p_kind: kind, p_target: target, p_payload: payload || {}, p_reason: reason });
   if (error) { toast(errText(error), true); return null; }
-  toast('انبعت للمالك والمدير. ما بيتغيّر شي لحتى يوافقوا ✓');
+  toast('أُرسل الطلب إلى المالك والمدير، ولن يتغير شيء حتى يوافقا ✓');
   return data;
 }
 
@@ -69,25 +69,25 @@ export function editOrderDialog(cafe, o) {
         menuCache = data;
       }
       m.body.innerHTML = `
-        ${direct ? '' : '<p class="note">⏳ هالطلب صار عمره أكتر من ربع ساعة أو انطبعت فاتورته أو صار جاهز: التعديل بينبعت للمالك أو المدير، وما بيتغيّر شي لحتى يوافقوا.</p>'}
+        ${direct ? '' : '<p class="note">⏳ مضى على هذا الطلب أكثر من ربع ساعة، أو طُبعت فاتورته، أو أصبح جاهزاً: يُرسل التعديل إلى المالك أو المدير، ولن يتغير شيء حتى يوافق أحدهما.</p>'}
         <div data-lines class="edit-lines"></div>
-        <details class="edit-add"><summary class="btn btn-sm">+ زيد صنف</summary>
+        <details class="edit-add"><summary class="btn btn-sm">+ أضف صنفاً</summary>
           <input class="input" type="search" data-q placeholder="ابحث عن صنف…" aria-label="ابحث عن صنف" style="margin:10px 0">
           <div class="pos-tiles" data-tiles style="max-height:30vh;overflow:auto"></div></details>
         <div class="row edit-total"><span>الإجمالي</span><span class="num">${esc(fmtPrice(o.total))} ← <b data-total></b></span></div>
         <div class="field" style="margin-top:10px"><label for="ed-why">سبب التعديل${direct ? ' (اختياري)' : ''}</label>
-          <input class="input" id="ed-why" maxlength="200" placeholder="مثلاً: الزبون زاد صنف"></div>
+          <input class="input" id="ed-why" maxlength="200" placeholder="مثلاً: أضاف الزبون صنفاً"></div>
         <p class="form-error" role="alert"></p>
-        <button class="btn btn-add" type="button" data-save style="width:100%">${direct ? '💾 حفظ التعديل' : '📨 ابعت للموافقة'}</button>`;
+        <button class="btn btn-add" type="button" data-save style="width:100%">${direct ? '💾 حفظ التعديل' : '📨 إرسال للموافقة'}</button>`;
       paint();
     })();
     function paint() {
       B('[data-lines]').innerHTML = lines.map((l, i) => `<div class="edit-line${l.qty ? '' : ' removed'}" data-i="${i}">
-          <div class="el-head"><b>${esc(l.name)}</b><span class="num muted">${l.qty ? esc(fmtPrice(l.price * l.qty)) : 'منشال'}</span></div>
+          <div class="el-head"><b>${esc(l.name)}</b><span class="num muted">${l.qty ? esc(fmtPrice(l.price * l.qty)) : 'محذوف'}</span></div>
           <div class="el-ctrl">
             <div class="el-qty"><button class="btn btn-sm btn-icon" type="button" data-dq="-1" aria-label="أنقص">−</button><b class="num">${fmtNum(l.qty)}</b>
               <button class="btn btn-sm btn-icon" type="button" data-dq="1" aria-label="زد">+</button></div>
-            ${l.qty ? '<button class="btn btn-sm btn-ghost" type="button" data-rm aria-label="شيل الصنف">🗑️ شيل</button>' : '<button class="btn btn-sm" type="button" data-back>رجّعه</button>'}
+            ${l.qty ? '<button class="btn btn-sm btn-ghost" type="button" data-rm aria-label="احذف الصنف">🗑️ احذف</button>' : '<button class="btn btn-sm" type="button" data-back>استرجاع</button>'}
           </div>
           ${l.qty ? `<input class="input el-note" data-note maxlength="200" placeholder="ملاحظة (اختياري)" value="${esc(l.note)}" aria-label="ملاحظة ${esc(l.name)}">` : ''}</div>`).join('')
         + added.map((x, i) => `<div class="edit-line added" data-a="${i}"><div class="el-head"><b>+ ${esc(x.name)}</b><span class="num muted">${esc(fmtPrice(x.price * x.qty))}</span></div>
@@ -96,7 +96,7 @@ export function editOrderDialog(cafe, o) {
       B('[data-total]').textContent = fmtPrice(total());
       const items = (menuCache?.items || []).filter((it) => it.available && (!q || it.name.toLowerCase().includes(q)));
       B('[data-tiles]').innerHTML = items.map((it) => `<button class="pos-tile" type="button" data-add="${it.id}"><b>${esc(it.name)}</b><small class="num">${esc(fmtPrice(it.price))}</small></button>`).join('')
-        || '<p class="muted">ما في أصناف متوفرة بهالاسم.</p>';
+        || '<p class="muted">لا توجد أصناف متوفرة بهذا الاسم.</p>';
     }
     m.body.addEventListener('input', (e) => {
       if (e.target.matches('[data-q]')) { q = e.target.value.trim().toLowerCase(); paint(); return; }
@@ -134,21 +134,21 @@ export function editOrderDialog(cafe, o) {
         if (l.qty && l.note.trim() !== l.orig.note) ch.note = l.note.trim();
         if (Object.keys(ch).length) ops.lines.push({ id: l.id, ...ch });
       });
-      if (!ops.lines.length && !ops.add.length) { err.textContent = 'ما غيّرت شي.'; return; }
-      if (!lines.some((l) => l.qty) && !added.length) { err.textContent = 'ما بيصير الطلب يضل فاضي. إذا بدك تلغيه، استعمل «إلغاء».'; return; }
+      if (!ops.lines.length && !ops.add.length) { err.textContent = 'لم تغيّر شيئاً.'; return; }
+      if (!lines.some((l) => l.qty) && !added.length) { err.textContent = 'لا يمكن أن يبقى الطلب فارغاً. لإلغائه استخدم «إلغاء».'; return; }
       if (!direct && why.length < 3) { err.textContent = 'اكتب سبب التعديل (3 أحرف على الأقل).'; B('#ed-why').focus(); return; }
       withBusy(b, true);
       if (direct) {
         const { data, error } = await sb.rpc('order_edit', { p_cafe: cafe.id, p_id: o.id, p_ops: ops, p_reason: why });
         withBusy(b, false);
         if (error) { err.textContent = errText(error); return; }
-        toast(`انعدّل الطلب #${o.no} ✓${data.ticket_at ? '' : ' · اطبع ورقة مطبخ جديدة'}`);
+        toast(`عُدّل الطلب #${o.no} ✓${data.ticket_at ? '' : ' · اطبع ورقة مطبخ جديدة'}`);
         finish(data); m.close();
       } else {
         const { error } = await sb.rpc('request_create', { p_cafe: cafe.id, p_kind: 'order_edit', p_target: o.id, p_payload: ops, p_reason: why });
         withBusy(b, false);
         if (error) { err.textContent = errText(error); return; }
-        toast('انبعت التعديل للمالك والمدير. ما بيتغيّر شي لحتى يوافقوا ✓');
+        toast('أُرسل التعديل إلى المالك والمدير، ولن يتغير شيء حتى يوافقا ✓');
         finish(true); m.close();
       }
     });
@@ -162,14 +162,14 @@ export function editExpenseDialog(cafe, e, cats) {
     const direct = isBoss(cafe) || expenseDirect(e);
     let done = false;
     const m = openModal('✏️ تعديل مصروف', `<form novalidate>
-      ${direct ? '' : '<p class="note">⏳ التعديل بينبعت للمالك أو المدير، وما بيتغيّر شي لحتى يوافقوا.</p>'}
+      ${direct ? '' : '<p class="note">⏳ يُرسل التعديل إلى المالك أو المدير، ولن يتغير شيء حتى يوافق أحدهما.</p>'}
       <div class="field"><label for="xe-amount">المبلغ</label><input class="input num" id="xe-amount" name="amount" inputmode="numeric" dir="ltr" value="${esc(fmtNum(e.amount))}"></div>
       <div class="field"><label for="xe-cat">النوع</label><input class="input" id="xe-cat" name="cat" maxlength="40" value="${esc(e.category)}" list="xe-cats">
         <datalist id="xe-cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
       <div class="field"><label for="xe-note">ملاحظة</label><input class="input" id="xe-note" name="note" maxlength="200" value="${esc(e.note || '')}"></div>
-      ${direct ? '' : '<div class="field"><label for="xe-why">سبب التعديل</label><input class="input" id="xe-why" name="why" maxlength="200" placeholder="مثلاً: غلطت بالمبلغ"></div>'}
+      ${direct ? '' : '<div class="field"><label for="xe-why">سبب التعديل</label><input class="input" id="xe-why" name="why" maxlength="200" placeholder="مثلاً: خطأ في المبلغ"></div>'}
       <p class="form-error" role="alert"></p>
-      <button class="btn btn-add" type="submit" style="width:100%">${direct ? '💾 حفظ' : '📨 ابعت للموافقة'}</button></form>`);
+      <button class="btn btn-add" type="submit" style="width:100%">${direct ? '💾 حفظ' : '📨 إرسال للموافقة'}</button></form>`);
     const f = m.body.querySelector('form');
     const finish = (v) => { if (!done) { done = true; resolve(v); } };
     new MutationObserver((_, ob) => { if (!m.root.isConnected) { ob.disconnect(); finish(false); } }).observe(document.body, { childList: true });
@@ -178,7 +178,7 @@ export function editExpenseDialog(cafe, e, cats) {
       const err = $('.form-error', f), amount = parseNumber(f.amount.value), cat = f.cat.value.trim(), note = f.note.value.trim();
       if (!amount) { err.textContent = 'اكتب المبلغ.'; f.amount.focus(); return; }
       if (!cat) { err.textContent = 'اكتب نوع المصروف.'; f.cat.focus(); return; }
-      if (amount === Number(e.amount) && cat === e.category && note === (e.note || '')) { err.textContent = 'ما غيّرت شي.'; return; }
+      if (amount === Number(e.amount) && cat === e.category && note === (e.note || '')) { err.textContent = 'لم تغيّر شيئاً.'; return; }
       const why = f.why?.value.trim() || '';
       if (!direct && why.length < 3) { err.textContent = 'اكتب سبب التعديل (3 أحرف على الأقل).'; f.why.focus(); return; }
       const btn = f.querySelector('[type=submit]');
@@ -188,7 +188,7 @@ export function editExpenseDialog(cafe, e, cats) {
         : await sb.rpc('request_create', { p_cafe: cafe.id, p_kind: 'expense_edit', p_target: e.id, p_payload: { amount, category: cat, note }, p_reason: why });
       withBusy(btn, false);
       if (error) { err.textContent = errText(error); return; }
-      toast(direct ? 'انعدّل المصروف ✓' : 'انبعت التعديل للمالك والمدير ✓');
+      toast(direct ? 'عُدّل المصروف ✓' : 'أُرسل التعديل إلى المالك والمدير ✓');
       finish(true); m.close();
     });
   });
@@ -215,7 +215,7 @@ export function approvalsBadge(cafe, host) {
     a.classList.toggle('hidden', !n);
     a.classList.toggle('btn-gold', n > 0);
     a.textContent = `🔔 موافقات ${fmtNum(n)}`;
-    a.setAttribute('aria-label', `${n} طلب موافقة ناطر`);
+    a.setAttribute('aria-label', `${n} طلب موافقة بالانتظار`);
     if (last !== null && n > last) { beep(2); toast(`طلب موافقة جديد من ${rows[0]?.by || 'موظف'}`); }
     last = n;
   }

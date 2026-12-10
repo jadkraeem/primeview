@@ -18,7 +18,7 @@ export function drawQr(ctx, qr, x, y, size) {
   }
 }
 /** بطاقة 1200×1600: اسم المقهى، جملة، الكود، وشارة كبيرة اختيارية (رقم الطاولة) */
-export async function qrCard(cafe, url, { line = 'امسح الكود لتشوف المنيو', badge = '' } = {}) {
+export async function qrCard(cafe, url, { line = 'امسح الرمز لعرض المنيو', badge = '' } = {}) {
   await document.fonts?.ready;
   const W = 1200, H = 1600, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;

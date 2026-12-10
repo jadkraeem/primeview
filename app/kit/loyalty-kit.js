@@ -10,7 +10,7 @@ export const cardUrl = (cafe, token) => new URL(`../m/?c=${encodeURIComponent(ca
 
 /** رسالة الواتساب للزبون (wa.me بالرقم الدولي 963) */
 export function cardWhatsApp(cafe, card) {
-  const msg = `أهلاً${card.name ? ` ${card.name}` : ''} ☕\nهي بطاقة الولاء تبعك بـ${cafe.name}: كل طلب = ختم، و${fmtNum(card.needed)} أختام = ${card.reward}.\nافتحها من هون واحفظها:\n${cardUrl(cafe, card.token)}`;
+  const msg = `أهلاً${card.name ? ` ${card.name}` : ''} ☕\nهذه بطاقة الولاء الخاصة بك في ${cafe.name}: كل طلب = ختم، و${fmtNum(card.needed)} أختام = ${card.reward}.\nافتحها من هنا واحفظها:\n${cardUrl(cafe, card.token)}`;
   return `https://wa.me/963${String(card.phone).slice(1)}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -29,7 +29,7 @@ export const cardLabel = (c) => c.name || c.phone;
 export function loyaltyBox(box, cafe, o) {
   const cafeId = cafe.id;
   if (o.card) {
-    box.innerHTML = `<p class="loy-linked">🎟️ مربوط ببطاقة <b>${esc(cardLabel(o.card))}</b> · بياخد ختم مع الدفع</p>`;
+    box.innerHTML = `<p class="loy-linked">🎟️ مربوط ببطاقة <b>${esc(cardLabel(o.card))}</b> · يحصل على ختم عند الدفع</p>`;
     return;
   }
   box.innerHTML = `<div class="field" style="margin-bottom:6px"><label for="pay-loy">🎟️ بطاقة الولاء (رقم جوال الزبون، اختياري)</label>
@@ -37,8 +37,8 @@ export function loyaltyBox(box, cafe, o) {
       <button class="btn btn-sm" type="button" data-loy-find>ربط</button></div></div>
     <div data-loy-out></div>`;
   const out = box.querySelector('[data-loy-out]');
-  const linked = (c) => { out.innerHTML = `<p class="loy-linked">✓ <b>${esc(cardLabel(c))}</b> · ${fmtNum(c.stamps)}/${fmtNum(c.needed)} ختم، وبياخد ختم مع الدفع${c.ready ? ' · 🎁 عنده مكافأة جاهزة' : ''}</p>
-    <a class="btn btn-sm" href="${esc(cardWhatsApp(cafe, c))}" target="_blank" rel="noopener">📲 ابعتله بطاقته عالواتساب</a>`; box.querySelector('.field').classList.add('hidden'); };
+  const linked = (c) => { out.innerHTML = `<p class="loy-linked">✓ <b>${esc(cardLabel(c))}</b> · ${fmtNum(c.stamps)}/${fmtNum(c.needed)} ختم، ويحصل على ختم عند الدفع${c.ready ? ' · 🎁 لديه مكافأة جاهزة' : ''}</p>
+    <a class="btn btn-sm" href="${esc(cardWhatsApp(cafe, c))}" target="_blank" rel="noopener">📲 أرسل له بطاقته عبر واتساب</a>`; box.querySelector('.field').classList.add('hidden'); };
   const attach = async (c, btn) => {
     withBusy(btn, true);
     const { error } = await sb.rpc('loyalty_attach', { p_cafe: cafeId, p_order: o.id, p_card: c.id });
@@ -55,7 +55,7 @@ export function loyaltyBox(box, cafe, o) {
       withBusy(b, false);
       if (error) { out.innerHTML = `<p class="form-error">${esc(errText(error))}</p>`; return; }
       if (data.found === false) {
-        out.innerHTML = `<p class="muted" style="font-size:13px;margin-bottom:6px">ما إلو بطاقة. نعملّه وحدة؟</p>
+        out.innerHTML = `<p class="muted" style="font-size:13px;margin-bottom:6px">ليست لديه بطاقة. هل ننشئ له واحدة؟</p>
           <div class="link-row"><input class="input" id="pay-loy-name" maxlength="40" placeholder="اسم الزبون (اختياري)">
           <button class="btn btn-sm btn-add" type="button" data-loy-new>+ بطاقة جديدة</button></div>`;
         return;

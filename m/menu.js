@@ -31,10 +31,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let data = null, client = null, menuCh = null, loadedAt = 0;
 let cart = [];                 // [{ id, name, price, qty, note }]
-let mode = null;               // 'table' | 'takeaway' | null (عرض بس)
+let mode = null;               // 'table' | 'takeaway' | null (عرض فقط)
 let sheetView = null;          // 'item' | 'order' | 'track'
 let errMsg = '', sending = false, lastFocus = null;
-let loyal = null;              // بطاقة الولاء المحفوظة على هالجوال (من public_loyalty_card)
+let loyal = null;              // بطاقة الولاء المحفوظة على هذا الجوال (من public_loyalty_card)
 
 // ---------- الاتصال ----------
 async function rpc(fn, body) {
@@ -46,7 +46,7 @@ async function rpc(fn, body) {
   const out = await res.json().catch(() => null);
   if (!res.ok) {
     const m = out?.message || '';
-    throw new Error(hasAr(m) ? m : 'ما قدرنا نكمّل. تأكد من الإنترنت وجرّب مرة ثانية، أو اطلب من الموظف.');
+    throw new Error(hasAr(m) ? m : 'تعذّر الإكمال. تأكد من الإنترنت وحاول مرة أخرى، أو اطلب من الموظف.');
   }
   return out;
 }
@@ -84,14 +84,14 @@ function render() {
   const words = cafe.name.trim().split(/\s+/), h1 = $('#cafeName');
   h1.classList.toggle('ar', hasAr(cafe.name));
   h1.innerHTML = words.length > 1 ? `${esc(words.slice(0, -1).join(' '))}<br><span>${esc(words.at(-1))}</span>` : esc(cafe.name);
-  $('#lead').textContent = mode === 'table' ? 'اختار من المنيو، وطلبك بيوصل للمطبخ فوراً وبيجيك على الطاولة.'
-    : mode === 'takeaway' ? 'اختار من المنيو واطلب سفري، وتابع طلبك لحظة بلحظة.' : 'اختار يلي بتحبّه من المنيو، والأسعار محدّثة دائماً.';
+  $('#lead').textContent = mode === 'table' ? 'اختر من المنيو، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
+    : mode === 'takeaway' ? 'اختر من المنيو واطلب سفرياً، وتابع طلبك لحظة بلحظة.' : 'اختر ما تحب من المنيو، والأسعار محدّثة دائماً.';
   $('#where').innerHTML = mode === 'table' ? `🍽️ طاولة ${fmtNum(tableParam)}` : mode === 'takeaway' ? '🥡 طلب سفري' : '';
   paintNav();
 
   const cats = data.categories.filter((c) => c.items.length);
   const nItems = cats.reduce((n, c) => n + c.items.length, 0);
-  $('#infobar').innerHTML = `<div>${fmtNum(cats.length)} ${cats.length === 1 ? 'قسم' : 'أقسام'}<br>بالمنيو</div>
+  $('#infobar').innerHTML = `<div>${fmtNum(cats.length)} ${cats.length === 1 ? 'قسم' : 'أقسام'}<br>في المنيو</div>
     <div>${fmtNum(nItems)} صنف<br>محدّث لحظياً</div><div>${mode ? 'اطلب من جوالك<br>وتابع طلبك' : 'لأي طلب<br>اسأل الموظف'}</div>`;
   const tape = [...cats.map((c) => c.name), 'المنيو محدّث لحظة بلحظة'];
   const run = Array.from({ length: Math.max(2, Math.ceil(12 / tape.length)) }, () => tape).flat();
@@ -100,7 +100,7 @@ function render() {
 
   if (!cats.length) {
     $('#tabs').innerHTML = ''; $('#searchWrap').classList.add('hidden');
-    $('#menu').innerHTML = '<p class="state">المنيو قيد التجهيز، ارجع بعد شوي ☕</p>';
+    $('#menu').innerHTML = '<p class="state">المنيو قيد التجهيز، عُد بعد قليل ☕</p>';
     return;
   }
   $('#searchWrap').classList.remove('hidden');
@@ -190,7 +190,7 @@ function loadCart() { try { cart = JSON.parse(sessionStorage.getItem(CART_KEY) |
 function reconcileCart() {
   const before = cart.length;
   cart = cart.filter((l) => { const it = findItem(l.id); if (!it || !it.available) return false; l.price = it.price; l.name = it.name; return true; });
-  if (cart.length < before) toast('في صنف بطلبك نفد، شلناه');
+  if (cart.length < before) toast('نفد صنف من طلبك، فحذفناه');
   saveCart();
 }
 function add(id) {
@@ -257,7 +257,7 @@ function openItem(id) {
     <div class="rc-sep"></div>
     <div class="rc-row"><span>السعر</span>${it.available ? '' : '<span class="tag">نفد حالياً</span>'}</div>
     <div class="rc-big">${fmtNum(it.price)} <small style="font-size:16px">${CUR}</small></div>
-    ${mode && it.available ? `<button type="button" class="rc-btn" data-add-close="${it.id}"><span>أضف للطلب</span><span>＋</span></button>` : ''}`);
+    ${mode && it.available ? `<button type="button" class="rc-btn" data-add-close="${it.id}"><span>أضف إلى الطلب</span><span>＋</span></button>` : ''}`);
 }
 
 function drawOrder(animate = false) {
@@ -266,8 +266,8 @@ function drawOrder(animate = false) {
       <div class="rc-row"><b>${esc(l.name)}</b><span>${fmtNum(l.qty * l.price)}</span></div>
       <div class="ctl"><span>${fmtNum(l.price)} × ${fmtNum(l.qty)}</span>
         <span class="qty"><button type="button" data-add="${l.id}" aria-label="زد ${esc(l.name)}">${icon('plus')}</button><output>${fmtNum(l.qty)}</output><button type="button" data-dec="${l.id}" aria-label="أنقص ${esc(l.name)}">${icon('minus')}</button></span></div>
-      <input type="text" id="note-${l.id}" data-note="${l.id}" maxlength="200" placeholder="ملاحظة: سكر زيادة، بلا ثلج…" value="${esc(l.note)}" aria-label="ملاحظة على ${esc(l.name)}">
-    </div>`).join('') : '<p style="text-align:center;opacity:.6;margin:6px 0">الطلب فاضي. اختار من المنيو.</p>';
+      <input type="text" id="note-${l.id}" data-note="${l.id}" maxlength="200" placeholder="ملاحظة: سكر زيادة، دون ثلج…" value="${esc(l.note)}" aria-label="ملاحظة على ${esc(l.name)}">
+    </div>`).join('') : '<p style="text-align:center;opacity:.6;margin:6px 0">الطلب فارغ. اختر من المنيو.</p>';
   let contact = '';
   if (mode === 'takeaway' && cart.length) {
     let c = {}; try { c = JSON.parse(localStorage.getItem(CONTACT_KEY) || '{}'); } catch { /* تجاهل */ }
@@ -278,13 +278,13 @@ function drawOrder(animate = false) {
   }
   const html = `${rcHead()}
     <div class="rc-row" style="margin-top:10px"><span>طلب جديد</span><span dir="ltr">${now()}</span></div>
-    <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'بيوصلك على الطاولة' : 'استلمه من الكاشير'}</span></div>
+    <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'يُقدَّم لك على الطاولة' : 'استلمه من الكاشير'}</span></div>
     <div class="rc-sep"></div>${lines}<div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
     <div class="totalbox"><div class="rc-big">${fmtNum(s.t)}</div></div>
     <div class="rc-sep"></div>${contact}
     ${errMsg ? `<p class="err" role="alert">${esc(errMsg)}</p>` : ''}
-    <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'عم نبعت الطلب…' : 'أرسل الطلب'}</span><span>↖</span></button>`;
+    <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'جارٍ إرسال الطلب…' : 'أرسل الطلب'}</span><span>↖</span></button>`;
   if (sheetView === 'order') paintSheet(html); else openSheet('order', html, animate);
 }
 
@@ -295,7 +295,7 @@ async function sendOrder() {
     name = ($('#tw-name')?.value || '').trim().replace(/\s+/g, ' ');
     phone = ($('#tw-phone')?.value || '').replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
     if (name.length < 2) { errMsg = 'اكتب اسمك.'; drawOrder(); $('#tw-name')?.focus(); return; }
-    if (!/^09\d{8}$/.test(phone)) { errMsg = 'رقم الجوال لازم يبلّش بـ09 ويكون ١٠ أرقام.'; drawOrder(); $('#tw-phone')?.focus(); return; }
+    if (!/^09\d{8}$/.test(phone)) { errMsg = 'يجب أن يبدأ رقم الجوال بـ09 ويتكون من ١٠ أرقام.'; drawOrder(); $('#tw-phone')?.focus(); return; }
     try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })); } catch { /* تجاهل */ }
   }
   sending = true; errMsg = ''; drawOrder();
@@ -323,13 +323,13 @@ async function loadCard() {
   try {
     const c = await rpc('public_loyalty_card', { p_token: t });
     loyal = c.found && c.cafe.slug === slug ? c : null;
-  } catch { /* بنجرّب بعدين */ }
+  } catch { /* نحاول لاحقاً */ }
   if (data) { paintNav(); if (sheetView === 'card') showCard(); }
 }
 // طلب من هالجوال = بينربط بالبطاقة (والختم بينحط لما ينقبض)
 async function attachCard(orderToken) {
   const t = cardToken(); if (!t || !loyal) return;
-  try { if (await rpc('public_loyalty_attach', { p_card: t, p_order: orderToken })) toast('🎟️ طلبك انربط ببطاقتك'); } catch { /* مو ضروري */ }
+  try { if (await rpc('public_loyalty_attach', { p_card: t, p_order: orderToken })) toast('🎟️ رُبط طلبك ببطاقتك'); } catch { /* غير ضروري */ }
 }
 function showCard(animate = false) {
   const c = loyal; if (!c) return;
@@ -339,17 +339,17 @@ function showCard(animate = false) {
     <div class="rc-sep"></div>
     <div class="rc-stamps" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} أختام">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? '☕' : ''}</i>`).join('')}</div>
     <div class="rc-sep"></div>
-    ${c.ready ? `<p class="track-msg">🎁 مكافأتك جاهزة: ${esc(c.reward)}! قول للكاشير.</p>`
-      : `<div class="rc-row"><span>ناقصك</span><b>${fmtNum(left)} ${left === 1 ? 'ختم' : 'أختام'}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
-    ${c.rewards ? `<div class="rc-row"><span>مكافآت أخدتها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
+    ${c.ready ? `<p class="track-msg">🎁 مكافأتك جاهزة: ${esc(c.reward)}! أخبر الكاشير.</p>`
+      : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? 'ختم' : 'أختام'}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
+    ${c.rewards ? `<div class="rc-row"><span>مكافآت حصلت عليها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
     <div class="rc-sep"></div>
-    <p style="text-align:center;opacity:.75">كل طلب مدفوع = ختم. اطلب من هالجوال، أو اعطي رقمك للكاشير.</p>
-    <button type="button" class="rc-btn" data-close><span>تمام</span><span>✓</span></button>`;
+    <p style="text-align:center;opacity:.75">كل طلب مدفوع = ختم. اطلب من هذا الجوال، أو أعطِ رقمك للكاشير.</p>
+    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>✓</span></button>`;
   if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
 }
 
 // ---------- متابعة الطلب ----------
-const STEPS = [['new', 'وصل'], ['preparing', 'عم يتحضّر'], ['ready', 'جاهز']];
+const STEPS = [['new', 'وصل'], ['preparing', 'قيد التحضير'], ['ready', 'جاهز']];
 function tracked() {
   try {
     const t = JSON.parse(localStorage.getItem(TRACK_KEY) || 'null');
@@ -365,11 +365,11 @@ function untrack() { try { localStorage.removeItem(TRACK_KEY); } catch { /* تج
 function showTrack(o, animate = false) {
   const st = o.status, idx = STEPS.findIndex(([k]) => k === st);
   const msg = {
-    new: 'وصل طلبك ✓ ناطرين المطبخ يستلمه',
-    preparing: 'طلبك عم يتحضّر 👨‍🍳',
-    ready: o.kind === 'table' ? 'طلبك جاهز وجايك على الطاولة ☕' : 'طلبك جاهز! استلمه من الكاشير برقم الطلب',
-    done: 'تم تسليم طلبك. صحة وهنا ☕',
-    cancelled: `انلغى الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
+    new: 'وصل طلبك ✓ بانتظار استلام المطبخ له',
+    preparing: 'طلبك قيد التحضير 👨‍🍳',
+    ready: o.kind === 'table' ? 'طلبك جاهز وفي طريقه إلى طاولتك ☕' : 'طلبك جاهز! استلمه من الكاشير برقم الطلب',
+    done: 'تم تسليم طلبك. بالهناء والعافية ☕',
+    cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
   const html = `${rcHead()}
     <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? `طاولة ${fmtNum(o.table)}` : `سفري${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
@@ -383,7 +383,7 @@ function showTrack(o, animate = false) {
     <div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
     <div class="totalbox"><div class="rc-big">${fmtNum(o.total)}</div>${st === 'new' || st === 'preparing' ? '<span class="rc-stamp">تم الإرسال</span>' : ''}</div>
-    <button type="button" class="rc-btn" data-close><span>تمام</span><span>✓</span></button>`;
+    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>✓</span></button>`;
   if (sheetView === 'track') paintSheet(html); else openSheet('track', html, animate);
   if (st === 'done' || st === 'cancelled') untrack(); else startTrackPoll();
 }
@@ -395,7 +395,7 @@ async function refreshTrack(open = false) {
     if (open || sheetView === 'track') showTrack(o);
     else if (o.status === 'ready') toast(`طلبك #${o.no} جاهز ☕`);
     if (o.status === 'done' || o.status === 'cancelled') untrack();
-  } catch { /* بنجرّب بعدين */ }
+  } catch { /* نحاول لاحقاً */ }
 }
 let trackTimer = null;
 function startTrackPoll() { stopTrackPoll(); trackTimer = setInterval(() => refreshTrack(), 15000); }
@@ -445,7 +445,7 @@ async function load(silent = false) {
   try {
     const r = await rpc('public_menu', { p_slug: slug });
     loadedAt = Date.now();
-    if (!r.found) { stateMsg('🔍', 'المنيو غير موجود', 'تأكد من الرابط أو امسح الكود من جديد.'); return; }
+    if (!r.found) { stateMsg('🔍', 'المنيو غير موجود', 'تأكد من الرابط أو امسح الرمز من جديد.'); return; }
     if (!r.open) { data = null; stateMsg('☕', r.cafe.name, 'المنيو متوقف مؤقتاً. اسأل الموظف عن الأصناف.'); return; }
     // تحديث صامت: نحافظ على مكان التمرير والبحث والسلة
     const y = scrollY;
@@ -457,7 +457,7 @@ async function load(silent = false) {
     if (sheetView === 'order') drawOrder();
     listenMenu(r.cafe.id);
   } catch {
-    if (!silent) stateMsg('📶', 'ما في اتصال', 'تأكد من الإنترنت وجرّب مرة ثانية.');
+    if (!silent) stateMsg('📶', 'لا يوجد اتصال', 'تأكد من الإنترنت وحاول مرة أخرى.');
   }
 }
 let timer = null;
@@ -477,7 +477,7 @@ document.addEventListener('visibilitychange', () => {
   loadCard();
 });
 
-if (!slug) stateMsg('🔍', 'المنيو غير موجود', 'امسح كود الـ QR الموجود على الطاولة.');
+if (!slug) stateMsg('🔍', 'المنيو غير موجود', 'امسح رمز QR الموجود على الطاولة.');
 else {
   loadCart();
   // رابط البطاقة: منحفظها ومنشيلها من العنوان (حتى لو حدا صوّر الشاشة أو شارك الرابط)

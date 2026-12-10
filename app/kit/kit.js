@@ -19,7 +19,7 @@ export const TOOLS = [
   { id: 'nfc', module: 'nfc', icon: '📶', label: 'ملصقات NFC', href: 'nfc.html', roles: ['owner', 'manager'] },
   { id: 'approvals', module: null, icon: '🔔', label: 'الموافقات', href: 'approvals.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'audit', module: null, icon: '🕵️', label: 'سجل التتبع', href: 'audit.html', roles: ['owner', 'manager'] },
-  { id: 'staff', module: null, icon: '👥', label: 'الموظفين', href: 'staff.html', roles: ['owner'] },
+  { id: 'staff', module: null, icon: '👥', label: 'الموظفون', href: 'staff.html', roles: ['owner'] },
 ];
 /** الأدوات المفتوحة لهالمقهى ولدوري */
 export const toolsFor = (cafe) => TOOLS.filter((t) => (!t.module || cafe.modules?.[t.module]) && t.roles.includes(cafe.role));
@@ -38,7 +38,7 @@ export function renderShell(root, { cafe, active, title }) {
     <aside class="sidebar" id="sidebar" aria-label="القائمة">
       <div class="side-brand"><span class="brand side-cafe">${esc(cafe.name)}<small>CAFE & MORE</small></span></div>
       <nav class="side-nav">
-        <div class="side-group"><div class="side-title">المحل</div>
+        <div class="side-group"><div class="side-title">المقهى</div>
           ${tools.map((t) => `<a class="side-link${t.id === active ? ' on' : ''}" href="${esc(t.href)}"${t.id === active ? ' aria-current="page"' : ''}>
             <span class="side-ico" aria-hidden="true">${t.icon}</span><span>${esc(t.label)}</span></a>`).join('')}
         </div>
@@ -130,17 +130,17 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
   roles = roles || TOOLS.find((t) => t.id === active)?.roles;
   if (roles && !roles.includes(cafe.role)) {
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
-      <h3>${esc(label)} مو ضمن صلاحياتك</h3>
-      <p>هالأداة لـ${esc(roles.map((r) => ROLE[r]).join(' و'))}. إذا بتحتاجها اطلب من صاحب المقهى يغيّر دورك.</p>
-      <a class="btn btn-add" href="./">رجوع للأدوات</a></div>`;
+      <h3>${esc(label)} ليست ضمن صلاحياتك</h3>
+      <p>هذه الأداة مخصّصة لـ${esc(roles.map((r) => ROLE[r]).join(' و'))}. إذا احتجتها فاطلب من صاحب المقهى تغيير دورك.</p>
+      <a class="btn btn-add" href="./">العودة إلى الأدوات</a></div>`;
     return null;
   }
   if (module && !cafe.modules?.[module]) {
     const expired = cafe.state === 'expired' && cafe.subscribed?.[module];
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
-      <h3>${expired ? 'اشتراكك منتهي' : `${esc(label)} مو ضمن باقتك`}</h3>
-      <p>${expired ? 'بياناتك محفوظة كلها. جدّد اشتراكك وبترجع الأداة تشتغل متل ما كانت.' : 'ضيف هالأداة لباقتك لتقدر تستعملها.'}</p>
-      <a class="btn btn-add" href="./">رجوع للأدوات</a></div>`;
+      <h3>${expired ? 'انتهى اشتراكك' : `${esc(label)} ليست ضمن باقتك`}</h3>
+      <p>${expired ? 'بياناتك كلها محفوظة. جدّد اشتراكك لتعود الأداة إلى العمل كما كانت.' : 'أضف هذه الأداة إلى باقتك لتتمكن من استخدامها.'}</p>
+      <a class="btn btn-add" href="./">العودة إلى الأدوات</a></div>`;
     return null;
   }
   return { cafe, root };

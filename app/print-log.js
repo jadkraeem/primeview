@@ -22,8 +22,8 @@ async function start() {
   root.innerHTML = `<div class="page-head"><h2>سجل الطباعة</h2></div>
     <section class="panel">
       ${boss() ? `<div class="field"><label for="pl-from">من</label><input class="input" type="date" id="pl-from" value="${d}" max="${d}"></div>
-        <div class="field"><label for="pl-to">لـ</label><input class="input" type="date" id="pl-to" value="${d}" max="${d}"></div>
-        <button class="btn btn-add" type="button" data-load>عرض</button>` : '<p class="muted field-wide">بتشوف طبعات اليوم. السجل الكامل للمالك والمدير.</p>'}
+        <div class="field"><label for="pl-to">إلى</label><input class="input" type="date" id="pl-to" value="${d}" max="${d}"></div>
+        <button class="btn btn-add" type="button" data-load>عرض</button>` : '<p class="muted field-wide">تظهر لك طبعات اليوم. السجل الكامل للمالك والمدير.</p>'}
       <div class="field field-wide"><label>النوع</label><div class="seg">
         <button type="button" class="on" data-kind="">الكل</button>${Object.entries(KIND).map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join('')}</div></div>
       <div class="field"><label for="pl-q">بحث برقم الطلب أو الاسم</label><input class="input" id="pl-q" type="search" placeholder="مثلاً: 12"></div>
@@ -39,7 +39,7 @@ async function load() {
   const err = $('.panel .form-error');
   err.textContent = '';
   const from = $('#pl-from')?.value || null, to = $('#pl-to')?.value || null;
-  if (from && to && to < from) { err.textContent = 'تاريخ «لـ» لازم يكون بعد «من».'; return; }
+  if (from && to && to < from) { err.textContent = 'يجب أن يكون تاريخ «إلى» بعد «من».'; return; }
   const { data, error } = await sb.rpc('print_log_list', { p_cafe: cafe.id, p_from: from, p_to: to });
   if (error) { $('[data-body]').innerHTML = `<div class="state"><h3>تعذّر التحميل</h3><p>${esc(errText(error))}</p></div>`; return; }
   rows = data.rows || [];
@@ -52,13 +52,13 @@ function render() {
   const list = rows.filter((r) => (!kind || r.kind === kind) && (!s || `${r.doc_no} ${who(r)} ${r.by}`.toLowerCase().includes(s)));
   const copies = list.filter((r) => r.copy > 1).length;
   const sum = list.filter((r) => r.kind === 'invoice' && r.copy === 1).reduce((a, r) => a + Number(r.total || 0), 0);
-  $('[data-body]').innerHTML = !list.length ? '<div class="state"><h3>ما في طبعات</h3><p>جرّب فترة تانية أو نوع تاني.</p></div>'
+  $('[data-body]').innerHTML = !list.length ? '<div class="state"><h3>لا توجد طبعات</h3><p>جرّب فترة أخرى أو نوعاً آخر.</p></div>'
     : `<div class="kpis">
         <div class="kpi"><small>عدد الأوراق</small><b class="num">${esc(fmtNum(list.length))}</b></div>
         <div class="kpi ${copies ? 'danger' : ''}"><small>نسخ مكررة</small><b class="num">${esc(fmtNum(copies))}</b></div>
         <div class="kpi gold"><small>مجموع الفواتير (أول طبعة)</small><b class="num">${esc(fmtPrice(sum))}</b></div>
       </div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>الوقت</th><th>النوع</th><th>الرقم</th><th>المبلغ</th><th>مين طبع</th><th></th></tr></thead><tbody>
+      <div class="table-wrap"><table class="data"><thead><tr><th>الوقت</th><th>النوع</th><th>الرقم</th><th>المبلغ</th><th>الطابع</th><th></th></tr></thead><tbody>
       ${list.map((r) => `<tr data-id="${r.id}"><td class="num">${esc(fmtWhen(r.at))}</td>
         <td>${KIND[r.kind]}${r.copy > 1 ? ` <span class="badge badge-warn">نسخة ${esc(fmtNum(r.copy))}</span>` : ''}</td>
         <td class="wrap"><b class="num">#${esc(r.doc_no)}</b>${who(r) ? `<br><small class="muted">${esc(who(r))}</small>` : ''}</td>
@@ -77,8 +77,8 @@ function view(r) {
 }
 function again(r) {
   reprint(cafe.id, r);
-  toast('انبعتت النسخة للطابعة');
-  setTimeout(load, 2500);   // النسخة بتبين بالسجل بعد ما ترتفع
+  toast('أُرسلت النسخة إلى الطابعة');
+  setTimeout(load, 2500);   // تظهر النسخة في السجل بعد رفعها
 }
 
 document.addEventListener('click', (e) => {
