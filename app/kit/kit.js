@@ -54,6 +54,7 @@ export function renderShell(root, { cafe, active, title }) {
         <h1 class="top-title">${esc(title)}</h1>
         <span class="spacer"></span>
         <span id="top-actions" class="row"></span>
+        <button class="btn btn-sm help-btn" id="helpBtn" type="button" aria-label="المساعدة والتعليمات" title="المساعدة والتعليمات">؟</button>
         <button class="btn btn-sm theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><span class="sun">☀️</span><span class="moon">🌙</span></button>
       </div></header>
       <main class="page tab-anim" id="tab-root"></main>
@@ -115,6 +116,7 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
   if (!cafe) { location.replace('./'); return null; }
   applyToolsBrand(cafe);
   const root = renderShell($('#app'), { cafe, active, title });
+  $('#helpBtn').addEventListener('click', () => import('./help.js').then((m) => m.openHelp(cafe, active)));
   $('#themeBtn').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
