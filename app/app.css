@@ -16,6 +16,7 @@ body.app { min-height: 100vh; min-height: 100dvh; }
 .auth-card > .muted { text-align: center; margin-top: -8px; }
 .auth-card label, #cafeForm label { display: grid; gap: 6px; font-weight: 500; }
 .auth-card .input, #cafeForm .input { min-height: 48px; }
+.auth-card .form-ok { margin: 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--emerald-soft); color: var(--text); border: 1px solid var(--emerald); font-size: .92rem; line-height: 1.7; }
 .input.code { font: 600 1.15rem 'IBM Plex Mono', monospace; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
 .new-only { display: grid; gap: 14px; }
 .link-btn { justify-self: center; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--sky-ink); font-weight: 600; cursor: pointer; }

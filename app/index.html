@@ -38,8 +38,38 @@
       <label>كلمة المرور<input class="input" name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
       <p class="form-error" role="alert"></p>
       <button class="btn btn-primary" type="submit">دخول</button>
+      <button class="link-btn" type="button" data-go="forgot">نسيت كلمة المرور؟</button>
       <button class="link-btn" type="button" data-go="activate">لديّ رمز تفعيل ←</button>
       <button class="link-btn" type="button" data-go="activate" data-staff>أنا موظف ولديّ رمز ←</button>
+      <div data-pv-credit></div>
+    </form>
+  </section>
+
+  <!-- نسيت كلمة المرور: رابط استعادة على البريد -->
+  <section class="screen center hidden" id="forgot">
+    <form class="auth-card" id="forgotForm" novalidate>
+      <span class="logo"><span class="logo-mark" aria-hidden="true"><span></span></span><span class="logo-text">Prime<b>View</b></span></span>
+      <h1>استعادة كلمة المرور</h1>
+      <p class="muted" id="forgotHint">اكتب بريدك الإلكتروني، وسنرسل إليك رابطاً لتعيين كلمة مرور جديدة.</p>
+      <label>البريد الإلكتروني<input class="input" name="email" type="email" dir="ltr" autocomplete="email" required></label>
+      <p class="form-error" role="alert"></p>
+      <p class="form-ok hidden" role="status"></p>
+      <button class="btn btn-primary" type="submit">إرسال رابط الاستعادة</button>
+      <button class="link-btn" type="button" data-go="login">العودة إلى الدخول</button>
+      <div data-pv-credit></div>
+    </form>
+  </section>
+
+  <!-- تعيين كلمة مرور جديدة (بعد فتح الرابط من البريد) -->
+  <section class="screen center hidden" id="reset">
+    <form class="auth-card" id="resetForm" novalidate>
+      <span class="logo"><span class="logo-mark" aria-hidden="true"><span></span></span><span class="logo-text">Prime<b>View</b></span></span>
+      <h1>كلمة مرور جديدة</h1>
+      <p class="muted">اختر كلمة مرور جديدة لحسابك (8 أحرف على الأقل).</p>
+      <label>كلمة المرور الجديدة<input class="input" name="password" type="password" dir="ltr" autocomplete="new-password" minlength="8" required></label>
+      <label>أعد كتابة كلمة المرور<input class="input" name="password2" type="password" dir="ltr" autocomplete="new-password" minlength="8" required></label>
+      <p class="form-error" role="alert"></p>
+      <button class="btn btn-primary" type="submit">حفظ كلمة المرور</button>
       <div data-pv-credit></div>
     </form>
   </section>

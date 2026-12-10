@@ -16,10 +16,11 @@ const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'prior
 
 let content = mergeContent(DEFAULT_CONTENT, null);
 const STAFF_LINK = new URLSearchParams(location.search).has('staff');
+const FORGOT_LINK = new URLSearchParams(location.search).has('forgot');   // من صفحة الإعدادات
 let cafe = null;
 
 // ---------- أدوات صغيرة ----------
-function show(id) { ['loading', 'login', 'activate', 'home'].forEach((x) => $(`#${x}`).classList.toggle('hidden', x !== id)); }
+function show(id) { ['loading', 'login', 'forgot', 'reset', 'activate', 'home'].forEach((x) => $(`#${x}`).classList.toggle('hidden', x !== id)); }
 const waLink = (text) => {
   const p = (content.contact?.phones || []).find((x) => x.whatsapp && digits(x.number));
   return p ? `https://wa.me/${digits(p.number)}?text=${encodeURIComponent(text)}` : '';
@@ -104,6 +105,53 @@ $('#loginForm').addEventListener('submit', async (e) => {
   const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
   busy(btn, false, 'دخول');
   if (error) err.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+});
+
+// ---------- نسيت كلمة المرور ----------
+// الرابط يعود إلى هذه الصفحة نفسها، ومعه في # رمز الاستعادة (type=recovery)
+const RECOVERY = (() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.get('type') && !h.get('error_code')) return null;
+  history.replaceState(null, '', location.pathname + location.search);   // لا يبقى الرمز في الشريط
+  if (h.get('error_code')) return { error: true };
+  if (h.get('type') !== 'recovery' || !h.get('access_token') || !h.get('refresh_token')) return null;
+  return { access_token: h.get('access_token'), refresh_token: h.get('refresh_token') };
+})();
+let recovering = !!RECOVERY && !RECOVERY.error;
+
+$('#forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, err = $('.form-error', f), ok = $('.form-ok', f), btn = $('button[type=submit]', f);
+  const email = f.email.value.trim().toLowerCase();
+  err.textContent = ''; ok.classList.add('hidden');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'اكتب بريداً إلكترونياً صحيحاً.'; f.email.focus(); return; }
+  busy(btn, true, 'جارٍ الإرسال…');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  busy(btn, false, 'إرسال رابط الاستعادة');
+  if (error && /rate|seconds|limit/i.test(error.message)) { err.textContent = 'طلبت رابطاً قبل قليل. انتظر دقيقة ثم حاول مرة أخرى.'; return; }
+  if (error) { err.textContent = 'تعذّر الإرسال حالياً. حاول بعد قليل.'; return; }
+  // الرسالة نفسها سواء كان البريد مسجلاً أم لا، كي لا تكشف الصفحة الحسابات الموجودة
+  ok.textContent = 'إذا كان هذا البريد مسجلاً لدينا، فستصلك خلال دقائق رسالة فيها رابط الاستعادة. افتح الرابط من هذا الجهاز أو من أي جهاز آخر. تحقق من مجلد الرسائل غير المرغوب فيها أيضاً.';
+  ok.classList.remove('hidden');
+});
+
+$('#resetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, err = $('.form-error', f), btn = $('button[type=submit]', f);
+  err.textContent = '';
+  if (f.password.value.length < 8) { err.textContent = 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'; f.password.focus(); return; }
+  if (f.password.value !== f.password2.value) { err.textContent = 'كلمتا المرور غير متطابقتين.'; f.password2.focus(); return; }
+  busy(btn, true, 'جارٍ الحفظ…');
+  const { error } = await sb.auth.updateUser({ password: f.password.value });
+  busy(btn, false, 'حفظ كلمة المرور');
+  if (error) {
+    err.textContent = /different|same/i.test(error.message) ? 'اختر كلمة مرور مختلفة عن القديمة.'
+      : /session|expired|jwt/i.test(error.message) ? 'انتهت صلاحية الرابط. اطلب رابطاً جديداً من «نسيت كلمة المرور؟».' : 'تعذّر الحفظ. حاول مرة أخرى.';
+    return;
+  }
+  f.reset(); recovering = false;
+  toast('حُفظت كلمة المرور الجديدة ✓');
+  await loadCafe();
 });
 
 // ---------- التفعيل ----------
@@ -220,7 +268,11 @@ $('#cafeForm').addEventListener('submit', async (e) => {
 // ---------- عام ----------
 document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]');
-  if (go) { if (go.dataset.go === 'activate') activateMode(false, go.dataset.staff !== undefined); show(go.dataset.go); return; }
+  if (go) {
+    if (go.dataset.go === 'activate') activateMode(false, go.dataset.staff !== undefined);
+    if (go.dataset.go === 'forgot') { const f = $('#forgotForm'); f.email.value = $('#loginForm').email.value.trim(); $('.form-error', f).textContent = ''; $('.form-ok', f).classList.add('hidden'); }
+    show(go.dataset.go); return;
+  }
   if (e.target.closest('[data-action="signout"]')) { await sb.auth.signOut(); cafe = null; show('login'); }
 });
 bindThemeButton($('#themeBtn'));
@@ -232,7 +284,10 @@ fetchSiteContent().then((saved) => { if (saved) { content = mergeContent(DEFAULT
 let checking = false;   // قد يصل INITIAL_SESSION وSIGNED_IN معاً
 sb.auth.onAuthStateChange((_event, session) => {
   setTimeout(async () => {
+    if (recovering) { if (session) show('reset'); return; }   // رابط الاستعادة: كلمة مرور جديدة أولاً
     if (!session) {
+      if (!$('#forgot').classList.contains('hidden')) return;
+      if (FORGOT_LINK) { show('forgot'); return; }
       if (!$('#activate').classList.contains('hidden') && !existing) return;
       // رابط الموظف من صاحب المقهى (?staff=1) بيفتح على تفعيل الموظف مباشرة
       if (STAFF_LINK) { activateMode(false, true); show('activate'); return; }
@@ -243,3 +298,15 @@ sb.auth.onAuthStateChange((_event, session) => {
     try { await loadCafe(); } finally { checking = false; }
   }, 0);
 });
+
+// رابط الاستعادة من البريد: نفتح جلسة مؤقتة به ثم نطلب كلمة المرور الجديدة
+function linkExpired() {
+  recovering = false;
+  const f = $('#forgotForm');
+  $('.form-error', f).textContent = 'انتهت صلاحية رابط الاستعادة أو استُخدم من قبل. اطلب رابطاً جديداً.';
+  show('forgot');
+}
+if (RECOVERY?.error) setTimeout(linkExpired, 0);
+else if (RECOVERY) {
+  sb.auth.setSession(RECOVERY).then(({ error }) => { if (error) linkExpired(); else show('reset'); });
+}
