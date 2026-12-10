@@ -475,3 +475,20 @@ textarea.input { resize: vertical; }
   .reveal, .hero-title .w { opacity: 1; transform: none; filter: none; }
   .mask-reveal { clip-path: none; }
 }
+
+/* ---------- خطوة الأمان في نماذج الدخول (Cloudflare Turnstile، js/captcha.js) ----------
+   مطويّة خارج تدفق النموذج ما دام التحقق صامتاً، وتظهر بطاقة صغيرة فقط إذا طُلبت نقرة */
+.captcha:not(.is-open) { position: absolute; inset-inline: 0; bottom: 0; height: 0; overflow: hidden; pointer-events: none; }
+.captcha.is-open {
+  display: grid; justify-items: center; gap: 10px; min-width: 0; margin-inline: -14px; padding: 14px 10px 12px; border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--emerald) 7%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--emerald) 28%, var(--line));
+  animation: captchaIn .35s var(--ease) both;
+}
+.captcha-note { margin: 0; padding-inline: 14px; display: grid; gap: 2px; text-align: center; font-size: .92rem; line-height: 1.6; color: var(--muted); }
+.captcha-note b { color: var(--text); font-size: 1rem; }
+.captcha-box { width: 100%; display: flex; justify-content: center; min-width: 0; border-radius: 10px; overflow: hidden; line-height: 0; }
+.captcha.is-done .captcha-box { display: none; }
+.captcha.is-done { padding-bottom: 14px; }
+.captcha.is-done .captcha-note b { color: var(--emerald); }
+@keyframes captchaIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .captcha.is-open { animation: none; } }

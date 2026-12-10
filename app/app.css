@@ -209,6 +209,3 @@ label.btn { cursor: pointer; }
 .home-switch .cafe-switch { display: flex; align-items: center; gap: 10px; }
 .home-switch select.input { width: auto; min-width: 230px; cursor: pointer; }
 
-/* مربع التحقق من Cloudflare: لا يأخذ مكاناً إلا إذا طلب نقرة */
-.captcha:empty { display: none; }
-.captcha { display: flex; justify-content: center; min-width: 0; }

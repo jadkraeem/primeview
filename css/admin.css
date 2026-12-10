@@ -131,6 +131,3 @@ body.admin { min-height: 100vh; }
 .mod-pick label { display: flex; align-items: center; gap: 10px; }
 .mod-pick .qty { width: 90px; min-height: 38px; margin-inline-start: auto; }
 
-/* مربع التحقق من Cloudflare: لا يأخذ مكاناً إلا إذا طلب نقرة */
-.captcha:empty { display: none; }
-.captcha { display: flex; justify-content: center; min-width: 0; }
