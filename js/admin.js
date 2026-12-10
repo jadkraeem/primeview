@@ -510,12 +510,15 @@ async function onSession(session) {
 // التحقق بخطوتين: ربط التطبيق أول مرة، ثم رمز عند كل دخول
 // ---------------------------------------------------------
 let mfaFactor = null;
+let mfaOpen = false;   // الشاشة ظاهرة: لا نعيد الربط عند تحديث الجلسة (الرجوع من تطبيق Passwords يحدّثها)
 async function mfaGate() {
+  if (mfaOpen) return;
+  mfaOpen = true;
   const f = $('#mfaForm');
   f.querySelector('.form-error').textContent = '';
   f.code.value = '';
   const { data, error } = await sb.auth.mfa.listFactors();
-  if (error) { show('mfa'); f.querySelector('.form-error').textContent = 'تعذّر تحميل التحقق. حدّث الصفحة.'; return; }
+  if (error) { mfaOpen = false; show('mfa'); f.querySelector('.form-error').textContent = 'تعذّر تحميل التحقق. حدّث الصفحة.'; return; }
   const ready = (data.totp || []).find((x) => x.status === 'verified');
   if (ready) {
     mfaFactor = ready.id;
@@ -526,7 +529,7 @@ async function mfaGate() {
     // محاولة ربط سابقة لم تكتمل: تُلغى ونبدأ من جديد
     for (const x of (data.all || []).filter((x) => x.factor_type === 'totp' && x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
     const { data: en, error: e2 } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'PrimeView admin', issuer: 'PrimeView' });
-    if (e2) { show('mfa'); f.querySelector('.form-error').textContent = 'تعذّر بدء الربط. حدّث الصفحة وحاول مجدداً.'; return; }
+    if (e2) { mfaOpen = false; show('mfa'); f.querySelector('.form-error').textContent = 'تعذّر بدء الربط. حدّث الصفحة وحاول مجدداً.'; return; }
     mfaFactor = en.id;
     $('#mfaTitle').textContent = 'تفعيل التحقق بخطوتين';
     $('#mfaQr').src = en.totp.qr_code;
