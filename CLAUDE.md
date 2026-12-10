@@ -31,3 +31,12 @@ Website of PrimeView, our website and app design company (global-company standar
 - Fonts: Readex Pro (headings), IBM Plex Sans Arabic (text). Arabic, RTL, mobile-first; use logical properties.
 - Animation on everything (reveal on scroll, counters, tilt, magnetic buttons), but always respect `prefers-reduced-motion`.
 - Never publish fake testimonials or invented client quotes.
+
+## Responsive standard (every page, every project)
+- Every page must fit 320–1920px: phones (320, 360, 390, 430), tablets (600, 768, 820, 1024) and laptops (1180, 1280, 1440, 1920). No horizontal scroll, nothing cut off.
+- Grid columns: `minmax(0, 1fr)`, never bare `1fr` for content columns; grid/flex children that hold text or inputs get `min-width: 0`. Auto-fit minimums: `minmax(min(220px, 100%), 1fr)`.
+- Form fields: `width: 100%; min-width: 0` (inputs have a fixed default width that breaks small phones).
+- Login screens: `.login-screen` is `flex-direction: column` so the PrimeView credit sits under the box.
+- Wide tables scroll inside their own frame (`overflow-x: auto`); decorative bleed (tapes, big words) is clipped at the root (`html { overflow-x: clip }`).
+- Phone-only layouts (full-width buttons, stacked headers) go in `max-width: 600px`, not in the tablet breakpoint.
+- Before shipping, run [tools/responsive-check.js](tools/responsive-check.js) (Puppeteer, 12 widths; `?login=<role>` for local demo quick-login, `#tabs` to visit every cashier tab) and look at tablet + laptop screenshots too.
