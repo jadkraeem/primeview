@@ -46,22 +46,22 @@ Deno.serve(async (req) => {
   const code = str(body?.code), cafeName = str(body?.cafe_name), email = str(body?.email).toLowerCase();
   const password = typeof body?.password === "string" ? body.password : "";
 
-  if (!/^[0-9A-Fa-f-\s]{12,20}$/.test(code)) return json({ error: staff ? "كود الموظف غير صالح أو مستعمل." : "كود التفعيل غير صالح أو مستعمل." }, 400);
-  if (!staff && (cafeName.length < 2 || cafeName.length > 80)) return json({ error: "اكتب اسم المقهى (من 2 لـ 80 حرف)." }, 400);
+  if (!/^[0-9A-Fa-f-\s]{12,20}$/.test(code)) return json({ error: staff ? "رمز الموظف غير صالح أو مستخدم." : "رمز التفعيل غير صالح أو مستخدم." }, 400);
+  if (!staff && (cafeName.length < 2 || cafeName.length > 80)) return json({ error: "اكتب اسم المقهى (من 2 إلى 80 حرفاً)." }, 400);
   if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: "البريد الإلكتروني غير صالح." }, 400);
-  if (password.length < 8 || password.length > 72) return json({ error: "كلمة السر لازم تكون بين 8 و 72 حرف." }, 400);
+  if (password.length < 8 || password.length > 72) return json({ error: "يجب أن تتكون كلمة المرور من 8 إلى 72 حرفاً." }, 400);
 
   // 1) الكود أولاً: ما منعمل أي حساب بكود غلط
-  const badCode = staff ? "كود الموظف غير صالح أو مستعمل. اطلب كود جديد من صاحب المقهى." : "كود التفعيل غير صالح أو مستعمل.";
+  const badCode = staff ? "رمز الموظف غير صالح أو مستخدم. اطلب رمزاً جديداً من صاحب المقهى." : "رمز التفعيل غير صالح أو مستخدم.";
   const { data: ok, error: okErr } = await admin.rpc(staff ? "staff_invite_ok" : "activation_code_ok", { p_code: code });
-  if (okErr) return json({ error: "تعذّر التحقق من الكود. جرّب بعد قليل." }, 500);
+  if (okErr) return json({ error: "تعذّر التحقق من الرمز. حاول بعد قليل." }, 500);
   if (!ok) return json({ error: badCode }, 400);
 
   // 2) الحساب
   const { data: created, error: createErr } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (createErr || !created?.user) {
     const taken = /already|registered|exists/i.test(createErr?.message ?? "");
-    return json({ error: taken ? "هذا الإيميل عنده حساب. سجّل دخول فيه وأدخل الكود من هناك." : "تعذّر إنشاء الحساب." }, taken ? 409 : 500);
+    return json({ error: taken ? "لهذا البريد الإلكتروني حساب مسبقاً. سجّل الدخول به وأدخل الرمز من هناك." : "تعذّر إنشاء الحساب." }, taken ? 409 : 500);
   }
 
   // 3) المقهى والاشتراك، أو ربط الموظف بمقهاه (الكود يُحرق هنا، مرة واحدة)

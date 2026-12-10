@@ -203,7 +203,7 @@ const fmtDate = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'A
 const cur = () => state?.plans?.currency || '$';
 
 function ordersHTML() {
-  const body = !orders.length ? '<p class="muted">ما وصلك أي طلب بعد. أي طلب من الحاسبة بيظهر هون.</p>' : orders.map((o) => {
+  const body = !orders.length ? '<p class="muted">لم يصلك أي طلب بعد. يظهر هنا كل طلب من الحاسبة.</p>' : orders.map((o) => {
     const d = String(o.phone).replace(/[^\d]/g, '');
     return `<article class="item order ${o.status === 'new' ? 'is-new' : ''}" data-oid="${esc(o.id)}">
       <div class="item-head"><b>${esc(o.ref)} · ${esc(o.name)}</b><span class="muted">${esc(fmtDate(o.created_at))}</span></div>
@@ -262,7 +262,7 @@ function dialog(html) {
 
 function activateDialog(order) {
   const d = dialog(`<h3>تفعيل اشتراك ${esc(order.name)}</h3>
-    <p class="muted">تأكد إنك استلمت الدفع. الكود بيفتح: ${(order.items || []).map((i) => esc(i.name)).join('، ')}</p>
+    <p class="muted">تأكد من استلام الدفع. يفتح الرمز: ${(order.items || []).map((i) => esc(i.name)).join('، ')}</p>
     <label class="field">مدة الاشتراك<select class="input" id="actMonths">
       <option value="1">شهر</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12" selected>سنة</option></select></label>
     <div class="dlg-actions"><button class="btn btn-primary btn-sm" type="button" id="actGo">إصدار الكود</button></div>`);
@@ -272,10 +272,10 @@ function activateDialog(order) {
     const { data, error } = await sb.rpc('pv_activate_order', { p_order: order.id, p_months: months });
     if (error) { e.target.disabled = false; toast(`لم يُفعَّل: ${error.message}`, true); return; }
     const phone = String(order.phone).replace(/[^\d]/g, '');
-    const msg = `أهلاً ${order.name} 👋\nتم تفعيل اشتراكك ببرايم فيو ✅\n\n1) افتح التطبيق: ${APP_URL}\n2) اضغط «عندي كود تفعيل»\n3) أدخل الكود: ${data.code}\n\nالكود صالح 30 يوم ولمرة وحدة.`;
+    const msg = `أهلاً ${order.name} 👋\nتم تفعيل اشتراكك في برايم فيو ✅\n\n1) افتح التطبيق: ${APP_URL}\n2) اضغط «لديّ رمز تفعيل»\n3) أدخل الرمز: ${data.code}\n\nالرمز صالح 30 يوماً ولمرة واحدة.`;
     d.innerHTML = `<form method="dialog" class="dlg-close"><button class="mini" aria-label="إغلاق">✕</button></form>
-      <h3>كود التفعيل جاهز ✓</h3>
-      <p class="muted">انسخه هلق: بيظهر مرة وحدة بس، والقاعدة بتحفظ نسخة مشفّرة منه. إذا ضاع، فعّل الطلب من جديد والكود القديم بيبطل.</p>
+      <h3>رمز التفعيل جاهز ✓</h3>
+      <p class="muted">انسخه الآن: يظهر مرة واحدة فقط، وتحفظ القاعدة نسخة مشفّرة منه. إذا ضاع ففعّل الطلب من جديد، ويبطل الرمز القديم.</p>
       <p class="act-code" dir="ltr">${esc(data.code)}</p>
       <div class="dlg-actions">
         <button class="btn btn-ghost btn-sm" type="button" id="actCopy">نسخ الكود</button>
@@ -287,7 +287,7 @@ function activateDialog(order) {
 }
 
 function cafesHTML() {
-  const body = !cafes.length ? '<p class="muted">لسا ما في مقاهي مشتركة. فعّل طلب من «طلبات الحاسبة» وابعت الكود للزبون.</p>' : cafes.map((c) => {
+  const body = !cafes.length ? '<p class="muted">لا توجد مقاهٍ مشتركة بعد. فعّل طلباً من «طلبات الحاسبة» وأرسل الرمز إلى الزبون.</p>' : cafes.map((c) => {
     const [label, tone] = STATE[c.state] || STATE.none;
     return `<article class="item cafe" data-cafe="${esc(c.id)}">
       <div class="item-head"><b>${esc(c.name)}</b><span class="state ${tone}">${label}</span></div>
@@ -300,7 +300,7 @@ function cafesHTML() {
       </div></article>`;
   }).join('');
   return `<div class="panel-head"><h2>☕ المقاهي المشتركة</h2><button class="btn btn-ghost btn-sm" type="button" data-reload-cafes>تحديث</button></div>
-    <p class="panel-hint">التجديد بيضيف المدة من تاريخ الانتهاء (أو من اليوم إذا كان منتهي). بعد الانتهاء في 7 أيام سماح، بعدها بتتقفل أدوات المقهى وبتضل بياناته محفوظة.</p>${body}`;
+    <p class="panel-hint">يضيف التجديد المدة من تاريخ الانتهاء (أو من اليوم إذا كان منتهياً). بعد الانتهاء توجد 7 أيام سماح، ثم تُقفل أدوات المقهى وتبقى بياناته محفوظة.</p>${body}`;
 }
 async function loadCafes() {
   const { data, error } = await sb.rpc('pv_list_cafes');
@@ -317,7 +317,7 @@ async function renewCafe(id, months) {
 }
 function modulesDialog(id) {
   const c = cafes.find((x) => x.id === id);
-  const d = dialog(`<h3>وحدات «${esc(c.name)}»</h3><p class="muted">للترقية أو التخفيض. التغيير بيظهر عند المقهى فوراً.</p>
+  const d = dialog(`<h3>وحدات «${esc(c.name)}»</h3><p class="muted">للترقية أو التخفيض. يظهر التغيير لدى المقهى فوراً.</p>
     <div class="mod-pick">${(state.builder?.modules || []).map((m) => `<label class="check"><input type="checkbox" value="${esc(m.id)}" ${c.modules?.[m.id] ? 'checked' : ''}> ${esc(m.name)}
       ${m.max > 0 ? `<input class="input qty" type="number" min="1" max="${esc(m.max)}" value="${esc(c.modules?.[m.id] || 1)}" aria-label="العدد">` : ''}</label>`).join('')}</div>
     <div class="dlg-actions"><button class="btn btn-primary btn-sm" type="button" id="modsGo">حفظ الوحدات</button></div>`);
