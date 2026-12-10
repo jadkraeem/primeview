@@ -26,11 +26,14 @@ export const STATUS = {
 };
 /** مكان الطلب: طاولة ٥ / سفري · سامر / كاونتر */
 export function orderPlace(o) {
-  if (o.kind === 'table') return `🍽️ طاولة ${o.table}`;
+  if (o.kind === 'table') return `🍽️ طاولة ${o.table}${o.name ? ` · ${o.name}` : ''}`;
   if (o.kind === 'takeaway') return `🥡 سفري${o.name ? ` · ${o.name}` : ''}`;
   return `🧾 كاونتر${o.name ? ` · ${o.name}` : ''}`;
 }
-export const linesHTML = (o) => o.lines.map((l) => `<div class="order-line"><span class="q num">${fmtNum(l.qty)}×</span>${esc(l.name)}
+/** أسطر الطلب. prices: بيبيّن السعر الخاص والسطر اليدوي (للكاشير، مو للمطبخ) */
+export const linesHTML = (o, prices = false) => o.lines.map((l) => `<div class="order-line"><span class="q num">${fmtNum(l.qty)}×</span>${esc(l.name)}
+  ${prices && l.manual ? '<span class="badge line-tag">يدوي</span>' : ''}
+  ${prices && !l.manual && l.menu_price != null && l.price !== l.menu_price ? `<span class="badge line-tag" title="سعر المنيو ${esc(fmtNum(l.menu_price))}">سعر خاص <span class="num">${esc(fmtNum(l.price))}</span></span>` : ''}
   ${l.note ? `<span class="note">✎ ${esc(l.note)}</span>` : ''}</div>`).join('');
 
 // ---------- الصوت (المتصفح بيسمح فيه بعد أول لمسة للصفحة) ----------

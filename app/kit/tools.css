@@ -190,3 +190,45 @@ body.modal-open { overflow: hidden; }
 .req-target { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; font-size: 14px; }
 .req-acts .btn { flex: 1; }
 .audit-details { font-size: 13px; min-width: 220px; }
+
+/* ===== نقطة البيع بعمودين (pos-kit.js) ===== */
+.ticket .pos-name, .ticket .pos-note { margin-top: 8px; min-height: 38px; }
+.cart-line { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.cart-line .input { margin-top: 6px; min-height: 34px; font-size: 13px; }
+.cart-line .badge { font-size: 11px; padding: 1px 8px; vertical-align: middle; }
+.pos-manual { margin-top: 8px; }
+.pos-manual summary { list-style: none; display: inline-flex; cursor: pointer; }
+.pos-manual summary::-webkit-details-marker { display: none; }
+.pos-manual form { margin-top: 8px; gap: 6px; flex-wrap: nowrap; }
+.pos-manual .input { min-height: 36px; }
+.ticket .totals { border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 8px; }
+.order-line .line-tag { font-size: 11px; padding: 1px 8px; margin-inline-start: 6px; color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+
+/* نقل ودمج */
+.mv-h { color: var(--gold); font-size: 15px; margin-bottom: 8px; }
+.mv-sep { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
+.mv-list { display: grid; gap: 8px; max-height: 40vh; overflow: auto; }
+.mv-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; background: var(--card); }
+.mv-pick:has(input:checked) { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.mv-pick > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mv-pick small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-pick input { accent-color: var(--gold); width: 18px; height: 18px; }
+@media (max-width: 699px) {
+  .pos-manual form { flex-wrap: wrap; }
+  .ticket .pos-name, .ticket .pos-note { min-height: 30px; font-size: 12px; margin-top: 4px; }
+}
+.ticket-foot { flex-shrink: 0; }
+/* عمود الطلب ملزوق تحت الشريط العلوي بطول الشاشة (--pos-top بينحسب من الشريط الحقيقي) */
+@media (min-width: 700px) {
+  .pos .ticket { top: var(--pos-top, 68px); height: calc(100dvh - var(--pos-top, 68px) - 10px); }
+}
+@media (max-width: 699px) {
+  body.pos-open #auto-btn, body.pos-open #conn { display: none; }
+  .pos .ticket { top: var(--pos-top, 62px); height: calc(100dvh - var(--pos-top, 62px) - 8px); }
+  .pos .ticket-foot .form-error:empty { display: none; }
+}
+
+.pos-top-row { flex-wrap: nowrap; }
+.pos-top-row .btn { flex-shrink: 0; }
+.pos-top-row .input { flex: 1; min-width: 0; max-width: 360px; }
+@media (max-width: 699px) { .pos-back-txt { display: none; } .pos-top-row { gap: 4px; } }

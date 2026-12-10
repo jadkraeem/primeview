@@ -10,6 +10,7 @@ import { qrCard, printCards } from './kit/qr.js';
 import { payDialog, METHODS } from './kit/pay-kit.js';
 import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog } from './kit/print-kit.js';
 import { orderDirect, askReason, requestApproval, editOrderDialog, pendingRequests, approvalsBadge } from './kit/approvals-kit.js';
+import { mountPOS } from './kit/pos-kit.js';
 
 let cafe = null, root = null, feed = null;
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
@@ -36,7 +37,7 @@ async function start() {
   autoPrintButton($('#auto-btn'));
   startPrintLog();
   badge = approvalsBadge(cafe, $('#top-actions'));
-  root.innerHTML = `
+  root.innerHTML = `<div data-orders-view>
     <div class="page-head"><h2>الطلبات</h2>
       <div class="row">
         <button class="btn btn-add" type="button" data-new-order>+ طلب جديد</button>
@@ -44,7 +45,9 @@ async function start() {
       </div></div>
     <p class="note hidden" data-paused>⏸️ استقبال الطلبات من المنيو موقّف هلق. الزبون بيشوف المنيو بس. شغّله من «الإعدادات».</p>
     <div class="filters" data-filters role="tablist" aria-label="تصفية الطلبات"></div>
-    <div data-list><div class="state"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div>`;
+    <div data-list><div class="state"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div></div>
+    <div data-pos-view class="hidden"></div>`;
+  if (new URLSearchParams(location.search).get('new') === '1') newOrder();
   feed = startOrdersFeed({
     cafeId: cafe.id,
     scope: () => (allDay() ? 'today' : 'active'),
@@ -115,6 +118,70 @@ async function editOrder(id) {
   if (d) { feed.reload(); loadPending(); }
 }
 
+// ---------- نقل ودمج ----------
+async function moveOrder(id) {
+  const o = board.orders.find((x) => x.id === id);
+  if (!o) return;
+  const m = openModal(`🔀 ${o.paid ? 'نقل' : 'نقل أو دمج'} الطلب #${o.no}`, '<div class="state"><div class="spinner"></div>جارٍ التحميل…</div>');
+  const { data, error } = await sb.rpc('orders_board', { p_cafe: cafe.id, p_scope: 'today' });
+  if (error) { m.body.innerHTML = `<p class="form-error">${esc(errText(error))}</p>`; return; }
+  const open = data.orders.filter((x) => x.status !== 'cancelled' && x.status !== 'done' || (x.status === 'done' && !x.paid));
+  const busy = new Set(open.filter((x) => x.kind === 'table' && x.id !== o.id).map((x) => x.table));
+  const others = open.filter((x) => x.id !== o.id && !x.paid && x.status !== 'cancelled');
+  let kind = o.kind === 'table' ? 'table' : o.kind;
+  m.body.innerHTML = `
+    <h4 class="mv-h">نقل لمكان تاني <small class="muted">(هلق: ${esc(orderPlace(o))})</small></h4>
+    <div class="row" style="margin-bottom:6px">
+      <div class="seg" data-mv-kinds>${[['table', 'طاولة'], ['counter', 'كاونتر'], ['takeaway', 'سفري']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select class="input${kind === 'table' ? '' : ' hidden'}" data-mv-table style="width:auto;min-width:150px" aria-label="الطاولة الجديدة">
+        <option value="">اختار الطاولة</option>
+        ${Array.from({ length: Math.max(board.settings.tables, 1) }, (_, i) => i + 1).filter((t) => !(o.kind === 'table' && o.table === t))
+          .map((t) => `<option value="${t}">طاولة ${t}${busy.has(t) ? ' (عليها طلب)' : ''}</option>`).join('')}
+      </select>
+      <button class="btn btn-gold" type="button" data-mv-go>🔀 نقل</button>
+    </div>
+    ${o.paid ? '' : `<hr class="mv-sep">
+    <h4 class="mv-h">دمج مع طلب تاني (فاتورة وحدة)</h4>
+    <p class="muted" style="margin-bottom:8px">أصناف هالطلب بتنضاف للطلب يلي بتختاره، وهالطلب بيتسكّر. مفيد لما طاولتين بدهم يدفعوا سوا.</p>
+    ${others.length ? `<div class="mv-list" role="radiogroup" aria-label="الطلب اللي بينضم إله">${others.map((x) => `<label class="mv-pick">
+        <input type="radio" name="into" value="${x.id}"><span><b>${esc(orderPlace(x))}</b> <span class="muted num">#${fmtNum(x.no)}</span>
+        <small class="muted">${esc(x.lines.map((l) => `${l.qty}× ${l.name}`).join('، ').slice(0, 70))}</small></span>
+        <b class="num">${esc(fmtPrice(x.total))}</b></label>`).join('')}</div>
+      <button class="btn btn-add" type="button" data-mg-go style="width:100%;margin-top:10px" disabled>دمج</button>`
+    : '<p class="muted">ما في طلبات تانية مفتوحة ومو مدفوعة اليوم.</p>'}`}
+    <p class="form-error" role="alert"></p>`;
+  const err = m.body.querySelector('.form-error'), sel = m.body.querySelector('[data-mv-table]');
+  m.body.addEventListener('change', (e) => {
+    if (e.target.name === 'into') m.body.querySelector('[data-mg-go]').disabled = false;
+  });
+  m.body.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    err.textContent = '';
+    if (b.dataset.k) {
+      kind = b.dataset.k;
+      m.body.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x === b));
+      sel.classList.toggle('hidden', kind !== 'table');
+    } else if (b.dataset.mvGo !== undefined) {
+      if (kind === 'table' && !sel.value) { err.textContent = 'اختار الطاولة الجديدة.'; sel.focus(); return; }
+      withBusy(b, true);
+      const { data: d, error: er } = await sb.rpc('order_move', { p_cafe: cafe.id, p_id: o.id, p_kind: kind, p_table: kind === 'table' ? Number(sel.value) : null });
+      withBusy(b, false);
+      if (er) { err.textContent = errText(er); return; }
+      m.close(); replace(d); feed.reload();
+      toast(`انتقل الطلب #${o.no} لـ${orderPlace(d)} ✓`);
+    } else if (b.dataset.mgGo !== undefined) {
+      const into = Number(m.body.querySelector('[name=into]:checked')?.value);
+      if (!into) return;
+      withBusy(b, true);
+      const { data: d, error: er } = await sb.rpc('order_merge', { p_cafe: cafe.id, p_from: o.id, p_into: into });
+      withBusy(b, false);
+      if (er) { err.textContent = errText(er); return; }
+      m.close(); feed.reload();
+      toast(`انضم الطلب #${o.no} للطلب #${d.no} ✓ · الإجمالي ${fmtPrice(d.total)} · اطبع ورقة مطبخ جديدة إذا لزم`);
+    }
+  });
+}
+
 // ---------- العرض ----------
 const FILTERS = [['active', 'الشغّالة'], ['new', 'جديد'], ['preparing', 'عم يتحضّر'], ['ready', 'جاهز'], ['unpaid', '💵 مو مدفوع'], ['today', 'كل اليوم']];
 function render() {
@@ -163,7 +230,7 @@ function card(o) {
       <span class="timer num" ${o.status === 'new' || o.status === 'preparing' ? `data-since="${esc(o.created_at)}"` : ''}>${o.status === 'new' || o.status === 'preparing' ? elapsed(o.created_at) : '✓'}</span>
     </div>
     <div class="order-body">
-      ${linesHTML(o)}
+      ${linesHTML(o, true)}
       ${o.note ? `<div class="order-line"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}
       ${o.card ? `<div class="order-line muted">🎟️ ${esc(o.card.name || o.card.phone)}${o.card.stamped ? ' · انختم ✓' : ''}</div>` : ''}
       ${o.phone ? `<div class="order-line muted">📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a></div>` : ''}
@@ -182,7 +249,9 @@ function card(o) {
     ${o.status !== 'cancelled' ? `<div class="order-foot order-print">
       <button class="btn btn-sm btn-ghost" data-ticket type="button">🎫 ${o.ticket_at ? 'نسخة ورقة المطبخ' : 'ورقة المطبخ'}</button>
       <button class="btn btn-sm btn-ghost" data-invoice type="button">🧾 ${o.printed_at ? 'نسخة الفاتورة' : 'الفاتورة'}</button>
-      ${!o.paid && !pending.has(o.id) ? '<button class="btn btn-sm btn-ghost" data-edit type="button">✏️ تعديل</button>' : ''}</div>` : ''}
+      ${!o.paid && !pending.has(o.id) ? '<button class="btn btn-sm btn-ghost" data-edit type="button">✏️ تعديل</button>' : ''}
+      <button class="btn btn-sm btn-ghost" data-move type="button">🔀 ${o.paid ? 'نقل' : 'نقل / دمج'}</button></div>` : ''}
+    ${o.status === 'cancelled' && o.merged_into ? `<div class="order-foot"><span class="muted">انضم للطلب #${fmtNum(o.merged_into)}</span></div>` : ''}
   </article>`;
 }
 
@@ -248,80 +317,36 @@ async function cancelOrder(id) {
   } catch (e) { toast(errText(e), true); }
 }
 
-// ---------- طلب جديد (كاونتر / طاولة / سفري) ----------
-let menuCache = null;
-async function newOrder() {
-  const m = openModal('+ طلب جديد', '<div class="state"><div class="spinner"></div>جارٍ تحميل المنيو…</div>', { wide: true });
-  const { data, error } = await sb.rpc('menu_admin', { p_cafe: cafe.id });
-  if (error) { m.body.innerHTML = `<p class="form-error">${esc(errText(error))}</p>`; return; }
-  menuCache = data;
-  const cart = new Map();   // id → qty
-  let kind = 'counter', q = '';
-  const items = () => menuCache.items.filter((i) => i.available && (!q || i.name.toLowerCase().includes(q)));
-  const nTables = Math.max(board.settings.tables, 1);
-  m.body.innerHTML = `
-    <div class="row" style="margin-bottom:12px">
-      <div class="seg" data-kind>${[['counter', 'كاونتر'], ['table', 'طاولة'], ['takeaway', 'سفري']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <select class="input hidden" data-table style="width:auto" aria-label="رقم الطاولة">${Array.from({ length: nTables }, (_, i) => `<option value="${i + 1}">طاولة ${i + 1}</option>`).join('')}</select>
-      <input class="input" data-name maxlength="40" placeholder="اسم الزبون (اختياري)" style="flex:1;min-width:140px">
-    </div>
-    <input class="input" type="search" data-q placeholder="ابحث عن صنف…" aria-label="ابحث عن صنف" style="margin-bottom:10px">
-    <div class="pos-tiles" data-tiles style="max-height:38vh;overflow:auto"></div>
-    <div class="card" style="margin-top:12px">
-      <div data-ticket></div>
-      <input class="input" data-note maxlength="200" placeholder="ملاحظة على الطلب (اختياري)" style="margin:10px 0">
-      <p class="form-error" role="alert"></p>
-      <div class="row"><button class="btn btn-add" type="button" data-send style="flex:1">إرسال للمطبخ ✓</button>
-      ${canPay() ? '<button class="btn btn-gold" type="button" data-send data-and-pay style="flex:1">إرسال + دفع 💵</button>' : ''}</div>
-    </div>`;
-  const B = (s) => m.body.querySelector(s);
-  const paint = () => {
-    B('[data-tiles]').innerHTML = items().map((it) => `<button class="pos-tile" type="button" data-add="${it.id}">
-      ${cart.get(it.id) ? `<span class="in-cart num">${fmtNum(cart.get(it.id))}</span>` : ''}<b>${esc(it.name)}</b><small class="num">${esc(fmtPrice(it.price))}</small></button>`).join('')
-      || '<p class="muted">ما في أصناف متوفرة بهالاسم.</p>';
-    const lines = [...cart].map(([id, n]) => ({ it: menuCache.items.find((x) => x.id === id), n }));
-    const total = lines.reduce((a, l) => a + l.it.price * l.n, 0);
-    B('[data-ticket]').innerHTML = lines.length ? `<ul class="mini-list">${lines.map((l) => `<li><span>${esc(l.it.name)}</span>
-      <span class="row" style="gap:4px"><button class="btn btn-sm btn-icon" type="button" data-dec="${l.it.id}" aria-label="أنقص">−</button><b class="num">${fmtNum(l.n)}</b>
-      <button class="btn btn-sm btn-icon" type="button" data-add="${l.it.id}" aria-label="زد">+</button></span></li>`).join('')}</ul>
-      <div class="row" style="justify-content:space-between;margin-top:8px"><b>المجموع</b><b class="num pay-total" style="margin:0;font-size:22px">${esc(fmtPrice(total))}</b></div>`
-      : '<p class="muted">اضغط على الأصناف لتضيفها للطلب.</p>';
-    m.body.querySelectorAll('[data-send]').forEach((x) => { x.disabled = !lines.length; });
-  };
-  paint();
-  B('[data-q]').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); paint(); });
-  m.body.addEventListener('click', async (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.k) {
-      kind = b.dataset.k;
-      m.body.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x === b));
-      B('[data-table]').classList.toggle('hidden', kind !== 'table');
-    } else if (b.dataset.add) { const id = Number(b.dataset.add); cart.set(id, Math.min(50, (cart.get(id) || 0) + 1)); paint(); }
-    else if (b.dataset.dec) { const id = Number(b.dataset.dec), n = (cart.get(id) || 0) - 1; if (n > 0) cart.set(id, n); else cart.delete(id); paint(); }
-    else if (b.dataset.send !== undefined) {
-      withBusy(b, true);
-      const { data: o, error: err } = await sb.rpc('staff_place_order', {
-        p_cafe: cafe.id, p_kind: kind, p_table: kind === 'table' ? Number(B('[data-table]').value) : null,
-        p_name: B('[data-name]').value.trim(), p_note: B('[data-note]').value.trim(),
-        p_lines: [...cart].map(([id, qty]) => ({ id, qty })),
-      });
-      withBusy(b, false);
-      if (err) { B('.form-error').textContent = errText(err); return; }
-      m.close(); toast(`انبعت الطلب #${o.no} للمطبخ ✓`);
-      if (view !== 'today' && view !== 'active' && view !== 'new' && view !== 'unpaid') view = 'active';
-      board.orders.push(o); render();
-      feed.reload();
-      if (b.dataset.andPay !== undefined) {
-        const done = await payDialog(cafe, o);
-        if (done) {
-          toast(`انقبض الطلب #${done.no} ✓`);
-          if (done.print) await printInvoice(cafe.id, done);
-          feed.reload();
-        }
+// ---------- طلب جديد: نقطة البيع بعمودين (kit/pos-kit.js) ----------
+let pos = null;
+function newOrder() {
+  const host = $('[data-pos-view]'), list = $('[data-orders-view]');
+  host.innerHTML = '';
+  const el = document.createElement('div');
+  host.append(el);
+  list.classList.add('hidden'); host.classList.remove('hidden');
+  window.scrollTo(0, 0);
+  pos = mountPOS(el, {
+    cafe, settings: board.settings, canPay: canPay(),
+    onBack: closePOS,
+    onSent: async (o, andPay) => {
+      if (!board.orders.some((x) => x.id === o.id)) board.orders.push(o);
+      render(); feed.reload();
+      if (!andPay) return;
+      const done = await payDialog(cafe, o);
+      if (done) {
+        toast(`انقبض الطلب #${done.no} ✓`);
+        if (done.print) await printInvoice(cafe.id, done);
+        feed.reload();
       }
-    }
+    },
   });
+}
+function closePOS() {
+  pos?.close(); pos = null;
+  $('[data-pos-view]').classList.add('hidden'); $('[data-pos-view]').innerHTML = '';
+  $('[data-orders-view]').classList.remove('hidden');
+  render();
 }
 
 // ---------- الإعدادات وأكواد الطاولات ----------
@@ -330,7 +355,8 @@ function openSettings() {
   const m = openModal('⚙️ الطاولات والإعدادات', `<form data-set-form novalidate>
     <div class="field"><label for="st-tables">عدد الطاولات</label><input class="input num" id="st-tables" name="tables" inputmode="numeric" dir="ltr" value="${s.tables}"></div>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="accepting" ${s.accepting ? 'checked' : ''}> استقبال الطلبات من المنيو (الزبون بيطلب من جواله)</label><br>
-    <label class="check" style="margin-bottom:14px"><input type="checkbox" name="takeaway" ${s.takeaway ? 'checked' : ''}> السفري من المنيو (بالاسم ورقم الجوال)</label>
+    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="takeaway" ${s.takeaway ? 'checked' : ''}> السفري من المنيو (بالاسم ورقم الجوال)</label><br>
+    <label class="check" style="margin-bottom:14px"><input type="checkbox" name="cashierPrice" ${s.cashier_price ? 'checked' : ''}> الكاشير بيقدر يغيّر سعر صنف بالطلب ويضيف سطر يدوي (بينكتب بسجل التتبع)</label>
     <p class="form-error" role="alert"></p>
     <button class="btn btn-add" type="submit">💾 حفظ</button>
   </form>
@@ -346,10 +372,11 @@ function openSettings() {
     if (n === null || n > 200) { $('.form-error', f).textContent = 'عدد الطاولات من 0 لـ 200.'; f.tables.focus(); return; }
     const btn = f.querySelector('[type=submit]');
     withBusy(btn, true);
-    const { error } = await sb.rpc('order_settings_save', { p_cafe: cafe.id, p_tables: n, p_accepting: f.accepting.checked, p_takeaway: f.takeaway.checked });
+    let { error } = await sb.rpc('order_settings_save', { p_cafe: cafe.id, p_tables: n, p_accepting: f.accepting.checked, p_takeaway: f.takeaway.checked });
+    if (!error && f.cashierPrice.checked !== !!s.cashier_price) ({ error } = await sb.rpc('order_price_setting', { p_cafe: cafe.id, p_allow: f.cashierPrice.checked }));
     withBusy(btn, false);
     if (error) { $('.form-error', f).textContent = errText(error); return; }
-    board.settings = { tables: n, accepting: f.accepting.checked, takeaway: f.takeaway.checked };
+    board.settings = { ...board.settings, tables: n, accepting: f.accepting.checked, takeaway: f.takeaway.checked, cashier_price: f.cashierPrice.checked };
     m.close(); toast('انحفظت الإعدادات ✓'); render();
   });
   m.body.querySelector('[data-print-tables]').addEventListener('click', async (e) => {
@@ -369,7 +396,7 @@ function openSettings() {
 
 // ---------- الأحداث ----------
 document.addEventListener('click', (e) => {
-  if (!root || !root.contains(e.target)) return;
+  if (!root || !root.contains(e.target) || e.target.closest('[data-pos-view]')) return;
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   const id = Number(b.closest('[data-id]')?.dataset.id);
@@ -384,6 +411,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.ticket !== undefined) ticket(b, id);
   else if (b.dataset.invoice !== undefined) invoice(b, id);
   else if (b.dataset.edit !== undefined) editOrder(id);
+  else if (b.dataset.move !== undefined) moveOrder(id);
   else if (b.dataset.newOrder !== undefined) newOrder();
   else if (b.dataset.settings !== undefined) openSettings();
 });
