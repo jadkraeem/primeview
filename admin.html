@@ -38,6 +38,30 @@
     </form>
   </section>
 
+  <!-- التحقق بخطوتين للمدير (إجباري: صلاحيات المدير في القاعدة تحتاج رمز التحقق) -->
+  <section class="login-wrap hidden" id="mfa">
+    <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+    <form class="login-card" id="mfaForm" novalidate>
+      <a class="logo" href="./"><span class="logo-mark" aria-hidden="true"><span></span></span><span class="logo-text">Prime<b>View</b></span></a>
+      <h1 id="mfaTitle">رمز التحقق</h1>
+      <div id="mfaSetup" class="mfa-setup hidden">
+        <p class="muted">لحماية لوحة الإدارة، اربط حسابك بتطبيق رموز التحقق (مثل «Passwords» على الآيفون) مرة واحدة فقط.</p>
+        <ol class="mfa-steps">
+          <li>على الآيفون: افتح الرابط بالضغط على «فتح في تطبيق الرموز»، أو امسح الرمز بالكاميرا.</li>
+          <li>اكتب الرقم المكوّن من 6 خانات الذي يظهر في التطبيق.</li>
+        </ol>
+        <img class="mfa-qr" id="mfaQr" alt="رمز QR لربط تطبيق رموز التحقق">
+        <a class="btn btn-ghost btn-sm" id="mfaLink" href="#">فتح في تطبيق الرموز</a>
+        <details class="mfa-key"><summary>لا تستطيع المسح؟ اكتب المفتاح يدوياً</summary><code id="mfaSecret" dir="ltr"></code></details>
+      </div>
+      <p class="muted" id="mfaHint">اكتب الرقم المكوّن من 6 خانات من تطبيق رموز التحقق.</p>
+      <label>الرمز<input class="input mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required></label>
+      <button class="btn btn-primary" type="submit">تحقق</button>
+      <p class="form-error" role="alert"></p>
+      <button class="btn btn-ghost btn-sm" type="button" data-action="signout">خروج</button>
+    </form>
+  </section>
+
   <!-- لا يملك صلاحية -->
   <section class="login-wrap hidden" id="denied">
     <div class="login-card">

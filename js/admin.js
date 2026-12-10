@@ -477,7 +477,7 @@ function toast(msg, isErr = false) {
 // الدخول والتحقق من الصلاحية
 // ---------------------------------------------------------
 function show(id) {
-  ['login', 'denied', 'app'].forEach((x) => $(`#${x}`).classList.toggle('hidden', x !== id));
+  ['login', 'mfa', 'denied', 'app'].forEach((x) => $(`#${x}`).classList.toggle('hidden', x !== id));
 }
 
 let started = false;
@@ -490,6 +490,9 @@ async function onSession(session) {
   try {
     const { data: admin, error } = await sb.from('pv_admins').select('user_id').eq('user_id', session.user.id).maybeSingle();
     if (error || !admin) { show('denied'); return; }
+    // صلاحيات المدير في القاعدة تعمل فقط بعد رمز التحقق (aal2)
+    const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== 'aal2') { await mfaGate(); return; }
     const { data: row, error: e2 } = await sb.from('pv_content').select('data').eq('id', 1).maybeSingle();
     if (e2) { toast(`تعذّر تحميل المحتوى: ${e2.message}`, true); return; }
     state = withPlanModules(mergeContent(DEFAULT_CONTENT, row?.data));
@@ -502,6 +505,53 @@ async function onSession(session) {
     checking = false;
   }
 }
+
+// ---------------------------------------------------------
+// التحقق بخطوتين: ربط التطبيق أول مرة، ثم رمز عند كل دخول
+// ---------------------------------------------------------
+let mfaFactor = null;
+async function mfaGate() {
+  const f = $('#mfaForm');
+  f.querySelector('.form-error').textContent = '';
+  f.code.value = '';
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) { show('mfa'); f.querySelector('.form-error').textContent = 'تعذّر تحميل التحقق. حدّث الصفحة.'; return; }
+  const ready = (data.totp || []).find((x) => x.status === 'verified');
+  if (ready) {
+    mfaFactor = ready.id;
+    $('#mfaTitle').textContent = 'رمز التحقق';
+    $('#mfaSetup').classList.add('hidden');
+    $('#mfaHint').classList.remove('hidden');
+  } else {
+    // محاولة ربط سابقة لم تكتمل: تُلغى ونبدأ من جديد
+    for (const x of (data.all || []).filter((x) => x.factor_type === 'totp' && x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+    const { data: en, error: e2 } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'PrimeView admin', issuer: 'PrimeView' });
+    if (e2) { show('mfa'); f.querySelector('.form-error').textContent = 'تعذّر بدء الربط. حدّث الصفحة وحاول مجدداً.'; return; }
+    mfaFactor = en.id;
+    $('#mfaTitle').textContent = 'تفعيل التحقق بخطوتين';
+    $('#mfaQr').src = en.totp.qr_code;
+    $('#mfaLink').href = en.totp.uri;
+    $('#mfaSecret').textContent = en.totp.secret;
+    $('#mfaSetup').classList.remove('hidden');
+    $('#mfaHint').classList.add('hidden');
+  }
+  show('mfa');
+  f.code.focus();
+}
+
+$('#mfaForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget, err = f.querySelector('.form-error'), btn = f.querySelector('[type=submit]');
+  const code = f.code.value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+  if (code.length !== 6) { err.textContent = 'الرمز 6 أرقام.'; return; }
+  err.textContent = ''; btn.disabled = true;
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: mfaFactor, code });
+  btn.disabled = false;
+  if (error) { err.textContent = 'الرمز غير صحيح أو انتهت صلاحيته. اكتب الرمز الجديد من التطبيق.'; f.code.select(); return; }
+  // الجلسة صارت aal2: نكمل الدخول (onAuthStateChange قد يصل أيضاً، والحارس يمنع التكرار)
+  const { data: { session } } = await sb.auth.getSession();
+  onSession(session);
+});
 
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();

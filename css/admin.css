@@ -14,6 +14,13 @@ body.admin { min-height: 100vh; }
 .login-card h1 { font-size: 1.5rem; text-align: center; }
 .login-card > .muted { text-align: center; margin-top: -10px; }
 .login-card label { display: grid; gap: 6px; font-weight: 500; }
+/* التحقق بخطوتين */
+.mfa-setup { display: grid; gap: 10px; }
+.mfa-steps { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 4px; font-size: .92rem; }
+.mfa-qr { justify-self: center; width: 180px; height: 180px; padding: 8px; border-radius: var(--r-sm, 12px); background: #fff; }
+.mfa-key summary { cursor: pointer; font-size: .88rem; color: var(--muted); }
+.mfa-key code { display: block; margin-top: 6px; overflow-wrap: anywhere; font-size: .9rem; user-select: all; }
+.mfa-code { text-align: center; font-size: 1.4rem; letter-spacing: .4em; }
 @keyframes rise { from { opacity: 0; transform: translateY(30px) scale(.97); } }
 
 /* ---------- الشريط العلوي ---------- */
