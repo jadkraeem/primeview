@@ -121,11 +121,22 @@ function orderedItems() {
   return menu.items.map((it, n) => ({ it, n })).sort((a, b) => rank.get(a.it.category_id) - rank.get(b.it.category_id) || a.n - b.n).map((x) => x.it);
 }
 
+// حالة الصنف: متوفر، نفد، قريباً، حالة مكتوبة، مخفي
+const STATUS = {
+  available: { label: 'متوفر', badge: 'badge-ok', icon: '✅', hint: '' },
+  sold_out: { label: 'نفد', badge: 'badge-warn', icon: '⛔', hint: 'يظهر للزبون أنه نفد' },
+  soon: { label: 'قريباً', badge: 'badge-gold', icon: '⏳', hint: 'يظهر للزبون «قريباً» ولا يُطلب' },
+  custom: { label: 'حالة تكتبها', badge: 'badge-gold', icon: '✏️', hint: 'مثلاً: بعد الساعة 5' },
+  hidden: { label: 'مخفي', badge: 'badge-danger', icon: '👁️', hint: 'لا يظهر للزبون أبداً' },
+};
+const statusOf = (it) => (it.available ? 'available' : it.hidden ? 'hidden' : it.off_label === 'قريباً' ? 'soon' : it.off_label ? 'custom' : 'sold_out');
+const statusBadge = (it) => { const s = statusOf(it); return `<span class="badge ${STATUS[s].badge}">${esc(s === 'custom' ? it.off_label : STATUS[s].label)}</span>`; };
+
 function renderList() {
   const edit = menu.can_edit, list = $('[data-list]');
   const nOut = menu.items.filter((i) => !i.available).length;
   $('[data-count]').textContent = menu.categories.length
-    ? `${fmtNum(menu.categories.length)} ${menu.categories.length === 1 ? 'قسم' : 'أقسام'} · ${fmtNum(menu.items.length)} صنف${nOut ? ` · ${fmtNum(nOut)} نفد` : ''}` : '';
+    ? `${fmtNum(menu.categories.length)} ${menu.categories.length === 1 ? 'قسم' : 'أقسام'} · ${fmtNum(menu.items.length)} صنف${nOut ? ` · ${fmtNum(nOut)} غير متوفر` : ''}` : '';
 
   if (!menu.categories.length) {
     list.innerHTML = `<div class="state"><div style="font-size:40px">☕</div><h3>المنيو فارغ بعد</h3>
@@ -142,11 +153,14 @@ function renderList() {
       ${!menu.items.length && edit ? '<p>املأ النموذج في الأعلى واضغط «إضافة إلى المنيو».</p>' : ''}</div>`;
     return;
   }
-  list.innerHTML = `<div class="cards">${shown.map((it) => {
+  const catBar = filterCat !== 'all' && !q
+    ? `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="muted">${esc(catName(Number(filterCat)))}: ${fmtNum(shown.length)} صنف</span>
+        <button class="btn btn-sm" type="button" data-cat-status="${esc(filterCat)}">حالة القسم كامل ▾</button></div>` : '';
+  list.innerHTML = `${catBar}<div class="cards">${shown.map((it) => {
     const sib = menu.items.filter((x) => x.category_id === it.category_id);
     const k = sib.findIndex((x) => x.id === it.id);
     return `<article class="tile${it.available ? '' : ' off'}" data-item="${it.id}">
-      <header><b>${esc(it.name)}</b>${it.available ? '<span class="badge badge-ok">متوفر</span>' : '<span class="badge badge-warn">نفد</span>'}</header>
+      <header><b>${esc(it.name)}</b>${statusBadge(it)}</header>
       <div class="tile-media">
         <span class="tile-thumb">${it.image_path ? `<img src="${esc(mediaUrl(it.image_path))}" alt="" loading="lazy">` : artIcon(it)}</span>
         <div style="min-width:0">
@@ -154,7 +168,7 @@ function renderList() {
           ${it.description ? `<p class="desc">${esc(it.description)}</p>` : ''}
         </div>
       </div>
-      <p class="price num">السعر: ${esc(fmtPrice(it.price))}</p>
+      <p class="price num">السعر: ${it.offer_price != null ? `${esc(fmtPrice(it.offer_price))} <s class="muted">${esc(fmtNum(it.price))}</s> <span class="badge badge-gold">عرض</span>` : esc(fmtPrice(it.price))}</p>
       ${edit ? `<div class="row" style="justify-content:space-between"><span class="idx">${String(all.indexOf(it) + 1).padStart(3, '0')}</span>
         <span class="row" style="gap:4px"><button class="btn btn-sm btn-icon" type="button" data-move="${it.id}" data-dir="-1" ${k === 0 ? 'disabled' : ''} aria-label="إلى الأعلى في القسم">↑</button>
         <button class="btn btn-sm btn-icon" type="button" data-move="${it.id}" data-dir="1" ${k === sib.length - 1 ? 'disabled' : ''} aria-label="إلى الأسفل في القسم">↓</button></span></div>` : ''}
@@ -243,22 +257,44 @@ function bindForm() {
   });
 }
 
-// ---------- الحالة (متوفر / نفد) ----------
-function openStatus(id) {
-  const it = menu.items.find((i) => i.id === id);
-  const m = openModal(`حالة «${it.name}»`, `<div class="status-opts">
-    <button class="btn${it.available ? ' on' : ''}" type="button" data-set="1">✅ متوفر</button>
-    <button class="btn${it.available ? '' : ' on'}" type="button" data-set="0">⛔ نفد (يظهر للزبون أنه نفد)</button></div>`);
-  m.body.addEventListener('click', async (e) => {
+// ---------- الحالة: صنف واحد أو القسم كامل ----------
+function openStatus(ids, title) {
+  const list = menu.items.filter((i) => ids.includes(i.id));
+  if (!list.length) return;
+  const cur = list.length === 1 ? statusOf(list[0]) : null;
+  const counts = list.length > 1 ? Object.entries(list.reduce((a, it) => { const s = statusOf(it); a[s] = (a[s] || 0) + 1; return a; }, {}))
+    .map(([s, n]) => `${STATUS[s].label}: ${fmtNum(n)}`).join(' · ') : '';
+  const m = openModal(title, `${counts ? `<p class="muted" style="margin-bottom:10px">${fmtNum(list.length)} صنف الآن: ${esc(counts)}</p>` : ''}
+    <div class="status-opts">${Object.entries(STATUS).map(([k, s]) => `<button class="btn${cur === k ? ' on' : ''}" type="button" data-set="${k}">
+      ${s.icon} ${esc(s.label)}${s.hint ? ` <small class="muted">(${esc(s.hint)})</small>` : ''}</button>`).join('')}</div>
+    <form class="hidden" data-custom novalidate style="margin-top:12px">
+      <div class="field"><label for="st-label">الحالة التي تظهر للزبون (حتى 30 حرفاً)</label>
+        <input class="input" id="st-label" name="label" maxlength="30" value="${esc(cur === 'custom' ? list[0].off_label : '')}" placeholder="مثلاً: بعد الساعة 5"></div>
+      <button class="btn btn-add" type="submit">💾 حفظ</button></form>`);
+  const apply = async (status, label = null) => {
+    const { error } = await sb.rpc('menu_set_status', { p_cafe: cafe.id, p_ids: list.map((i) => i.id), p_status: status, p_label: label });
+    if (error) { toast(errText(error), true); return; }
+    m.close();
+    list.forEach((it) => {
+      it.available = status === 'available'; it.hidden = status === 'hidden';
+      it.off_label = status === 'soon' ? 'قريباً' : status === 'custom' ? label : null;
+    });
+    renderList();
+    toast(list.length > 1 ? `حُدّثت حالة ${fmtNum(list.length)} صنف: ${status === 'custom' ? label : STATUS[status].label}`
+      : `«${list[0].name}»: ${status === 'custom' ? label : STATUS[status].label}`);
+  };
+  m.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-set]');
     if (!b) return;
-    const on = b.dataset.set === '1';
-    m.close();
-    if (on === it.available) return;
-    const { error } = await sb.rpc('menu_set_available', { p_cafe: cafe.id, p_id: id, p_on: on });
-    if (error) { toast(errText(error), true); return; }
-    it.available = on; renderList();
-    toast(on ? `«${it.name}» متوفر من جديد` : `«${it.name}» يظهر الآن «نفد» للزبائن`);
+    if (b.dataset.set === 'custom') { const f = m.body.querySelector('[data-custom]'); f.classList.remove('hidden'); f.label.focus(); return; }
+    if (list.length === 1 && b.dataset.set === cur) { m.close(); return; }
+    apply(b.dataset.set);
+  });
+  m.body.querySelector('[data-custom]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const label = e.target.label.value.trim();
+    if (!label) { toast('اكتب الحالة.', true); e.target.label.focus(); return; }
+    apply('custom', label);
   });
 }
 
@@ -375,7 +411,8 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   if (d.cats !== undefined) openCats();
   else if (d.quick) { if (await saveCat(null, d.quick)) toast(`أُضيف قسم «${d.quick}» ✓`); }
-  else if (d.status) openStatus(Number(d.status));
+  else if (d.status) { const it = menu.items.find((i) => i.id === Number(d.status)); openStatus([it.id], `حالة «${it.name}»`); }
+  else if (d.catStatus) openStatus(menu.items.filter((i) => String(i.category_id) === d.catStatus).map((i) => i.id), `حالة القسم كامل: ${catName(Number(d.catStatus))}`);
   else if (d.edit) startEdit(Number(d.edit));
   else if (d.del) deleteItem(Number(d.del));
   else if (d.move) move('item', Number(d.move), Number(d.dir)).then(() => $(`[data-move="${d.move}"][data-dir="${d.dir}"]`)?.focus());

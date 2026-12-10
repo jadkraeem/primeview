@@ -86,7 +86,7 @@ export function mountPOS(host, opts) {
     // البحث بيدوّر بكل الأقسام حتى لو قسم معيّن محدد
     const list = q ? searchSorted(items(), q, (i) => [i.name], (i) => i.name) : items().filter((i) => cat === 'all' || i.category_id === Number(cat));
     B('[data-tiles]').innerHTML = list.map((i) => `<button class="pos-tile" data-item="${i.id}" type="button">
-        ${qtyOf(i.id) ? `<span class="in-cart num">${fmtNum(qtyOf(i.id))}</span>` : ''}<b>${esc(i.name)}</b><small class="num">${esc(fmtPrice(i.price))}</small></button>`).join('')
+        ${qtyOf(i.id) ? `<span class="in-cart num">${fmtNum(qtyOf(i.id))}</span>` : ''}<b>${esc(i.name)}</b><small class="num">${esc(fmtPrice(i.offer_price ?? i.price))}${i.offer_price != null ? ' <span class="badge line-tag">عرض</span>' : ''}</small></button>`).join('')
       || `<div class="state"><h3>${q ? 'لا يوجد صنف بهذا الاسم' : 'لا توجد أصناف متوفرة'}</h3>${q && canPrice() ? '<p>يمكنك إضافته سطراً يدوياً في الطلب.</p>' : ''}</div>`;
   }
   function paintTicket() {
@@ -136,7 +136,8 @@ export function mountPOS(host, opts) {
     if (qtyOf(id) >= 50) { toast('الحد الأقصى 50 من الصنف الواحد.', true); return; }
     const l = lines.find((x) => x.id === id && !x.note && x.price === x.menuPrice);
     if (l) l.qty += 1;
-    else lines.push({ key: newKey(), id, name: it.name, price: it.price, menuPrice: it.price, qty: 1, note: '', manual: false });
+    // سعر العرض (إن وُجد) هو سعر المنيو الآن، والخادم يحسبه بنفسه
+    else lines.push({ key: newKey(), id, name: it.name, price: it.offer_price ?? it.price, menuPrice: it.offer_price ?? it.price, qty: 1, note: '', manual: false });
     paintTiles(); paintTicket();
   }
 

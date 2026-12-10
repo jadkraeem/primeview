@@ -11,6 +11,7 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js';
 import '../js/icons.js';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js';
+import { tapeApply, tapeWords } from '../js/tape-style.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -93,10 +94,12 @@ function render() {
   const nItems = cats.reduce((n, c) => n + c.items.length, 0);
   $('#infobar').innerHTML = `<div>${fmtNum(cats.length)} ${cats.length === 1 ? 'قسم' : 'أقسام'}<br>في المنيو</div>
     <div>${fmtNum(nItems)} صنف<br>محدّث لحظياً</div><div>${mode ? 'اطلب من جوالك<br>وتابع طلبك' : 'لأي طلب<br>اسأل الموظف'}</div>`;
-  const tape = [...cats.map((c) => c.name), 'المنيو محدّث لحظة بلحظة'];
+  // الشريط: العروض والفعاليات، وإلا أسماء الأقسام
+  const tape = tapeWords(data.tape, [...cats.map((c) => c.name), 'المنيو محدّث لحظة بلحظة']);
   const run = Array.from({ length: Math.max(2, Math.ceil(12 / tape.length)) }, () => tape).flat();
   $('#tape').innerHTML = [...run, ...run].map((t) => `<span>${esc(t)}</span>`).join('');
-  $('#tape').style.setProperty('--dur', `${Math.max(25, run.length * 3)}s`);
+  paintTape();
+  document.fonts?.ready.then(paintTape);
 
   if (!cats.length) {
     $('#tabs').innerHTML = ''; $('#searchWrap').classList.add('hidden');
@@ -110,21 +113,29 @@ function render() {
       <div class="cat-head"><div><span class="label">${String(ci + 1).padStart(2, '0')} — ${fmtNum(c.items.length)} صنف</span><h2>${esc(c.name)}</h2></div>
         <span class="en">${esc(CAT_EN[catCode(c.name)] || 'MENU')}</span></div>
       <div class="items">${c.items.map((it) => `<article class="item${it.available ? '' : ' off'}" data-item="${it.id}" tabindex="0" aria-label="${esc(it.name)}" data-search="${esc(`${it.name} ${it.description || ''}`.toLowerCase())}">
-        <span class="top"><span class="idx">${String(++idx).padStart(3, '0')}</span>${it.available ? '' : '<span class="tag">نفد</span>'}</span>
+        <span class="top"><span class="idx">${String(++idx).padStart(3, '0')}</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(offText(it))}</span>`}</span>
         ${it.image ? `<span class="ph"><img src="${esc(img(it.image))}" alt="" loading="lazy" decoding="async"></span>` : artIcon(c.name, it.name, 'ic')}
         <h3>${esc(it.name)}</h3>
         ${it.description ? `<p class="sub">${esc(it.description)}</p>` : ''}
-        <div class="foot"><span class="price">${priceHTML(it.price)}</span><span data-ctl="${it.id}">${ctl(it)}</span></div>
+        <div class="foot"><span class="price">${priceHTML(it.price)}${wasHTML(it)}</span><span data-ctl="${it.id}">${ctl(it)}</span></div>
       </article>`).join('')}</div>
     </section>`).join('');
   applySearch();
   spy();
 }
 
+function paintTape() {
+  const base = getComputedStyle(document.documentElement).getPropertyValue('--green').trim() || '#064e3b';
+  tapeApply($('.tape'), $('#tape'), data?.tape_style, /^#[0-9a-f]{6}$/i.test(base) ? base : '#064e3b');
+}
+// حالة الصنف غير المتوفر: «نفد» أو «قريباً» أو ما كتبه المقهى
+const offText = (it) => it.label || 'نفد';
+const wasHTML = (it) => (it.was ? ` <s class="was">${fmtNum(it.was)}</s>` : '');
+
 // زر الإضافة أو عدّاد الكمية على بطاقة الصنف
 function ctl(it) {
   if (!mode) return '';
-  if (!it.available) return '<button type="button" class="add" disabled>نفد</button>';
+  if (!it.available) return `<button type="button" class="add off-btn" disabled aria-label="${esc(offText(it))}">${offText(it).length <= 8 ? esc(offText(it)) : 'غير متاح'}</button>`;
   const q = cart.find((l) => l.id === it.id)?.qty || 0;
   if (!q) return `<button type="button" class="add" data-add="${it.id}" aria-label="أضف ${esc(it.name)}">${icon('plus')}</button>`;
   return `<span class="qty"><button type="button" data-add="${it.id}" aria-label="زد ${esc(it.name)}">${icon('plus')}</button><output>${fmtNum(q)}</output><button type="button" data-dec="${it.id}" aria-label="أنقص ${esc(it.name)}">${icon('minus')}</button></span>`;
@@ -256,8 +267,8 @@ function openItem(id) {
     <h2>${esc(it.name)}</h2>
     ${it.description ? `<p class="rc-desc">${esc(it.description)}</p>` : ''}
     <div class="rc-sep"></div>
-    <div class="rc-row"><span>السعر</span>${it.available ? '' : '<span class="tag">نفد حالياً</span>'}</div>
-    <div class="rc-big">${fmtNum(it.price)} <small style="font-size:16px">${CUR}</small></div>
+    <div class="rc-row"><span>السعر</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(it.label || 'نفد حالياً')}</span>`}</div>
+    <div class="rc-big">${fmtNum(it.price)} <small style="font-size:16px">${CUR}</small>${it.was ? ` <s class="was" style="font-size:18px;opacity:.5">${fmtNum(it.was)}</s>` : ''}</div>
     ${mode && it.available ? `<button type="button" class="rc-btn" data-add-close="${it.id}"><span>أضف إلى الطلب</span><span>＋</span></button>` : ''}`);
 }
 

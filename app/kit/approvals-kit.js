@@ -95,7 +95,7 @@ export function editOrderDialog(cafe, o) {
             <button class="btn btn-sm btn-icon" type="button" data-aq="1" aria-label="زد">+</button></div></div></div>`).join('');
       B('[data-total]').textContent = fmtPrice(total());
       const items = (menuCache?.items || []).filter((it) => it.available && (!q || it.name.toLowerCase().includes(q)));
-      B('[data-tiles]').innerHTML = items.map((it) => `<button class="pos-tile" type="button" data-add="${it.id}"><b>${esc(it.name)}</b><small class="num">${esc(fmtPrice(it.price))}</small></button>`).join('')
+      B('[data-tiles]').innerHTML = items.map((it) => `<button class="pos-tile" type="button" data-add="${it.id}"><b>${esc(it.name)}</b><small class="num">${esc(fmtPrice(it.offer_price ?? it.price))}</small></button>`).join('')
         || '<p class="muted">لا توجد أصناف متوفرة بهذا الاسم.</p>';
     }
     m.body.addEventListener('input', (e) => {
@@ -121,7 +121,7 @@ export function editOrderDialog(cafe, o) {
       if (b.dataset.add) {
         const it = menuCache.items.find((x) => x.id === Number(b.dataset.add));
         const ex = added.find((x) => x.item === it.id);
-        if (ex) ex.qty = Math.min(50, ex.qty + 1); else added.push({ item: it.id, name: it.name, price: it.price, qty: 1, note: '' });
+        if (ex) ex.qty = Math.min(50, ex.qty + 1); else added.push({ item: it.id, name: it.name, price: it.offer_price ?? it.price, qty: 1, note: '' });
         paint(); return;
       }
       if (b.dataset.save === undefined) return;

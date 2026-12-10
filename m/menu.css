@@ -287,3 +287,7 @@ body.svc-top-in .call-fab, body.svc-top-in .call-pop { opacity: 0; pointer-event
 .call-fab, .call-pop { transition: bottom .35s var(--ease), opacity .25s, transform .25s; }
 .call-fab { background: var(--gold); color: var(--dark); border-color: var(--gold); }
 .call-fab.waiting { background: var(--green); color: var(--cream); }
+/* العروض وحالة الصنف */
+.item .tag.deal, .rc .tag.deal { color: var(--green); background: var(--gold); border-color: var(--gold); }
+.item .price s.was { font: 500 12px var(--mono); opacity: .5; margin-inline-start: 4px; }
+.item .add.off-btn { width: auto; min-width: 40px; padding: 0 10px; font: 800 12px var(--body); }
