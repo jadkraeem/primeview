@@ -2,6 +2,7 @@
 // PrimeView — رسم المحتوى والحركات
 // =========================================================
 import { DEFAULT_CONTENT } from './content.js';
+import './icons.js';
 import { fetchSiteContent, mergeContent } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);

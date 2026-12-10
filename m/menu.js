@@ -9,6 +9,7 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js';
+import '../js/icons.js';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js';
 
 const $ = (s, r = document) => r.querySelector(s);

@@ -3,6 +3,7 @@
 // (الجلسة، الهروب من HTML، التنبيهات، الصور، هوية المقهى)
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
+import '../js/icons.js';
 
 // جلسة منفصلة عن صفحة الإعدادات (نفس الموقع، حسابات مختلفة)
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

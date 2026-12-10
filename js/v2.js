@@ -4,6 +4,7 @@
 // الحركة والدرجات من قالب المواقع؛ الأسعار معروضة كفواتير (توقيعنا).
 // =========================================================
 import { DEFAULT_CONTENT, withPlanModules } from './content.js';
+import './icons.js';
 import { fetchSiteContent, mergeContent, submitOrder } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);

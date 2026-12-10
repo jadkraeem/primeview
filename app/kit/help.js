@@ -6,6 +6,7 @@
 import { esc, ROLE, sb } from '../core.js';
 import { openModal, toolsFor } from './kit.js';
 import { HELP, helpFor } from './help-content.js';
+import { cleanEmoji } from '../../js/icons.js';
 
 // **غامق** بس، والباقي نص عادي (آمن: بنهرّب أول)
 const fmt = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2');
@@ -77,7 +78,7 @@ export function openHelp(cafe, active) {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.reply) throw new Error(data?.error || 'المساعد مو متاح هلق. جرّب بعد شوي.');
-      reply = data.reply; left = data.left ?? left;
+      reply = cleanEmoji(data.reply); left = data.left ?? left;
     } catch (e) { reply = e.message || 'صار خطأ. جرّب مرة تانية.'; err = true; }
     waiting = false;
     chat.push({ role: 'assistant', text: reply, err }); saveChat(cafe, chat);
