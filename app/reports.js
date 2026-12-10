@@ -5,24 +5,14 @@
 import { sb, $, esc, toast, errText, fmtNum, fmtPrice, registerSW } from './core.js';
 import { bootTool } from './kit/kit.js';
 import { METHODS } from './kit/pay-kit.js';
+import { RANGES, rangeDates, rangeTitle, fmtD, short, colChart, bars } from './kit/report-kit.js';
 
 let cafe = null, root = null, range = 'week', from = '', to = '';
-const TZ = 'Asia/Damascus';
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());   // YYYY-MM-DD
-const addDays = (d, n) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const fmtD = (d, opt = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'UTC', ...opt }).format(new Date(`${d}T12:00:00Z`));
-const short = (n) => (n >= 1e6 ? `${fmtNum(+(n / 1e6).toFixed(1))}M` : n >= 1e3 ? `${fmtNum(Math.round(n / 1e3))}K` : fmtNum(n));
-const RANGES = [['today', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر 7 أيام'], ['month', 'هذا الشهر'], ['last-month', 'الشهر الماضي'], ['custom', 'فترة…']];
 const KINDS = { table: '🪑 طاولات', takeaway: '🛍️ سفري', counter: '🧾 كاونتر' };
 
 function setRange(k) {
   range = k;
-  const t = today();
-  if (k === 'today') { from = t; to = t; }
-  else if (k === 'yesterday') { from = addDays(t, -1); to = from; }
-  else if (k === 'week') { from = addDays(t, -6); to = t; }
-  else if (k === 'month') { from = `${t.slice(0, 8)}01`; to = t; }
-  else if (k === 'last-month') { to = addDays(`${t.slice(0, 8)}01`, -1); from = `${to.slice(0, 8)}01`; }
+  ({ from, to } = rangeDates(k));
 }
 
 async function start() {
@@ -53,31 +43,19 @@ async function load() {
   render(data);
 }
 
-/** أعمدة يومية (نفس رسوم ديلي دوز) */
+/** أعمدة يومية */
 function dayChart(days) {
-  const max = Math.max(...days.map((d) => d.sales), 1);
-  const step = Math.ceil(max / 4);
-  const top = step * 4 || 1;
   const many = days.length > 14;
-  return `<div class="ch-cols"><div class="ch-axis" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<span style="bottom:${i * 25}%">${esc(short(step * i))}</span>`).join('')}</div>
-    <div class="ch-plot">${[1, 2, 3, 4].map((i) => `<i class="ch-grid" style="bottom:${i * 25 * 190 / 212}%"></i>`).join('')}
-    ${days.map((d, i) => `<div class="ch-col" tabindex="0" title="${esc(fmtD(d.day, { weekday: 'long', day: 'numeric', month: 'long' }))}: ${esc(fmtPrice(d.sales))} · ${fmtNum(d.orders)} طلب">
-      <div class="ch-bar" style="height:${(d.sales / top) * 190}px">${!many && d.sales ? `<b class="num">${esc(short(d.sales))}</b>` : ''}</div>
-      <small>${!many || i % Math.ceil(days.length / 10) === 0 ? esc(fmtD(d.day, { day: 'numeric' })) : ''}</small></div>`).join('')}</div></div>`;
-}
-
-/** أشرطة أفقية: [{label, value, text}] */
-function bars(list, cls = '') {
-  const max = Math.max(...list.map((x) => x.value), 1);
-  return `<ul class="ch-bars">${list.map((x) => `<li tabindex="0"><span class="ch-label">${esc(x.label)}</span>
-    <span class="ch-track"><span class="ch-fill ${cls}" style="width:${Math.max((x.value / max) * 100, x.value ? 2 : 0)}%"></span></span>
-    <span class="ch-value num">${esc(x.text)}</span></li>`).join('')}</ul>`;
+  return colChart(days.map((d, i) => ({ value: d.sales,
+    title: `${fmtD(d.day, { weekday: 'long', day: 'numeric', month: 'long' })}: ${fmtPrice(d.sales)} · ${fmtNum(d.orders)} طلب`,
+    top: !many && d.sales ? short(d.sales) : '',
+    label: !many || i % Math.ceil(days.length / 10) === 0 ? fmtD(d.day, { day: 'numeric' }) : '' })));
 }
 
 function render(r) {
   const net = r.sales - r.expenses;
   const avg = r.orders ? Math.round(r.sales / r.orders) : 0;
-  const title = r.from === r.to ? fmtD(r.from, { weekday: 'long', day: 'numeric', month: 'long' }) : `${fmtD(r.from)} ← ${fmtD(r.to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const title = rangeTitle(r.from, r.to);
   const empty = (t) => `<p class="ch-empty muted">${t}</p>`;
   $('[data-body]').innerHTML = `
     <p class="muted" style="margin-bottom:12px">📅 ${esc(title)}</p>

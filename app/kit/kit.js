@@ -8,10 +8,12 @@ import { toolsCSS } from '../../js/brand-palette.js';
 
 // أدوات التطبيق الجاهزة: module = الوحدة بالباقة (null = متاحة لكل باقة)، roles = مين بيشوفها
 export const TOOLS = [
+  { id: 'dashboard', module: 'accounting', icon: '🏠', label: 'نظرة عامة', href: 'dashboard.html', roles: ['owner', 'manager'] },
   { id: 'orders', module: 'orders', icon: '🧾', label: 'الطلبات', href: 'orders.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'kitchen', module: 'kitchen', icon: '👨‍🍳', label: 'المطبخ', href: 'kitchen.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'cash', module: 'accounting', icon: '💰', label: 'الصندوق والورديات', href: 'cash.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'reports', module: 'accounting', icon: '📊', label: 'التقارير', href: 'reports.html', roles: ['owner', 'manager'] },
+  { id: 'items', module: 'accounting', icon: '🏆', label: 'تقرير الأصناف', href: 'items.html', roles: ['owner', 'manager'] },
   { id: 'inventory', module: 'inventory', icon: '📦', label: 'المخزون', href: 'inventory.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'loyalty', module: 'loyalty', icon: '🎟️', label: 'بطاقة الولاء', href: 'loyalty.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'menu', module: 'menu', icon: '🍔', label: 'إدارة المنيو', href: 'menu.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
@@ -137,7 +139,7 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
   if (roles && !roles.includes(cafe.role)) {
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
       <h3>${esc(label)} ليست ضمن صلاحياتك</h3>
-      <p>هذه الأداة مخصّصة لـ${esc(roles.map((r) => ROLE[r]).join(' و'))}. إذا احتجتها فاطلب من صاحب المقهى تغيير دورك.</p>
+      <p>هذه الأداة مخصّصة لـ: ${esc(roles.map((r) => ({ owner: 'المالك', manager: 'المدير', cashier: 'الكاشير', kitchen: 'المطبخ' })[r]).join('، '))}. إذا احتجتها فاطلب من صاحب المقهى تغيير دورك.</p>
       <a class="btn btn-add" href="./">العودة إلى الأدوات</a></div>`;
     return null;
   }
