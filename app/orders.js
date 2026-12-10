@@ -12,8 +12,10 @@ import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog
 import { outbox, onOutbox, startOutbox, dropFromOutbox, retryItem, markPrinted } from './kit/offline-kit.js';
 import { orderDirect, askReason, requestApproval, editOrderDialog, pendingRequests, approvalsBadge } from './kit/approvals-kit.js';
 import { mountPOS } from './kit/pos-kit.js';
+import { callsFeed, callHTML, tickCalls, callDone, CALL } from './kit/calls-kit.js';
 
-let cafe = null, root = null, feed = null;
+let cafe = null, root = null, feed = null, calls = null;
+let callsData = { settings: { waiter: true, charcoal: false, bill: true }, calls: [] };
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
 // يكتمل عند وصول أول لوحة (فيها عدد الطاولات وصلاحية السعر الخاص)
 let boardLoaded; const boardReady = new Promise((r) => { boardLoaded = r; });
@@ -47,6 +49,7 @@ async function start() {
         <button class="btn btn-add" type="button" data-new-order>+ طلب جديد</button>
         <button class="btn hidden" type="button" data-settings>⚙️ الطاولات والإعدادات</button>
       </div></div>
+    <section class="calls-bar hidden" data-calls aria-live="polite"></section>
     <p class="note hidden" data-paused>⏸️ استقبال الطلبات من المنيو متوقف حالياً، والزبون يرى المنيو فقط. فعّله من «الإعدادات».</p>
     <div class="filters" data-filters role="tablist" aria-label="تصفية الطلبات"></div>
     <section data-outbox class="hidden"></section>
@@ -72,7 +75,17 @@ async function start() {
     },
     onConn: (s) => { const c = $('#conn'); if (c) c.className = `conn ${s}`; },
     onError: (e) => toast(errText(e), true),
+    onCall: () => calls?.reload(),
   });
+  // نداءات الطاولات: شريط فوق الطلبات
+  calls = callsFeed(cafe.id, (data, freshIds) => {
+    callsData = data;
+    paintCalls(freshIds);
+    if (freshIds.length) {
+      const c = data.calls.find((x) => x.id === freshIds[0]);
+      toast(freshIds.length > 1 ? `${fmtNum(freshIds.length)} نداءات جديدة من الطاولات` : `${CALL[c.kind].icon} طاولة ${fmtNum(c.table)}: ${CALL[c.kind].label}`);
+    }
+  }, () => { /* النداءات اختيارية: لا نزعج الكاشير بخطئها */ });
   setInterval(tick, 1000);
   // الطلبات المحفوظة على الجهاز دون اتصال: تُرسل تلقائياً عند عودته
   onOutbox(paintOutbox);
@@ -326,7 +339,26 @@ function card(o) {
 }
 
 /** المؤقتات كل ثانية بلا إعادة رسم */
+function paintCalls(freshIds = []) {
+  const box = $('[data-calls]');
+  if (!box) return;
+  const open = callsData.calls.filter((c) => !c.done_at);
+  box.classList.toggle('hidden', !open.length);
+  box.innerHTML = open.length ? `<h3 class="list-title">🛎️ نداءات الطاولات <span class="badge badge-gold num">${fmtNum(open.length)}</span></h3>
+    <div class="calls-list">${open.map((c) => callHTML(c, { fresh: freshIds.includes(c.id) })).join('')}</div>` : '';
+}
+async function closeCall(b) {
+  const id = Number(b.closest('[data-call]').dataset.call);
+  withBusy(b, true);
+  try {
+    await callDone(cafe.id, id);
+    callsData.calls = callsData.calls.map((c) => (c.id === id ? { ...c, done_at: new Date().toISOString() } : c));
+    paintCalls();
+  } catch (e) { toast(errText(e), true); withBusy(b, false); }
+}
+
 function tick() {
+  tickCalls(root);
   document.querySelectorAll('.order [data-since]').forEach((el) => {
     el.textContent = elapsed(el.dataset.since);
     const m = minutesSince(el.dataset.since), c = el.closest('.order');
@@ -433,6 +465,12 @@ function openSettings() {
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="accepting" ${s.accepting ? 'checked' : ''}> استقبال الطلبات من المنيو (يطلب الزبون من جواله)</label><br>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="takeaway" ${s.takeaway ? 'checked' : ''}> الطلب السفري من المنيو (بالاسم ورقم الجوال)</label><br>
     <label class="check" style="margin-bottom:14px"><input type="checkbox" name="cashierPrice" ${s.cashier_price ? 'checked' : ''}> يستطيع الكاشير تغيير سعر صنف في الطلب وإضافة سطر يدوي (يُسجَّل في سجل التتبع)</label>
+    <fieldset class="calls-set"><legend>أزرار النداء في منيو الطاولة</legend>
+      <label class="check"><input type="checkbox" name="cWaiter" ${callsData.settings.waiter ? 'checked' : ''}> ✋ نداء الكرسون</label>
+      <label class="check"><input type="checkbox" name="cBill" ${callsData.settings.bill ? 'checked' : ''}> 🧾 طلب الحساب</label>
+      <label class="check"><input type="checkbox" name="cCharcoal" ${callsData.settings.charcoal ? 'checked' : ''}> 🔥 تغيير الفحم (للمقاهي التي تقدّم الأراكيل)</label>
+      <small class="muted">تظهر النداءات هنا وفي «شاشة الصالة» لعمّال الصالة (يدخلون برمز من «الرواتب»).</small>
+    </fieldset>
     <p class="form-error" role="alert"></p>
     <button class="btn btn-add" type="submit">💾 حفظ</button>
   </form>
@@ -450,6 +488,11 @@ function openSettings() {
     withBusy(btn, true);
     let { error } = await sb.rpc('order_settings_save', { p_cafe: cafe.id, p_tables: n, p_accepting: f.accepting.checked, p_takeaway: f.takeaway.checked });
     if (!error && f.cashierPrice.checked !== !!s.cashier_price) ({ error } = await sb.rpc('order_price_setting', { p_cafe: cafe.id, p_allow: f.cashierPrice.checked }));
+    const cs = { waiter: f.cWaiter.checked, charcoal: f.cCharcoal.checked, bill: f.cBill.checked };
+    if (!error && ['waiter', 'charcoal', 'bill'].some((k) => cs[k] !== !!callsData.settings[k])) {
+      ({ error } = await sb.rpc('calls_settings_save', { p_cafe: cafe.id, p_waiter: cs.waiter, p_charcoal: cs.charcoal, p_bill: cs.bill }));
+      if (!error) callsData.settings = cs;
+    }
     withBusy(btn, false);
     if (error) { $('.form-error', f).textContent = errText(error); return; }
     board.settings = { ...board.settings, tables: n, accepting: f.accepting.checked, takeaway: f.takeaway.checked, cashier_price: f.cashierPrice.checked };
@@ -476,6 +519,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.closest('[data-ref]') || b.dataset.obFlush !== undefined) { outboxClick(e); return; }
+  if (b.dataset.callDone !== undefined) { closeCall(b); return; }
   const id = Number(b.closest('[data-id]')?.dataset.id);
   if (b.dataset.view) {
     const was = view; view = b.dataset.view;

@@ -266,3 +266,55 @@ a.quick { color: var(--text); text-decoration: none; font-weight: 800; }
 }
 /* سطر متوقف أو دفعة ملغاة */
 table.data tr.off td { opacity: .55; }
+
+/* ---------- نداءات الطاولات (pv_0018) ---------- */
+.calls-bar { margin-bottom: 16px; }
+.calls-bar .list-title { display: flex; align-items: center; gap: 8px; }
+.calls-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.call-card { display: flex; align-items: center; gap: 10px; background: var(--card); border: 2px solid var(--warn); border-radius: var(--r); padding: 10px 12px; animation: call-pulse 1.4s ease-in-out infinite; }
+.call-card.k-bill { border-color: var(--gold); }
+.call-card.late { border-color: var(--danger); animation-name: call-late; }
+.call-card.done { border-color: var(--line); border-style: dashed; animation: none; opacity: .6; }
+.call-card.is-new { box-shadow: 0 0 0 4px var(--warn-soft); }
+.call-ico { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--warn-soft); color: var(--warn); font-size: 20px; }
+.call-card.k-bill .call-ico { background: var(--gold-soft); color: var(--gold); }
+.call-card.late .call-ico { background: var(--danger-soft); color: var(--danger); }
+.call-main { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.call-main b { font-size: 17px; }
+.call-main small { color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.call-card .timer { font-weight: 800; color: var(--muted); font-size: 13px; }
+.call-card.late .timer { color: var(--danger); }
+.call-by { color: var(--ok); font-weight: 800; font-size: 13px; }
+@keyframes call-late { 50% { background: var(--danger-soft); } }
+@media (prefers-reduced-motion: reduce) { .call-card { animation: none; } }
+.calls-set { border: 1px dashed var(--line); border-radius: var(--r-sm); padding: 10px 12px 12px; margin: 4px 0 14px; display: grid; gap: 8px; }
+.calls-set legend { padding-inline: 6px; color: var(--gold); font-weight: 800; font-size: 14px; }
+
+/* شاشة الصالة: بطاقات كبيرة تُلمس بسهولة */
+.hall-page { max-width: 760px; margin-inline: auto; }
+.hall-page .calls-list { grid-template-columns: 1fr; gap: 12px; }
+.call-card.big { padding: 16px; gap: 14px; }
+.call-card.big .call-ico { width: 56px; height: 56px; font-size: 28px; }
+.call-card.big .call-main b { font-size: 24px; }
+.call-card.big .call-main small { font-size: 15px; }
+.call-card.big .btn { min-height: 52px; padding-inline: 22px; font-size: 17px; }
+.hall-empty { padding: 60px 16px; }
+.hall-empty .ico { font-size: 44px; color: var(--gold); }
+@media (max-width: 480px) {
+  .call-card.big { flex-wrap: wrap; }
+  .call-card.big .btn { width: 100%; }
+}
+
+/* الدخول برمز */
+.pin-dots { display: flex; justify-content: center; gap: 12px; margin: 6px 0 18px; direction: ltr; }
+.pin-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold); transition: background .15s; }
+.pin-dots i.on { background: var(--gold); }
+.pin-dots.shake { animation: pin-shake .35s; }
+@keyframes pin-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; direction: ltr; }
+.pin-pad .btn { min-height: 60px; font-size: 24px; font-weight: 800; border-radius: var(--r); justify-content: center; }
+.pin-pad .btn-ghost { font-size: 18px; }
+.pin-alt { display: block; text-align: center; margin-top: 16px; color: var(--muted); font-size: 13px; }
+.pin-share { display: flex; gap: 8px; align-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; }
+.pin-share code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; font-size: 12px; }
+.pin-big { font-family: 'IBM Plex Mono', monospace; font-size: 30px; letter-spacing: 8px; text-align: center; direction: ltr; }

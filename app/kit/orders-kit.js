@@ -79,7 +79,7 @@ export function beep(times = 3) {
 }
 
 // ---------- تغذية الطلبات: تحميل + إشارة لحظية + تحديث احتياطي كل ٢٠ ثانية ----------
-export function startOrdersFeed({ cafeId, scope = () => 'active', onData, onConn, onError }) {
+export function startOrdersFeed({ cafeId, scope = () => 'active', onData, onConn, onError, onCall }) {
   let known = null, timer = null, busy = false, again = false;
   async function load() {
     if (busy) { again = true; return; }
@@ -106,6 +106,7 @@ export function startOrdersFeed({ cafeId, scope = () => 'active', onData, onConn
   }
   const soon = () => { clearTimeout(timer); timer = setTimeout(load, 250); };
   const ch = sb.channel(`orders:${cafeId}`).on('broadcast', { event: 'changed' }, soon)
+    .on('broadcast', { event: 'call' }, () => onCall?.())
     .subscribe((s) => {
       onConn?.(s === 'SUBSCRIBED' ? 'on' : s === 'CLOSED' || s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' ? 'off' : '');
       if (s === 'SUBSCRIBED' && known) soon();   // رجع الاتصال: منجيب يلي فاتنا

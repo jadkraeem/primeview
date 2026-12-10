@@ -92,7 +92,12 @@ async function loadCafe() {
   const { data, error } = await sb.rpc('my_cafes');
   if (error) { toast(`تعذّر التحميل: ${error.message}`, true); show('login'); return; }
   cafe = (data || [])[0] || null;
-  if (!cafe) { activateMode(true, staffMode || STAFF_LINK); show('activate'); return; }
+  if (!cafe) {
+    // عامل الصالة (دخل برمز): شاشته الخاصة
+    const { data: hall } = await sb.rpc('hall_me');
+    if (hall) { location.replace('hall.html'); return; }
+    activateMode(true, staffMode || STAFF_LINK); show('activate'); return;
+  }
   renderHome();
 }
 

@@ -138,6 +138,7 @@ function paintNav() {
   $('#cartN').textContent = fmtNum(s.n);
   $('#cartT').textContent = `${fmtNum(s.t)} ${CUR}`;
   $('#cartbar').classList.toggle('on', !!mode && s.n > 0 && sheetView !== 'order');
+  document.body.classList.toggle('bar-on', $('#cartbar').classList.contains('on'));
 }
 
 // ---------- البحث ----------
@@ -456,10 +457,71 @@ async function load(silent = false) {
     if (silent) scrollTo({ top: y }); else moveBar();
     if (sheetView === 'order') drawOrder();
     listenMenu(r.cafe.id);
+    if (mode === 'table') initCalls();
   } catch {
     if (!silent) stateMsg('📶', 'لا يوجد اتصال', 'تأكد من الإنترنت وحاول مرة أخرى.');
   }
 }
+// ---------- نداءات الطاولة: الكرسون، الفحم، الحساب ----------
+const CALLS = {
+  waiter: { icon: '✋', label: 'نادِ الكرسون', sent: 'الكرسون في الطريق إليك' },
+  charcoal: { icon: '🔥', label: 'غيّر الفحم', sent: 'سيأتي من يغيّر الفحم' },
+  bill: { icon: '🧾', label: 'اطلب الحساب', sent: 'سيصلك الحساب قريباً' },
+};
+let callsOn = null, callsOpen = [], callsTimer = null;
+async function initCalls() {
+  if (callsTimer) return;
+  await refreshCalls();
+  callsTimer = setInterval(() => { if (!document.hidden) refreshCalls(); }, 30000);
+}
+async function refreshCalls() {
+  try {
+    const r = await rpc('public_calls', { p_slug: slug, p_table: tableParam });
+    callsOn = r?.enabled || null; callsOpen = r?.open || [];
+  } catch { return; }
+  paintCalls();
+}
+function paintCalls() {
+  const kinds = callsOn ? Object.keys(CALLS).filter((k) => callsOn[k]) : [];
+  let fab = $('#callFab');
+  if (!kinds.length) { fab?.remove(); $('#callPop')?.remove(); return; }
+  if (!fab) {
+    document.body.insertAdjacentHTML('beforeend', `<button class="call-fab" id="callFab" type="button" aria-expanded="false" aria-controls="callPop">
+      <span aria-hidden="true">🛎️</span><span>نداء</span></button>
+      <div class="call-pop" id="callPop" role="dialog" aria-label="نداء الموظف" hidden></div>`);
+    fab = $('#callFab');
+    fab.addEventListener('click', () => toggleCalls());
+    $('#callPop').addEventListener('click', (e) => { const b = e.target.closest('[data-call]'); if (b) sendCall(b); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#callFab, #callPop')) toggleCalls(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleCalls(false); });
+  }
+  fab.classList.toggle('waiting', callsOpen.length > 0);
+  $('#callPop').innerHTML = `<p class="call-pop-t">طاولة ${fmtNum(tableParam)}: بماذا نخدمك؟</p>
+    ${kinds.map((k) => {
+      const sent = callsOpen.includes(k);
+      return `<button class="call-btn${sent ? ' sent' : ''}" type="button" data-call="${k}" ${sent ? 'disabled' : ''}>
+        <span class="ci" aria-hidden="true">${sent ? '✓' : CALLS[k].icon}</span><span>${sent ? esc(CALLS[k].sent) : esc(CALLS[k].label)}</span></button>`;
+    }).join('')}`;
+}
+function toggleCalls(open) {
+  const pop = $('#callPop'), fab = $('#callFab');
+  if (!pop) return;
+  const on = open ?? pop.hidden;
+  pop.hidden = !on; fab.setAttribute('aria-expanded', String(on));
+  if (on) refreshCalls();
+}
+async function sendCall(b) {
+  const k = b.dataset.call;
+  b.disabled = true;
+  try {
+    await rpc('public_call', { p_slug: slug, p_table: tableParam, p_kind: k });
+    if (!callsOpen.includes(k)) callsOpen.push(k);
+    paintCalls();
+    toast(`✓ ${CALLS[k].sent}`);
+    setTimeout(() => toggleCalls(false), 1200);
+  } catch (e) { b.disabled = false; toast(e.message); }
+}
+
 let timer = null;
 const reloadSoon = () => { clearTimeout(timer); timer = setTimeout(() => load(true), 500); };
 function listenMenu(cafeId) {

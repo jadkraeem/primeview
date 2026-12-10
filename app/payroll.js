@@ -7,8 +7,11 @@ import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber, ROLE, regist
 import { bootTool, openModal, withBusy, confirmDialog } from './kit/kit.js';
 import { askReason } from './kit/approvals-kit.js';
 import { fmtD, downloadCSV } from './kit/report-kit.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 
 let cafe = null, root = null, data = null, month = '', filter = 'all';
+let pins = new Map();   // رقم الموظف ← نوع رمز الدخول (للمالك)
+const PIN_KINDS = { kitchen: 'المطبخ', waiter: 'كرسون', charcoal: 'أراكيل', hall: 'كرسون وأراكيل' };
 const KINDS = { salary: 'راتب', advance: 'سلفة', bonus: 'مكافأة', deduction: 'خصم' };
 const PERIODS = { daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري' };
 const SALARY_LABEL = { daily: 'الأجر اليومي', weekly: 'الأجر الأسبوعي', monthly: 'الراتب الشهري' };
@@ -43,6 +46,10 @@ async function load() {
   const { data: d, error } = await sb.rpc('payroll', { p_cafe: cafe.id, p_month: month || null });
   if (error) { $('[data-body]').innerHTML = `<div class="state"><h3>تعذّر التحميل</h3><p>${esc(errText(error))}</p><button class="btn" type="button" data-retry>إعادة المحاولة</button></div>`; return; }
   data = d; month = d.month;
+  if (isOwner() && (cafe.modules.orders || cafe.modules.kitchen)) {
+    const { data: ps } = await sb.rpc('pin_status', { p_cafe: cafe.id });
+    pins = new Map((ps || []).map((p) => [p.employee_id, p.kind]));
+  }
   render();
 }
 
@@ -84,7 +91,8 @@ function render() {
         <th>الموظف</th><th>الأجر</th><th>سلف</th><th>مكافأة / خصم</th><th>الباقي</th><th>موعد القبض</th><th></th></tr></thead><tbody>
       ${shown.map((e) => `<tr data-emp="${e.id}" class="${e.active ? '' : 'off'}">
         <td class="wrap item-name"><b>${esc(e.name)}</b><br><small class="muted">${esc([e.job, e.phone, e.shift_hours].filter(Boolean).join(' · ') || '—')}</small>
-          ${e.member_name ? `<br><span class="badge badge-ok" style="font-size:11px">🔑 حساب الدخول: ${esc(e.member_name)}</span>` : ''}</td>
+          ${e.member_name ? `<br><span class="badge badge-ok" style="font-size:11px">🔑 حساب الدخول: ${esc(e.member_name)}</span>` : ''}
+          ${pins.has(e.id) ? `<br><span class="badge badge-gold" style="font-size:11px">🔢 يدخل برمز: ${esc(PIN_KINDS[pins.get(e.id)])}</span>` : ''}</td>
         <td class="num" data-l="الأجر">${esc(fmtPrice(e.salary))}<br><small class="muted">${PERIODS[e.pay_period]}</small></td>
         <td class="num" data-l="سلف">${e.advance ? esc(fmtPrice(e.advance)) : '—'}</td>
         <td class="num" data-l="مكافأة / خصم">${e.bonus ? `<span class="kpi-vs ok" style="display:inline">+${fmtNum(e.bonus)}</span> ` : ''}${e.deduction ? `<span class="kpi-vs danger" style="display:inline">−${fmtNum(e.deduction)}</span>` : ''}${!e.bonus && !e.deduction ? '—' : ''}</td>
@@ -92,6 +100,7 @@ function render() {
         <td data-l="موعد القبض"><small class="num muted">${esc(fmtD(dueDate(e, data.ref), { weekday: 'short', day: 'numeric', month: 'short' }))}</small><br>${dueBadge(e)}</td>
         <td class="actions"><div class="row" style="gap:6px;flex-wrap:nowrap">
           ${e.active ? '<button class="btn btn-sm btn-add" type="button" data-pay>💵 دفعة</button>' : ''}
+          ${isOwner() && e.active && (cafe.modules.orders || cafe.modules.kitchen) ? '<button class="btn btn-sm" type="button" data-pin title="رمز الدخول لشاشة المطبخ أو الصالة">🔢 رمز</button>' : ''}
           ${isOwner() ? '<button class="btn btn-sm" type="button" data-edit>✏️ تعديل</button><button class="btn btn-sm btn-ghost" type="button" data-remove>حذف</button>' : ''}</div></td>
       </tr>`).join('')}</tbody></table></div>`
     : `<div class="state"><div style="font-size:40px">💼</div><h3>${emps.length ? 'لا يوجد موظفون بهذه الفترة' : 'لا يوجد موظفون بعد'}</h3>
@@ -226,6 +235,85 @@ function csv() {
   ]);
 }
 
+// ---------- رمز الدخول (المالك): للمطبخ وعمّال الصالة ----------
+const WEAK = /^(\d)\1{5}$|^(123456|654321|012345|543210|123123|112233)$/;
+function randomPin() {
+  const a = new Uint32Array(1);
+  let p = '';
+  do { crypto.getRandomValues(a); p = String(a[0] % 1e6).padStart(6, '0'); } while (WEAK.test(p));
+  return p;
+}
+const pinLink = () => new URL(`pin.html?c=${encodeURIComponent(cafe.slug)}`, location.href).href;
+function pinForm(emp) {
+  const has = pins.get(emp.id);
+  const guess = has || (/مطبخ|شيف/.test(emp.job) ? 'kitchen' : /أراكيل|فحم/.test(emp.job) ? 'charcoal' : 'waiter');
+  const kinds = Object.entries(PIN_KINDS).filter(([k]) => (k === 'kitchen' ? cafe.modules.kitchen : cafe.modules.orders));
+  const m = openModal(`🔢 رمز دخول ${emp.name}`, `<form novalidate>
+    <p class="muted" style="margin-bottom:12px">يدخل الموظف من رابط المقهى برمز من ٦ أرقام، دون بريد ولا كلمة مرور. لا يرى إلا شاشة عمله.</p>
+    <div class="field"><label for="pin-kind">عمله</label><select class="input" id="pin-kind" name="kind">
+      ${kinds.map(([k, l]) => `<option value="${k}" ${k === guess ? 'selected' : ''}>${l}${k === 'kitchen' ? ' (شاشة المطبخ)' : ' (نداءات الطاولات)'}</option>`).join('')}</select></div>
+    <div class="field"><label for="pin-val">الرمز (٦ أرقام)</label>
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><input class="input num" id="pin-val" name="pin" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" value="${randomPin()}">
+      <button class="btn" type="button" data-gen>🔀 ولّد</button></div></div>
+    ${has ? `<p class="note" style="margin-bottom:12px">لهذا الموظف رمز يعمل الآن (${esc(PIN_KINDS[has])}). الحفظ يستبدله بالرمز الجديد.</p>` : ''}
+    <p class="form-error" role="alert"></p>
+    <div class="row"><button class="btn btn-add" type="submit">💾 حفظ الرمز</button>
+      ${has ? '<button class="btn btn-ghost" type="button" data-pin-off>إلغاء الرمز</button>' : ''}</div>
+  </form>`);
+  const f = m.body.querySelector('form'), err = $('.form-error', f);
+  m.body.querySelector('[data-gen]').addEventListener('click', () => { f.pin.value = randomPin(); });
+  m.body.querySelector('[data-pin-off]')?.addEventListener('click', async (e) => {
+    if (!await confirmDialog(`إلغاء رمز ${emp.name}؟ يتوقف دخوله بالرمز فوراً.`, 'إلغاء الرمز')) return;
+    withBusy(e.target, true);
+    const { error } = await sb.rpc('pin_remove', { p_cafe: cafe.id, p_employee: emp.id });
+    withBusy(e.target, false);
+    if (error) { err.textContent = errText(error); return; }
+    m.close(); toast(`أُلغي رمز ${emp.name}`); load();
+  });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pin = f.pin.value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g, '');
+    if (!/^\d{6}$/.test(pin)) { err.textContent = 'الرمز ٦ أرقام.'; f.pin.focus(); return; }
+    if (WEAK.test(pin)) { err.textContent = 'هذا الرمز سهل التخمين. اضغط «ولّد».'; return; }
+    const btn = f.querySelector('[type=submit]');
+    withBusy(btn, true); err.textContent = '';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/pin-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ action: 'set', cafe: cafe.id, employee: emp.id, kind: f.kind.value, pin }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) throw new Error(out.error || 'تعذّر حفظ الرمز. حاول بعد قليل.');
+    } catch (ex) {
+      withBusy(btn, false);
+      err.textContent = /fetch|network/i.test(ex.message) ? 'تعذّر الاتصال. تأكد من الإنترنت.' : ex.message;
+      return;
+    }
+    m.close(); load();
+    pinDone(emp, pin, f.kind.value);
+  });
+}
+/** بعد الحفظ: الرمز والرابط لإرسالهما للموظف */
+function pinDone(emp, pin, kind) {
+  const link = pinLink();
+  const text = `رمز دخولك إلى ${kind === 'kitchen' ? 'شاشة المطبخ' : 'شاشة الصالة'} في ${cafe.name}: ${pin}\nافتح الرابط واكتب الرمز:\n${link}`;
+  const m = openModal('✅ حُفظ الرمز', `<p style="margin-bottom:8px">رمز <b>${esc(emp.name)}</b> (${esc(PIN_KINDS[kind])}):</p>
+    <p class="pin-big num">${esc(pin)}</p>
+    <p class="note" style="margin:10px 0">احفظه أو أرسله الآن: لا يظهر الرمز مرة أخرى. إن نسيه الموظف فاضغط «🔢 رمز» وعيّن رمزاً جديداً.</p>
+    <label class="muted" style="font-size:13px">رابط الدخول (واحد لكل موظفي المقهى)</label>
+    <div class="pin-share" style="margin:6px 0 14px"><code>${esc(link)}</code><button class="btn btn-sm" type="button" data-copy>📋 نسخ</button></div>
+    <div class="row"><button class="btn btn-add" type="button" data-send>📤 إرسال للموظف</button><button class="btn" type="button" data-close>تم</button></div>`);
+  m.body.querySelector('[data-copy]').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(link); toast('نُسخ الرابط ✓'); } catch { toast('انسخ الرابط يدوياً', true); }
+  });
+  m.body.querySelector('[data-send]').addEventListener('click', async () => {
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  });
+}
+
 document.addEventListener('click', async (ev) => {
   if (!root || !root.contains(ev.target)) return;
   const b = ev.target.closest('button');
@@ -237,6 +325,7 @@ document.addEventListener('click', async (ev) => {
   const emp = data?.employees.find((x) => x.id === Number(b.closest('[data-emp]')?.dataset.emp));
   if (emp && b.dataset.pay !== undefined) payForm(emp);
   else if (emp && b.dataset.edit !== undefined) empForm(emp);
+  else if (emp && b.dataset.pin !== undefined) pinForm(emp);
   else if (emp && b.dataset.remove !== undefined) {
     if (!await confirmDialog(`حذف ${emp.name} من الرواتب؟ تبقى دفعاته السابقة محفوظة في السجل والمصاريف.`, 'حذف')) return;
     const { error } = await sb.rpc('emp_remove', { p_cafe: cafe.id, p_id: emp.id });

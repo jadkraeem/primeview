@@ -135,7 +135,12 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('pv-theme', next); } catch { /* تجاهل */ }
   });
-  $('#logout').addEventListener('click', async () => { clearCaches(); await sb.auth.signOut(); location.replace('./'); });
+  $('#logout').addEventListener('click', async () => {
+    clearCaches(); await sb.auth.signOut();
+    // المطبخ الذي دخل برمز يعود إلى صفحة الرمز
+    let pin = ''; try { pin = cafe.role === 'kitchen' ? localStorage.getItem('pv-pin') || '' : ''; } catch { /* تجاهل */ }
+    location.replace(pin ? `pin.html?c=${encodeURIComponent(pin)}` : './');
+  });
   roles = roles || TOOLS.find((t) => t.id === active)?.roles;
   if (roles && !roles.includes(cafe.role)) {
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>

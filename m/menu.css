@@ -256,3 +256,20 @@ footer .pv-credit { color: var(--cream); }
 .track-msg.bad { color: var(--danger); }
 .chip.track-chip { background: var(--gold); color: var(--dark); }
 .nav { grid-template-columns: 1fr auto; }
+
+/* نداء الموظف من الطاولة */
+.call-fab { position: fixed; z-index: 45; inset-inline-start: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 18px; border: 2px solid var(--gold); border-radius: 999px; background: var(--dark); color: var(--gold); font: 800 15px var(--head); box-shadow: 0 10px 26px rgba(2, 20, 15, .35); cursor: pointer; transition: bottom .35s var(--ease), transform .15s; }
+.call-fab:active { transform: scale(.96); }
+.call-fab svg { width: 20px; height: 20px; }
+.call-fab.waiting { background: var(--gold); color: var(--dark); }
+body.bar-on .call-fab { bottom: calc(92px + env(safe-area-inset-bottom)); }
+.call-pop { position: fixed; z-index: 46; inset-inline-start: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 32px)); background: var(--white); color: var(--text); border-radius: 20px; padding: 14px; box-shadow: 0 18px 40px rgba(2, 20, 15, .35); display: grid; gap: 8px; }
+.call-pop[hidden] { display: none; }
+body.bar-on .call-pop { bottom: calc(152px + env(safe-area-inset-bottom)); }
+.call-pop-t { font: 800 14px var(--head); color: var(--muted); margin: 0 4px 2px; }
+.call-btn { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 1px solid var(--line-l); border-radius: 14px; background: var(--cream); color: var(--text); font: 800 15px var(--head); text-align: start; cursor: pointer; }
+.call-btn .ci { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--dark); color: var(--gold); flex-shrink: 0; }
+.call-btn .ci svg { width: 17px; height: 17px; }
+.call-btn.sent { background: var(--paper); color: var(--green); cursor: default; }
+.call-btn.sent .ci { background: var(--green); color: var(--cream); }
+.call-btn:not(:disabled):active { transform: scale(.98); }
