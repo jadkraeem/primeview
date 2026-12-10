@@ -140,7 +140,7 @@ async function cafeData(rpc, cafe, role, modules) {
   const boss = BOSS.includes(role);
   const { today, month } = days();
   const safe = (p) => p.catch(() => null);
-  const [repToday, repMonth, shift, board, inv, invRep, menu, loy, dash] = await Promise.all([
+  const [repToday, repMonth, shift, board, inv, invRep, menu, loy, dash, pay] = await Promise.all([
     has('accounting') && boss ? safe(rpc('report', { p_cafe: cafe, p_from: today, p_to: today })) : null,
     has('accounting') && boss ? safe(rpc('report', { p_cafe: cafe, p_from: month, p_to: today })) : null,
     has('accounting') && role !== 'kitchen' ? safe(rpc('shift_current', { p_cafe: cafe })) : null,
@@ -150,12 +150,19 @@ async function cafeData(rpc, cafe, role, modules) {
     has('menu') ? safe(rpc('menu_admin', { p_cafe: cafe })) : null,
     has('loyalty') && role !== 'kitchen' ? safe(rpc('loyalty_admin', { p_cafe: cafe })) : null,
     has('accounting') && boss ? safe(rpc('dashboard', { p_cafe: cafe })) : null,
+    has('accounting') && role === 'owner' ? safe(rpc('payroll', { p_cafe: cafe })) : null,
   ]);
 
   const d = { today, modules };
   if (repToday) d.sales_today = repToday;
   if (repMonth) { d.sales_this_month = { ...repMonth }; }
   // مقارنة اليوم بأمس حتى الساعة نفسها (من لوحة المالك)
+  // الرواتب (للمالك فقط): الأجر والباقي لكل موظف في الفترة الحالية، دون أرقام الجوال
+  if (pay?.employees) {
+    const PER = { daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري' };
+    d.payroll = pay.employees.filter((e) => e.active).map((e) => ({ name: e.name, job: e.job, period: PER[e.pay_period], pay_day: e.pay_day,
+      salary: e.salary, advances: e.advance, bonus: e.bonus, deduction: e.deduction, left_to_pay: e.left }));
+  }
   if (dash?.yesterday) d.today_vs_yesterday_same_time = { today_sales: dash.sales, today_orders: dash.orders, yesterday_sales_until_now: dash.yesterday.sales, yesterday_orders_until_now: dash.yesterday.orders };
   if (shift) {
     d.current_shift = { shift: shift.shift ?? null, unpaid_today: shift.unpaid ?? null,
