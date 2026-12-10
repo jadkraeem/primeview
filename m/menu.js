@@ -33,7 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let data = null, client = null, menuCh = null, loadedAt = 0;
 let cart = [];                 // [{ id, name, price, qty, note }]
 let mode = null;               // 'table' | 'takeaway' | null (عرض فقط)
-let tableName = '', tableStopped = false;   // اسم الطاولة من إعدادات المقهى، والطاولة الموقوفة لا تطلب
+let tableName = '', tableStopped = false, wifiBlocked = false;   // wifiBlocked: القفل مفعّل والجوال خارج شبكة المقهى   // اسم الطاولة من إعدادات المقهى، والطاولة الموقوفة لا تطلب
 let sheetView = null;          // 'item' | 'order' | 'track'
 let errMsg = '', sending = false, lastFocus = null;
 let loyal = null;              // بطاقة الولاء المحفوظة على هذا الجوال (من public_loyalty_card)
@@ -80,7 +80,8 @@ function render() {
   const tInfo = (ord.table_list || []).find((t) => t.no === tableParam);
   tableName = tInfo?.label || '';
   tableStopped = !!(ord.on && tableParam && tableParam <= ord.tables && tInfo && tInfo.active === false);
-  mode = !ord.on || tableStopped ? null : tableParam && tableParam <= ord.tables ? 'table' : ord.takeaway ? 'takeaway' : null;
+  wifiBlocked = !!(ord.on && data.wifi?.locked && !data.wifi.ok);
+  mode = !ord.on || tableStopped || wifiBlocked ? null : tableParam && tableParam <= ord.tables ? 'table' : ord.takeaway ? 'takeaway' : null;
   document.body.classList.toggle('can-order', !!mode);
 
   $('#navLogo').innerHTML = logoHTML(cafe, true);
@@ -89,7 +90,8 @@ function render() {
   const words = cafe.name.trim().split(/\s+/), h1 = $('#cafeName');
   h1.classList.toggle('ar', hasAr(cafe.name));
   h1.innerHTML = words.length > 1 ? `${esc(words.slice(0, -1).join(' '))}<br><span>${esc(words.at(-1))}</span>` : esc(cafe.name);
-  $('#lead').textContent = tableStopped ? 'هذه الطاولة موقوفة حالياً عن الطلب. تصفّح المنيو، وللطلب اسأل الموظف.'
+  $('#lead').textContent = wifiBlocked ? `${data.wifi.message} يمكنك تصفّح المنيو الآن.`
+    : tableStopped ? 'هذه الطاولة موقوفة حالياً عن الطلب. تصفّح المنيو، وللطلب اسأل الموظف.'
     : mode === 'table' ? 'اختر من المنيو، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
     : mode === 'takeaway' ? 'اختر من المنيو واطلب سفرياً، وتابع طلبك لحظة بلحظة.' : 'اختر ما تحب من المنيو، والأسعار محدّثة دائماً.';
   $('#where').innerHTML = mode === 'table' ? `🍽️ ${esc(tableTxt())}` : mode === 'takeaway' ? '🥡 طلب سفري' : '';
@@ -563,10 +565,12 @@ function listenMenu(cafeId) {
 // إذا الصفحة كانت بالخلفية فترة: نجيب آخر نسخة لما يرجع
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  if (Date.now() - loadedAt > 60000) load(true);
+  if (Date.now() - loadedAt > 60000 || wifiBlocked) load(true);   // ربما اتصل الزبون بشبكة المقهى الآن
   refreshTrack();
   loadCard();
 });
+// تغيّرت الشبكة (مثلاً اتصل الزبون بواي فاي المقهى)
+addEventListener('online', () => { if (wifiBlocked) load(true); });
 
 if (!slug) stateMsg('🔍', 'المنيو غير موجود', 'امسح رمز QR الموجود على الطاولة.');
 else {

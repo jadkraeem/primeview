@@ -2,7 +2,7 @@
 // عدّة أدوات المقهى بتصميم ديلي دوز: الهيكل (قائمة جانبية + شريط علوي)،
 // النوافذ المنبثقة، التأكيد، وألوان المقهى. بيستعملها المنيو وبعده الكاشير والمطبخ.
 // =========================================================
-import { $, esc, ROLE } from '../core.js';
+import { $, esc, ROLE, toast } from '../core.js';
 import { cacheGet, cacheSet, isNetError, clearCaches } from './offline-kit.js';
 import { toolsCSS } from '../../js/brand-palette.js';
 
@@ -18,12 +18,15 @@ export const TOOLS = [
   { id: 'inventory', module: 'inventory', icon: '📦', label: 'المخزون', href: 'inventory.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'loyalty', module: 'loyalty', icon: '🎟️', label: 'بطاقة الولاء', href: 'loyalty.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'promo', module: 'menu', icon: '📢', label: 'العروض والفعاليات', href: 'promo.html', roles: ['owner', 'manager', 'cashier'] },
+  { id: 'fx', module: 'menu', icon: '💵', label: 'سعر الدولار', href: 'fx.html', roles: ['owner'] },
   { id: 'menu', module: 'menu', icon: '🍔', label: 'إدارة المنيو', href: 'menu.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'printlog', module: 'orders', icon: '🗂️', label: 'سجل الطباعة', href: 'print-log.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'printer', module: 'orders', icon: '🖨️', label: 'إعدادات الطباعة', href: 'printer.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
+  { id: 'wifi', module: 'orders', icon: '🛜', label: 'شبكة الواي فاي', href: 'wifi.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'nfc', module: 'nfc', icon: '📶', label: 'ملصقات NFC', href: 'nfc.html', roles: ['owner', 'manager'] },
   { id: 'approvals', module: null, icon: '🔔', label: 'الموافقات', href: 'approvals.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'audit', module: null, icon: '🕵️', label: 'سجل التتبع', href: 'audit.html', roles: ['owner', 'manager'] },
+  { id: 'backup', module: null, icon: '💾', label: 'النسخة الاحتياطية', href: 'backup.html', roles: ['owner'] },
   { id: 'staff', module: null, icon: '👥', label: 'الموظفون', href: 'staff.html', roles: ['owner'] },
 ];
 /** الأدوات المفتوحة لهالمقهى ولدوري */
@@ -157,6 +160,11 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
       <p>${expired ? 'بياناتك كلها محفوظة. جدّد اشتراكك لتعود الأداة إلى العمل كما كانت.' : 'أضف هذه الأداة إلى باقتك لتتمكن من استخدامها.'}</p>
       <a class="btn btn-add" href="./">العودة إلى الأدوات</a></div>`;
     return null;
+  }
+  // النسخة الاحتياطية التلقائية على جهاز المالك (إذا فعّلها من «النسخة الاحتياطية»)
+  if (cafe.role === 'owner') {
+    const due = () => import('./backup-kit.js').then((m) => m.runDueBackup(sb, cafe, (t) => toast(t))).catch(() => {});
+    setTimeout(due, 8000); setInterval(due, 10 * 60 * 1000);
   }
   return { cafe, root };
 }

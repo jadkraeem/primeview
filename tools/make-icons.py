@@ -16,7 +16,7 @@ MAP=[
  ('☕','coffee'),('👋','hand'),('⬆️','share'),('⬆','upload'),('🔑','key-round'),('📥','inbox'),('✨','sparkles'),('🔢','hash'),('⬇️','download'),('⬇','download'),('📏','ruler'),('👁️','eye'),('👁','eye'),('🎫','ticket'),('⏳','hourglass'),('⌛','hourglass'),('📨','send'),('🕵️','scroll-text'),('🕵','scroll-text'),
  ('🧩','puzzle'),('🎬','clapperboard'),('➕','plus'),('🏆','trophy'),('🪜','list-ordered'),('🌐','globe'),('🎨','palette'),
  ('⚡','zap'),('⭐','star'),('🤖','bot'),('🧮','calculator'),('🧪','flask-conical'),('👌','thumbs-up'),('▦','qr-code'),('🍳','chef-hat'),
- ('🏠','house'),('📤','share-2'),('✋','hand'),('💼','briefcase-business'),('🔥','flame'),('🛎️','bell-ring'),('🛎','bell-ring'),('⌫','delete'),('⎋','log-out'),('📢','megaphone'),('🏷️','tag'),('🏷','tag'),('🎉','party-popper'),
+ ('🏠','house'),('📤','share-2'),('✋','hand'),('💼','briefcase-business'),('🔥','flame'),('🛎️','bell-ring'),('🛎','bell-ring'),('⌫','delete'),('⎋','log-out'),('📢','megaphone'),('🏷️','tag'),('🏷','tag'),('🎉','party-popper'),('🛜','wifi'),
 ]
 paths={}
 for e,n in MAP:
