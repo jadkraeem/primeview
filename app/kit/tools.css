@@ -365,3 +365,13 @@ table.data tr.off td { opacity: .55; }
 .pin-share { display: flex; gap: 8px; align-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; }
 .pin-share code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; font-size: 12px; }
 .pin-big { font-family: 'IBM Plex Mono', monospace; font-size: 30px; letter-spacing: 8px; text-align: center; direction: ltr; }
+
+/* تبديل الفرع في القائمة الجانبية */
+.side-switch { display: block; margin-top: 10px; }
+.side-switch select.input { width: 100%; font-size: 14px; padding-block: 8px; cursor: pointer; }
+
+/* الفروع */
+.br-list { list-style: none; display: grid; gap: 10px; }
+.br-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
+.br-info { display: grid; gap: 2px; min-width: 0; }

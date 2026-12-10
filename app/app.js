@@ -4,21 +4,21 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, fetchSiteContent, mergeContent } from '../js/config.js';
 import { DEFAULT_CONTENT } from '../js/content.js';
-import { sb, $, $$, esc, digits, ROLE, toast, busy, errText, applyBrand, cafeMarkHTML, uploadImage, removeImages, bindThemeButton, registerSW } from './core.js';
+import { sb, $, $$, esc, digits, ROLE, toast, busy, errText, applyBrand, cafeMarkHTML, uploadImage, removeImages, bindThemeButton, registerSW, pickCafe, cafeSwitchHTML, bindCafeSwitch } from './core.js';
 import { toolsFor } from './kit/kit.js';
 import { clearCaches } from './kit/offline-kit.js';
 
 const fmtDay = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'long' }).format(new Date(d));
 
 // الأدوات اللي صارت جاهزة بالتطبيق (رقم الوحدة ← رابطها). بتنضاف مرحلة بمرحلة.
-const READY = { menu: 'menu.html', orders: 'orders.html', kitchen: 'kitchen.html', accounting: 'cash.html', inventory: 'inventory.html', loyalty: 'loyalty.html', nfc: 'nfc.html' };
+const READY = { branch: 'branches.html', menu: 'menu.html', orders: 'orders.html', kitchen: 'kitchen.html', accounting: 'cash.html', inventory: 'inventory.html', loyalty: 'loyalty.html', nfc: 'nfc.html' };
 // وحدات هي خدمات من فريقنا مو أدوات بالتطبيق
-const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'priority', 'site', 'stage', 'branch']);
+const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'priority', 'site', 'stage']);
 
 let content = mergeContent(DEFAULT_CONTENT, null);
 const STAFF_LINK = new URLSearchParams(location.search).has('staff');
 const FORGOT_LINK = new URLSearchParams(location.search).has('forgot');   // من صفحة الإعدادات
-let cafe = null;
+let cafe = null, cafes = [];
 
 // ---------- أدوات صغيرة ----------
 function show(id) { ['loading', 'login', 'forgot', 'reset', 'activate', 'home'].forEach((x) => $(`#${x}`).classList.toggle('hidden', x !== id)); }
@@ -32,6 +32,8 @@ function renderHome() {
   applyBrand(cafe);
   $('#cafeMark').innerHTML = cafeMarkHTML(cafe);
   $('#cafeName').textContent = cafe.name;
+  $('#cafeSwitch').innerHTML = cafeSwitchHTML(cafes, cafe);
+  bindCafeSwitch($('#cafeSwitch'));
   $('#cafeRole').textContent = ROLE[cafe.role] || '';
   const boss = ['owner', 'manager'].includes(cafe.role);
   $('#settingsBtn').classList.toggle('hidden', !boss);
@@ -91,7 +93,8 @@ function renderHome() {
 async function loadCafe() {
   const { data, error } = await sb.rpc('my_cafes');
   if (error) { toast(`تعذّر التحميل: ${error.message}`, true); show('login'); return; }
-  cafe = (data || [])[0] || null;
+  cafes = data || [];
+  cafe = pickCafe(cafes);
   if (!cafe) {
     // عامل الصالة (دخل برمز): شاشته الخاصة
     const { data: hall } = await sb.rpc('hall_me');

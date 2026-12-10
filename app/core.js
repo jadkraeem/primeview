@@ -77,6 +77,33 @@ export async function removeImages(paths) {
   if (list.length) await sb.storage.from(CAFE_BUCKET).remove(list).catch(() => {});
 }
 
+// ---------- المقهى النشط (لصاحب أكثر من فرع) ----------
+const CAFE_KEY = 'pv-cafe';
+/** المقهى الذي اختاره المستخدم آخر مرة من قائمته، وإلا الأول (الرئيسي) */
+export function pickCafe(list) {
+  if (!list?.length) return null;
+  let id = ''; try { id = localStorage.getItem(CAFE_KEY) || ''; } catch { /* تجاهل */ }
+  return list.find((c) => c.id === id) || list[0];
+}
+/** اسم قصير للمقهى في قائمة التبديل */
+export const cafeLabel = (c) => (c.parent_id ? `فرع ${c.branch_label || c.name}` : `${c.name} (الرئيسي)`);
+/** قائمة تبديل الفرع (تظهر فقط لمن عنده أكثر من مقهى) */
+export function cafeSwitchHTML(list, cur, cls = '') {
+  if (!list || list.length < 2) return '';
+  return `<label class="cafe-switch ${cls}">
+    <select class="input" data-cafe-switch aria-label="الفرع الحالي">${list.map((c) =>
+      `<option value="${esc(c.id)}"${c.id === cur.id ? ' selected' : ''}>${esc(cafeLabel(c))}</option>`).join('')}</select></label>`;
+}
+/** حفظ الفرع المختار لكل الأدوات على هذا الجهاز */
+export function setActiveCafe(id) { try { localStorage.setItem(CAFE_KEY, id); } catch { /* تجاهل */ } }
+/** تبديل الفرع: يُحفظ الاختيار وتُعاد الصفحة على الفرع الجديد */
+export function bindCafeSwitch(scope = document) {
+  scope.querySelectorAll('[data-cafe-switch]').forEach((s) => s.addEventListener('change', () => {
+    setActiveCafe(s.value);
+    location.reload();
+  }));
+}
+
 // ---------- هوية المقهى ----------
 // لون نص مقروء فوق لون المقهى
 export function onColor(hex) {

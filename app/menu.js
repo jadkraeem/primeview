@@ -3,7 +3,7 @@
 // أقسام وأصناف، صور، «نفد»، ورابط + QR للطاولات.
 // الصلاحيات الحقيقية بالقاعدة (menu_* بـ pv_0005)؛ هون الواجهة بس.
 // =========================================================
-import { sb, $, $$, esc, toast, errText, parseNumber, fmtNum, fmtPrice, mediaUrl, uploadImage, removeImages, registerSW } from './core.js';
+import { sb, $, $$, esc, toast, errText, parseNumber, fmtNum, fmtPrice, mediaUrl, uploadImage, removeImages, registerSW, pickCafe } from './core.js';
 import { applyToolsBrand, renderShell, openModal, confirmDialog, withBusy } from './kit/kit.js';
 import { artSvg, catCode } from '../js/item-art.js';
 import { qrMatrix, drawQr, qrCard, printCards, downloadCanvas } from './kit/qr.js';
@@ -23,10 +23,10 @@ async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.replace('./'); return; }
   const { data, error } = await sb.rpc('my_cafes');
-  cafe = !error && data?.[0];
+  cafe = !error && pickCafe(data);
   if (!cafe) { location.replace('./'); return; }
   applyToolsBrand(cafe);
-  root = renderShell($('#app'), { cafe, active: 'menu', title: '🍔 إدارة المنيو' });
+  root = renderShell($('#app'), { cafe, active: 'menu', title: '🍔 إدارة المنيو', cafes: data });
   $('#themeBtn').addEventListener('click', toggleTheme);
   $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('./'); });
 

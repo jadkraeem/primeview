@@ -2,7 +2,7 @@
 // عدّة أدوات المقهى بتصميم ديلي دوز: الهيكل (قائمة جانبية + شريط علوي)،
 // النوافذ المنبثقة، التأكيد، وألوان المقهى. بيستعملها المنيو وبعده الكاشير والمطبخ.
 // =========================================================
-import { $, esc, ROLE, toast } from '../core.js';
+import { $, esc, ROLE, toast, pickCafe, cafeSwitchHTML, bindCafeSwitch } from '../core.js';
 import { cacheGet, cacheSet, isNetError, clearCaches } from './offline-kit.js';
 import { toolsCSS } from '../../js/brand-palette.js';
 
@@ -28,6 +28,7 @@ export const TOOLS = [
   { id: 'audit', module: null, icon: '🕵️', label: 'سجل التتبع', href: 'audit.html', roles: ['owner', 'manager'] },
   { id: 'backup', module: null, icon: '💾', label: 'النسخة الاحتياطية', href: 'backup.html', roles: ['owner'] },
   { id: 'staff', module: null, icon: '👥', label: 'الموظفون', href: 'staff.html', roles: ['owner'] },
+  { id: 'branches', module: 'branch', icon: '🏬', label: 'الفروع', href: 'branches.html', roles: ['owner'] },
 ];
 /** الأدوات المفتوحة لهالمقهى ولدوري */
 export const toolsFor = (cafe) => TOOLS.filter((t) => (!t.module || cafe.modules?.[t.module]) && t.roles.includes(cafe.role));
@@ -40,11 +41,11 @@ export function applyToolsBrand(cafe) {
 }
 
 /** الهيكل: القائمة الجانبية + الشريط العلوي. المحتوى بيرجع بـ #tab-root */
-export function renderShell(root, { cafe, active, title }) {
+export function renderShell(root, { cafe, active, title, cafes }) {
   const tools = toolsFor(cafe);
   root.innerHTML = `<div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="القائمة">
-      <div class="side-brand"><span class="brand side-cafe">${esc(cafe.name)}<small>CAFE & MORE</small></span></div>
+      <div class="side-brand"><span class="brand side-cafe">${esc(cafe.name)}<small>CAFE & MORE</small></span>${cafeSwitchHTML(cafes, cafe, 'side-switch')}</div>
       <nav class="side-nav">
         <div class="side-group"><div class="side-title">المقهى</div>
           ${tools.map((t) => `<a class="side-link${t.id === active ? ' on' : ''}" href="${esc(t.href)}"${t.id === active ? ' aria-current="page"' : ''}>
@@ -72,6 +73,7 @@ export function renderShell(root, { cafe, active, title }) {
       <main class="page tab-anim" id="tab-root"></main>
     </div>
   </div>`;
+  bindCafeSwitch(root);
   const close = () => document.body.classList.remove('side-open');
   $('#burger').onclick = () => document.body.classList.toggle('side-open');
   $('#side-overlay').onclick = close;
@@ -127,12 +129,12 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
   const stored = (() => { try { return !!localStorage.getItem('pv-app-auth'); } catch { return false; } })();
   if (!session && !(offline && stored)) { location.replace('./'); return null; }
   const { data, error } = offline ? { error: true } : await sb.rpc('my_cafes');
-  let cafe = !error && data?.[0];
+  let cafe = !error && pickCafe(data);
   if (cafe) cacheSet('cafe', cafe);
   else if (offline || isNetError(error)) cafe = cacheGet('cafe');
   if (!cafe) { location.replace('./'); return null; }
   applyToolsBrand(cafe);
-  const root = renderShell($('#app'), { cafe, active, title });
+  const root = renderShell($('#app'), { cafe, active, title, cafes: !error ? data : null });
   $('#helpBtn').addEventListener('click', () => import('./help.js').then((m) => m.openHelp(cafe, active)));
   $('#themeBtn').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
