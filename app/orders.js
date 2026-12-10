@@ -4,16 +4,19 @@
 // الصلاحيات والأسعار بالقاعدة (pv_0006)؛ هون الواجهة بس.
 // =========================================================
 import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber, registerSW } from './core.js';
-import { bootTool, openModal, withBusy } from './kit/kit.js';
+import { bootTool, openModal, withBusy, confirmDialog } from './kit/kit.js';
 import { fmtTime, elapsed, minutesSince, LATE_MIN, STATUS, orderPlace, linesHTML, soundButton, beep, startOrdersFeed, setStatus } from './kit/orders-kit.js';
 import { qrCard, printCards } from './kit/qr.js';
 import { payDialog, METHODS } from './kit/pay-kit.js';
-import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog } from './kit/print-kit.js';
+import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog, printThermal, kitchenTpl } from './kit/print-kit.js';
+import { outbox, onOutbox, startOutbox, dropFromOutbox, retryItem, markPrinted } from './kit/offline-kit.js';
 import { orderDirect, askReason, requestApproval, editOrderDialog, pendingRequests, approvalsBadge } from './kit/approvals-kit.js';
 import { mountPOS } from './kit/pos-kit.js';
 
 let cafe = null, root = null, feed = null;
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
+// يكتمل عند وصول أول لوحة (فيها عدد الطاولات وصلاحية السعر الخاص)
+let boardLoaded; const boardReady = new Promise((r) => { boardLoaded = r; });
 let view = 'active';          // active | new | preparing | ready | unpaid | today
 const fresh = new Set();
 let pending = new Map();      // رقم الطلب ← طلب موافقة بالانتظار
@@ -37,7 +40,8 @@ async function start() {
   autoPrintButton($('#auto-btn'));
   startPrintLog();
   badge = approvalsBadge(cafe, $('#top-actions'));
-  root.innerHTML = `<div data-orders-view>
+  root.innerHTML = `<div class="net-bar hidden" data-netbar role="status"></div>
+    <div data-orders-view>
     <div class="page-head"><h2>الطلبات</h2>
       <div class="row">
         <button class="btn btn-add" type="button" data-new-order>+ طلب جديد</button>
@@ -45,6 +49,7 @@ async function start() {
       </div></div>
     <p class="note hidden" data-paused>⏸️ استقبال الطلبات من المنيو متوقف حالياً، والزبون يرى المنيو فقط. فعّله من «الإعدادات».</p>
     <div class="filters" data-filters role="tablist" aria-label="تصفية الطلبات"></div>
+    <section data-outbox class="hidden"></section>
     <div data-list><div class="state"><div class="spinner"></div>جارٍ تحميل الطلبات…</div></div></div>
     <div data-pos-view class="hidden"></div>`;
   if (new URLSearchParams(location.search).get('new') === '1') newOrder();
@@ -53,6 +58,7 @@ async function start() {
     scope: () => (allDay() ? 'today' : 'active'),
     onData: (data, newIds) => {
       board = data;
+      boardLoaded();
       if (newIds.length) {
         newIds.forEach((id) => fresh.add(id));
         beep(3);
@@ -68,6 +74,70 @@ async function start() {
     onError: (e) => toast(errText(e), true),
   });
   setInterval(tick, 1000);
+  // الطلبات المحفوظة على الجهاز دون اتصال: تُرسل تلقائياً عند عودته
+  onOutbox(paintOutbox);
+  outboxCtl = startOutbox(cafe.id, {
+    onSent: (o) => {
+      toast(`وصل الطلب المحفوظ إلى المطبخ: #${o.no} ✓`);
+      if (!board.orders.some((x) => x.id === o.id)) board.orders.push(o);
+      render(); feed.reload();
+    },
+    onFailed: (_it, msg) => { beep(1); toast(`لم يُقبل طلب محفوظ: ${msg}`, true); },
+  });
+  paintOutbox();
+}
+
+// ---------- دون اتصال: شريط الحالة والطلبات المحفوظة على الجهاز ----------
+let outboxCtl = null;
+const viewOf = (it) => ({ ...it.view, no: 'مؤقت', created_at: new Date(it.at).toISOString() });
+function printQueued(it) {
+  printThermal(kitchenTpl(viewOf(it)));
+  markPrinted(cafe.id, it.ref);
+}
+function paintOutbox() {
+  const list = outbox(cafe.id), off = !navigator.onLine;
+  const waiting = list.filter((x) => !x.error).length, failed = list.length - waiting;
+  const bar = $('[data-netbar]');
+  bar.classList.toggle('hidden', !off && !list.length);
+  bar.classList.toggle('off', off);
+  bar.innerHTML = off
+    ? `<span>⚠️ لا يوجد اتصال بالإنترنت. الطلبات الجديدة تُحفظ على هذا الجهاز وتُرسل تلقائياً عند عودته.</span>${list.length ? `<span class="badge num">${fmtNum(list.length)} محفوظ</span>` : ''}`
+    : waiting ? `<span>⏳ جارٍ إرسال ${fmtNum(waiting)} طلب محفوظ…</span><button class="btn btn-sm" type="button" data-ob-flush>إرسال الآن</button>`
+      : failed ? `<span>⛔ ${fmtNum(failed)} طلب محفوظ لم يُقبل. راجعه في الأسفل.</span>` : '';
+  const box = $('[data-outbox]');
+  box.classList.toggle('hidden', !list.length);
+  box.innerHTML = list.length ? `<h3 class="list-title">محفوظة على هذا الجهاز (لم تصل إلى المطبخ بعد)</h3>
+    <div class="orders-grid">${list.map((it) => {
+      const v = viewOf(it);
+      return `<article class="order pending-sync${it.error ? ' failed' : ''}" data-ref="${esc(it.ref)}">
+        <div class="order-head"><b>${esc(orderPlace(v))}</b>
+          <span class="muted num" style="font-size:13px">${esc(fmtTime(v.created_at))}</span>
+          <span class="badge ${it.error ? 'badge-danger' : 'badge-warn'}">${it.error ? '⛔ لم يُقبل' : '⏳ بانتظار الاتصال'}</span></div>
+        <div class="order-body">
+          ${v.lines.map((l) => `<div class="order-line"><span class="q num">${fmtNum(l.qty)}×</span>${esc(l.name)}${l.note ? ` <span class="note">(${esc(l.note)})</span>` : ''}</div>`).join('')}
+          ${v.note ? `<div class="order-line"><span class="note">📝 ${esc(v.note)}</span></div>` : ''}
+          ${it.error ? `<div class="order-line pending-req">السبب: ${esc(it.error)}</div>` : ''}
+        </div>
+        <div class="order-foot"><span class="num">${esc(fmtPrice(v.total))}</span>
+          <div class="row" style="gap:6px">
+            <button class="btn btn-sm btn-ghost" type="button" data-ob-print>🎫 ${it.printed ? 'نسخة ورقة المطبخ' : 'ورقة المطبخ'}</button>
+            ${it.error ? '<button class="btn btn-sm" type="button" data-ob-retry>إعادة المحاولة</button><button class="btn btn-sm btn-ghost" type="button" data-ob-drop>حذف من الجهاز</button>' : ''}
+          </div></div>
+      </article>`;
+    }).join('')}</div>` : '';
+}
+async function outboxClick(e) {
+  if (e.target.closest('[data-ob-flush]')) { outboxCtl?.flush(); return true; }
+  const art = e.target.closest('[data-ref]');
+  if (!art) return false;
+  const it = outbox(cafe.id).find((x) => x.ref === art.dataset.ref);
+  if (!it) return true;
+  if (e.target.closest('[data-ob-print]')) printQueued(it);
+  else if (e.target.closest('[data-ob-retry]')) { retryItem(cafe.id, it.ref); outboxCtl?.flush(); }
+  else if (e.target.closest('[data-ob-drop]')) {
+    if (await confirmDialog('حذف هذا الطلب من الجهاز؟ لن يصل إلى المطبخ ولن يُسجَّل.', 'حذف')) { dropFromOutbox(cafe.id, it.ref); toast('حُذف الطلب المحفوظ'); }
+  }
+  return true;
 }
 
 // ---------- الطباعة ----------
@@ -318,8 +388,13 @@ async function cancelOrder(id) {
 }
 
 // ---------- طلب جديد: نقطة البيع بعمودين (kit/pos-kit.js) ----------
-let pos = null;
-function newOrder() {
+let pos = null, opening = false;
+async function newOrder() {
+  // ننتظر الإعدادات أولاً (حتى ٤ ثوانٍ، فقد لا يوجد اتصال ولا نسخة محفوظة)
+  if (opening) return;
+  opening = true;
+  await Promise.race([boardReady, new Promise((r) => setTimeout(r, 4000))]);
+  opening = false;
   const host = $('[data-pos-view]'), list = $('[data-orders-view]');
   host.innerHTML = '';
   const el = document.createElement('div');
@@ -329,6 +404,7 @@ function newOrder() {
   pos = mountPOS(el, {
     cafe, settings: board.settings, canPay: canPay(),
     onBack: closePOS,
+    onQueued: (it) => { if (autoPrintOn()) printQueued(it); paintOutbox(); },
     onSent: async (o, andPay) => {
       if (!board.orders.some((x) => x.id === o.id)) board.orders.push(o);
       render(); feed.reload();
@@ -399,6 +475,7 @@ document.addEventListener('click', (e) => {
   if (!root || !root.contains(e.target) || e.target.closest('[data-pos-view]')) return;
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
+  if (b.closest('[data-ref]') || b.dataset.obFlush !== undefined) { outboxClick(e); return; }
   const id = Number(b.closest('[data-id]')?.dataset.id);
   if (b.dataset.view) {
     const was = view; view = b.dataset.view;

@@ -6,6 +6,7 @@
 import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber } from '../core.js';
 import { withBusy } from './kit.js';
 import { searchSorted } from './search.js';
+import { placeOrder, cacheGet, cacheSet, isNetError } from './offline-kit.js';
 
 const MAX_NOTE = 200;
 const newKey = () => Math.random().toString(36).slice(2, 9);
@@ -148,18 +149,28 @@ export function mountPOS(host, opts) {
     const payload = lines.map((l) => (l.manual
       ? { manual: true, name: l.name, price: l.price, qty: l.qty, note: l.note.trim() }
       : { id: l.id, qty: l.qty, note: l.note.trim(), ...(l.price !== l.menuPrice ? { price: l.price } : {}) }));
-    withBusy(btn, true);
-    const { data: o, error } = await sb.rpc('staff_place_order', {
-      p_cafe: cafe.id, p_kind: kind, p_table: kind === 'table' ? Number(table) : null,
+    const args = {
+      p_kind: kind, p_table: kind === 'table' ? Number(table) : null,
       p_name: kind === 'table' ? '' : B('[data-name]').value.trim(), p_note: B('[data-note]').value.trim(), p_lines: payload,
-    });
+    };
+    // ما يُعرض ويُطبع إذا حُفظ الطلب على الجهاز دون اتصال
+    const view = { kind, table: args.p_table, name: args.p_name, note: args.p_note,
+      lines: lines.map((l) => ({ name: l.name, qty: l.qty, note: l.note.trim(), price: l.price })),
+      total: lines.reduce((a, l) => a + l.price * l.qty, 0) };
+    withBusy(btn, true);
+    const res = await placeOrder(cafe.id, args, view);
     withBusy(btn, false);
-    if (error) { err.textContent = errText(error); return; }
+    if (res.error) { err.textContent = errText(res.error); return; }
     lines = []; editing = null; table = ''; q = '';
     B('[data-name]').value = ''; B('[data-note]').value = ''; B('[data-search]').value = '';
     paintAll();
-    toast(`أُرسل الطلب #${o.no} إلى المطبخ ✓`);
-    opts.onSent(o, btn.dataset.andPay !== undefined);
+    if (res.queued) {
+      toast(`لا يوجد اتصال: حُفظ الطلب على هذا الجهاز، وسيُرسل إلى المطبخ تلقائياً عند عودة الإنترنت${btn.dataset.andPay !== undefined ? '. سجّل الدفع بعد وصوله' : ''}.`);
+      opts.onQueued?.(res.queued);
+      return;
+    }
+    toast(`أُرسل الطلب #${res.data.no} إلى المطبخ ✓`);
+    opts.onSent(res.data, btn.dataset.andPay !== undefined);
   }
 
   // ---------- الأحداث ----------
@@ -223,8 +234,10 @@ export function mountPOS(host, opts) {
   });
 
   (async () => {
-    const { data, error } = await sb.rpc('menu_admin', { p_cafe: cafe.id });
-    if (error) { B('[data-tiles]').innerHTML = `<div class="state"><h3>تعذّر تحميل المنيو</h3><p>${esc(errText(error))}</p></div>`; return; }
+    let { data, error } = await sb.rpc('menu_admin', { p_cafe: cafe.id });
+    if (!error) cacheSet(`menu-${cafe.id}`, data);
+    else if (isNetError(error) && (data = cacheGet(`menu-${cafe.id}`))) error = null;   // دون اتصال: آخر منيو محفوظ
+    if (error) { B('[data-tiles]').innerHTML = `<div class="state"><h3>تعذّر تحميل المنيو</h3><p>${esc(isNetError(error) ? 'لا يوجد اتصال، ولا توجد نسخة محفوظة من المنيو على هذا الجهاز بعد. افتح نقطة البيع مرة واحدة مع الإنترنت.' : errText(error))}</p></div>`; return; }
     menu = data;
     paintAll();
     B('[data-search]').focus();

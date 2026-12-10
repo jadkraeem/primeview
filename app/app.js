@@ -6,6 +6,7 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, fetchSiteContent, mergeContent 
 import { DEFAULT_CONTENT } from '../js/content.js';
 import { sb, $, $$, esc, digits, ROLE, toast, busy, errText, applyBrand, cafeMarkHTML, uploadImage, removeImages, bindThemeButton, registerSW } from './core.js';
 import { toolsFor } from './kit/kit.js';
+import { clearCaches } from './kit/offline-kit.js';
 
 const fmtDay = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'long' }).format(new Date(d));
 
@@ -273,7 +274,7 @@ document.addEventListener('click', async (e) => {
     if (go.dataset.go === 'forgot') { const f = $('#forgotForm'); f.email.value = $('#loginForm').email.value.trim(); $('.form-error', f).textContent = ''; $('.form-ok', f).classList.add('hidden'); }
     show(go.dataset.go); return;
   }
-  if (e.target.closest('[data-action="signout"]')) { await sb.auth.signOut(); cafe = null; show('login'); }
+  if (e.target.closest('[data-action="signout"]')) { clearCaches(); await sb.auth.signOut(); cafe = null; show('login'); }
 });
 bindThemeButton($('#themeBtn'));
 registerSW();

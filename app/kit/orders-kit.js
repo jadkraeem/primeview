@@ -3,6 +3,7 @@
 // الوقت والمؤقتات، صوت التنبيه، وتغذية الطلبات اللحظية.
 // =========================================================
 import { sb, esc, fmtNum } from '../core.js';
+import { cacheGet, cacheSet, isNetError } from './offline-kit.js';
 
 const TZ = 'Asia/Damascus';
 export const fmtTime = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
@@ -84,13 +85,21 @@ export function startOrdersFeed({ cafeId, scope = () => 'active', onData, onConn
     if (busy) { again = true; return; }
     busy = true;
     try {
-      const { data, error } = await sb.rpc('orders_board', { p_cafe: cafeId, p_scope: scope() });
-      if (error) throw error;
-      const ids = new Set(data.orders.map((o) => o.id));
-      // طلب جديد = ما كان معروف قبل، وحالته «جديد» (أول تحميل ما بيعتبر شي جديد)
-      const fresh = known ? data.orders.filter((o) => !known.has(o.id) && o.status === 'new').map((o) => o.id) : [];
-      known = new Set([...(known || []), ...ids]);
-      onData(data, fresh);
+      const key = `board-${cafeId}-${scope()}`;
+      let { data, error } = await sb.rpc('orders_board', { p_cafe: cafeId, p_scope: scope() });
+      if (error && isNetError(error)) {
+        // دون اتصال: آخر لوحة محفوظة على الجهاز (مرة واحدة، دون تنبيه طلبات جديدة)
+        onConn?.('off');
+        if (!known && (data = cacheGet(key))) error = null;
+      } else if (!error) cacheSet(key, data);
+      if (error && !isNetError(error)) throw error;
+      if (!error) {
+        const ids = new Set(data.orders.map((o) => o.id));
+        // طلب جديد = ما كان معروف قبل، وحالته «جديد» (أول تحميل ما بيعتبر شي جديد)
+        const fresh = known ? data.orders.filter((o) => !known.has(o.id) && o.status === 'new').map((o) => o.id) : [];
+        known = new Set([...(known || []), ...ids]);
+        onData(data, fresh);
+      }
     } catch (e) { onError?.(e); }
     busy = false;
     if (again) { again = false; load(); }

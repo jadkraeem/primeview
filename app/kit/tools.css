@@ -232,3 +232,8 @@ body.modal-open { overflow: hidden; }
 .pos-top-row .btn { flex-shrink: 0; }
 .pos-top-row .input { flex: 1; min-width: 0; max-width: 360px; }
 @media (max-width: 699px) { .pos-back-txt { display: none; } .pos-top-row { gap: 4px; } }
+
+/* طلبات محفوظة على الجهاز أثناء انقطاع الإنترنت */
+.order.pending-sync { border: 2px dashed var(--warn); opacity: .95; }
+.order.pending-sync.failed { border-color: var(--danger); }
+[data-outbox] { margin-bottom: 18px; }

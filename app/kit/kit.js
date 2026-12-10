@@ -3,6 +3,7 @@
 // النوافذ المنبثقة، التأكيد، وألوان المقهى. بيستعملها المنيو وبعده الكاشير والمطبخ.
 // =========================================================
 import { $, esc, ROLE } from '../core.js';
+import { cacheGet, cacheSet, isNetError, clearCaches } from './offline-kit.js';
 import { toolsCSS } from '../../js/brand-palette.js';
 
 // أدوات التطبيق الجاهزة: module = الوحدة بالباقة (null = متاحة لكل باقة)، roles = مين بيشوفها
@@ -114,9 +115,14 @@ export function withBusy(btn, on) { btn.disabled = on; btn.classList.toggle('is-
  *  بترجع { cafe, root } أو null إذا الأداة مقفولة (وبتعرض السبب). */
 export async function bootTool({ sb, active, title, module, label, roles }) {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { location.replace('./'); return null; }
-  const { data, error } = await sb.rpc('my_cafes');
-  const cafe = !error && data?.[0];
+  // دون إنترنت قد يتعذّر تجديد الجلسة: تكفي جلسة محفوظة على الجهاز مع نسخة المقهى
+  const offline = !navigator.onLine;
+  const stored = (() => { try { return !!localStorage.getItem('pv-app-auth'); } catch { return false; } })();
+  if (!session && !(offline && stored)) { location.replace('./'); return null; }
+  const { data, error } = offline ? { error: true } : await sb.rpc('my_cafes');
+  let cafe = !error && data?.[0];
+  if (cafe) cacheSet('cafe', cafe);
+  else if (offline || isNetError(error)) cafe = cacheGet('cafe');
   if (!cafe) { location.replace('./'); return null; }
   applyToolsBrand(cafe);
   const root = renderShell($('#app'), { cafe, active, title });
@@ -126,7 +132,7 @@ export async function bootTool({ sb, active, title, module, label, roles }) {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('pv-theme', next); } catch { /* تجاهل */ }
   });
-  $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('./'); });
+  $('#logout').addEventListener('click', async () => { clearCaches(); await sb.auth.signOut(); location.replace('./'); });
   roles = roles || TOOLS.find((t) => t.id === active)?.roles;
   if (roles && !roles.includes(cafe.role)) {
     root.innerHTML = `<div class="state"><div style="font-size:40px">🔒</div>
