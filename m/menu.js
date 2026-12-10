@@ -484,10 +484,22 @@ async function refreshCalls() {
 function paintCalls() {
   const kinds = callsOn ? Object.keys(CALLS).filter((k) => callsOn[k]) : [];
   let fab = $('#callFab');
+  const top = $('#svcTop');
+  // أزرار ظاهرة تحت الشريط المتحرك، وزر «خدمة» عائم يظهر عند النزول في المنيو
+  top.hidden = !kinds.length;
+  top.innerHTML = kinds.map((k) => {
+    const sent = callsOpen.includes(k);
+    return `<button type="button" data-call="${k}" class="${sent ? 'sent' : ''}" ${sent ? 'disabled' : ''}><span aria-hidden="true">${sent ? '✓' : CALLS[k].icon}</span>${esc(sent ? 'وصل نداؤك' : CALLS[k].label)}</button>`;
+  }).join('');
+  if (!top.dataset.on) {
+    top.dataset.on = '1';
+    top.addEventListener('click', (e) => { const b = e.target.closest('[data-call]'); if (b) sendCall(b); });
+    new IntersectionObserver(([en]) => document.body.classList.toggle('svc-top-in', en.isIntersecting)).observe(top);
+  }
   if (!kinds.length) { fab?.remove(); $('#callPop')?.remove(); return; }
   if (!fab) {
     document.body.insertAdjacentHTML('beforeend', `<button class="call-fab" id="callFab" type="button" aria-expanded="false" aria-controls="callPop">
-      <span aria-hidden="true">🛎️</span><span>نداء</span></button>
+      <span aria-hidden="true">🛎️</span><span>خدمة</span></button>
       <div class="call-pop" id="callPop" role="dialog" aria-label="نداء الموظف" hidden></div>`);
     fab = $('#callFab');
     fab.addEventListener('click', () => toggleCalls());
@@ -518,7 +530,7 @@ async function sendCall(b) {
     if (!callsOpen.includes(k)) callsOpen.push(k);
     paintCalls();
     toast(`✓ ${CALLS[k].sent}`);
-    setTimeout(() => toggleCalls(false), 1200);
+    if (!$('#callPop').hidden) setTimeout(() => toggleCalls(false), 1200);
   } catch (e) { b.disabled = false; toast(e.message); }
 }
 

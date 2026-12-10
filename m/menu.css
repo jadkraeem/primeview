@@ -273,3 +273,17 @@ body.bar-on .call-pop { bottom: calc(152px + env(safe-area-inset-bottom)); }
 .call-btn.sent { background: var(--paper); color: var(--green); cursor: default; }
 .call-btn.sent .ci { background: var(--green); color: var(--cream); }
 .call-btn:not(:disabled):active { transform: scale(.98); }
+/* أزرار الخدمة الظاهرة تحت الشريط المتحرك (مثل ديلي دوز) */
+.svc-top { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: -18px; padding: 0 var(--pad) 16px; background: var(--cream); }
+.svc-top[hidden] { display: none; }
+.svc-top button { flex: 1 1 0; max-width: 220px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--green); background: var(--green); color: var(--cream); font: 800 13.5px/1.3 var(--body); cursor: pointer; }
+.svc-top button svg { width: 17px; height: 17px; color: var(--gold); flex-shrink: 0; }
+.svc-top button:active { background: var(--gold); color: var(--dark); }
+.svc-top button.sent { background: var(--paper); color: var(--green); border-color: var(--line-l); cursor: default; }
+.svc-top button.sent svg { color: var(--green); }
+@media (max-width: 420px) { .svc-top { gap: 6px; padding-inline: 10px; } .svc-top button { font-size: 12.5px; padding-inline: 6px; } }
+/* الزر العائم يختفي ما دامت الأزرار ظاهرة */
+body.svc-top-in .call-fab, body.svc-top-in .call-pop { opacity: 0; pointer-events: none; transform: translateY(12px); }
+.call-fab, .call-pop { transition: bottom .35s var(--ease), opacity .25s, transform .25s; }
+.call-fab { background: var(--gold); color: var(--dark); border-color: var(--gold); }
+.call-fab.waiting { background: var(--green); color: var(--cream); }
