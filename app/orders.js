@@ -9,11 +9,14 @@ import { fmtTime, elapsed, minutesSince, LATE_MIN, STATUS, orderPlace, linesHTML
 import { qrCard, printCards } from './kit/qr.js';
 import { payDialog, METHODS } from './kit/pay-kit.js';
 import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog } from './kit/print-kit.js';
+import { orderDirect, askReason, requestApproval, editOrderDialog, pendingRequests, approvalsBadge } from './kit/approvals-kit.js';
 
 let cafe = null, root = null, feed = null;
 let board = { role: 'owner', settings: { tables: 10, accepting: true, takeaway: true }, orders: [] };
 let view = 'active';          // active | new | preparing | ready | unpaid | today
 const fresh = new Set();
+let pending = new Map();      // رقم الطلب ← طلب موافقة ناطر
+let badge = null;
 const canManage = () => ['owner', 'manager'].includes(board.role);
 const canPay = () => !!cafe?.modules?.accounting && board.role !== 'kitchen';   // المحاسبة مفعّلة: الدفع على كل طلب
 const isUnpaid = (o) => !o.paid && o.status !== 'cancelled';
@@ -32,6 +35,7 @@ async function start() {
   soundButton($('#sound-btn'));
   autoPrintButton($('#auto-btn'));
   startPrintLog();
+  badge = approvalsBadge(cafe, $('#top-actions'));
   root.innerHTML = `
     <div class="page-head"><h2>الطلبات</h2>
       <div class="row">
@@ -55,6 +59,7 @@ async function start() {
         if (autoPrintOn()) autoTickets(newIds);
       }
       render();
+      loadPending();
     },
     onConn: (s) => { const c = $('#conn'); if (c) c.className = `conn ${s}`; },
     onError: (e) => toast(errText(e), true),
@@ -87,6 +92,27 @@ async function invoice(btn, id, extra = {}) {
 function replace(d) {
   const i = board.orders.findIndex((x) => x.id === d.id);
   if (i >= 0) { board.orders[i] = d; render(); }
+}
+
+// ---------- الموافقات ----------
+let pendingBusy = false;
+async function loadPending() {
+  if (pendingBusy || board.role === 'kitchen') return;
+  pendingBusy = true;
+  const rows = await pendingRequests(cafe.id);
+  pendingBusy = false;
+  const next = new Map(rows.filter((r) => r.order_id).map((r) => [r.order_id, r]));
+  const changed = next.size !== pending.size || [...next.keys()].some((k) => !pending.has(k));
+  pending = next;
+  if (changed) render();
+  badge?.refresh();
+}
+async function editOrder(id) {
+  const o = board.orders.find((x) => x.id === id);
+  if (!o) return;
+  const d = await editOrderDialog(cafe, o);
+  if (d && typeof d === 'object') replace(d);
+  if (d) { feed.reload(); loadPending(); }
 }
 
 // ---------- العرض ----------
@@ -142,19 +168,21 @@ function card(o) {
       ${o.card ? `<div class="order-line muted">🎟️ ${esc(o.card.name || o.card.phone)}${o.card.stamped ? ' · انختم ✓' : ''}</div>` : ''}
       ${o.phone ? `<div class="order-line muted">📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a></div>` : ''}
       ${o.status === 'cancelled' && o.cancel_reason ? `<div class="order-line muted">سبب الإلغاء: ${esc(o.cancel_reason)}</div>` : ''}
+      ${pending.has(o.id) ? `<div class="order-line pending-req">⏳ ناطر موافقة: ${esc(pending.get(o.id).summary)}<small class="muted"> · ${esc(pending.get(o.id).by)}</small></div>` : ''}
     </div>
     <div class="order-foot">
       <span class="badge ${st.badge}">${st.label}</span>
       ${canPay() && o.status !== 'cancelled' ? (o.paid ? `<span class="badge badge-paid">مدفوع ${esc(METHODS[o.pay_method] || '')}</span>` : '<span class="badge badge-unpaid">مو مدفوع</span>') : ''}
       <b class="num" style="margin-inline-start:auto">${esc(fmtPrice(o.total))}</b>
     </div>
-    ${live || (canPay() && o.status === 'done') ? `<div class="order-foot">${live ? acts : ''}
+    ${live || o.status === 'done' ? `<div class="order-foot">${live ? acts : ''}
       ${canPay() && isUnpaid(o) ? '<button class="btn btn-add" data-pay type="button">💵 دفع</button>' : ''}
       ${canPay() && o.paid && canManage() && o.status !== 'cancelled' ? '<button class="btn btn-sm btn-ghost" data-unpay type="button">تراجع عن الدفع</button>' : ''}
-      ${live ? '<button class="btn btn-sm btn-ghost" data-cancel type="button" aria-label="إلغاء الطلب">إلغاء</button>' : ''}</div>` : ''}
+      ${(live || o.status === 'done') && !pending.has(o.id) ? '<button class="btn btn-sm btn-ghost" data-cancel type="button" aria-label="إلغاء الطلب">إلغاء</button>' : ''}</div>` : ''}
     ${o.status !== 'cancelled' ? `<div class="order-foot order-print">
       <button class="btn btn-sm btn-ghost" data-ticket type="button">🎫 ${o.ticket_at ? 'نسخة ورقة المطبخ' : 'ورقة المطبخ'}</button>
-      <button class="btn btn-sm btn-ghost" data-invoice type="button">🧾 ${o.printed_at ? 'نسخة الفاتورة' : 'الفاتورة'}</button></div>` : ''}
+      <button class="btn btn-sm btn-ghost" data-invoice type="button">🧾 ${o.printed_at ? 'نسخة الفاتورة' : 'الفاتورة'}</button>
+      ${!o.paid && !pending.has(o.id) ? '<button class="btn btn-sm btn-ghost" data-edit type="button">✏️ تعديل</button>' : ''}</div>` : ''}
   </article>`;
 }
 
@@ -202,16 +230,22 @@ async function unpay(btn, id) {
 
 async function cancelOrder(id) {
   const o = board.orders.find((x) => x.id === id);
-  const m = openModal(`إلغاء الطلب #${o.no}`, `<form data-cancel-form>
-    <div class="field"><label for="cx-reason">السبب (اختياري)</label><input class="input" id="cx-reason" name="reason" maxlength="120" placeholder="مثلاً: الزبون غيّر رأيه"></div>
-    <div class="row"><button class="btn btn-red" type="submit">إلغاء الطلب</button><button class="btn" type="button" data-close>رجوع</button></div></form>`);
-  if (o.paid) m.body.querySelector('form').insertAdjacentHTML('afterbegin', `<p class="note">الطلب مدفوع (${esc(fmtPrice(o.total))}). الإلغاء يعني إنك رجّعت المبلغ للزبون، وبينشال من مبيعات الوردية.</p>`);
-  m.body.querySelector('form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('[type=submit]');
-    await change(btn, id, 'cancelled', e.target.reason.value.trim());
-    m.close();
-  });
+  if (!o) return;
+  const paidNote = o.paid ? `الطلب مدفوع (${esc(fmtPrice(o.total))}). الإلغاء يعني إنك رجّعت المبلغ للزبون، وبينشال من مبيعات الوردية.` : '';
+  // الكاشير بعد ربع ساعة (أو طلب مطبوع/مدفوع/جاهز): طلب موافقة
+  if (!canManage() && !orderDirect(o)) {
+    const why = await askReason(`طلب إلغاء الطلب #${o.no}`, { label: 'سبب الإلغاء', note: `⏳ إلغاء هالطلب بدو موافقة المالك أو المدير.${paidNote ? `<br>${paidNote}` : ''}` });
+    if (!why) return;
+    if (await requestApproval(cafe.id, 'order_cancel', id, {}, why)) loadPending();
+    return;
+  }
+  const why = await askReason(`إلغاء الطلب #${o.no}`, { label: 'سبب الإلغاء', ok: 'إلغاء الطلب', danger: true, note: paidNote, optional: orderDirect(o) });
+  if (why === null) return;
+  try {
+    const d = await setStatus(cafe.id, id, 'cancelled', why);
+    replace(d);
+    toast(`انلغى الطلب #${o.no}`);
+  } catch (e) { toast(errText(e), true); }
 }
 
 // ---------- طلب جديد (كاونتر / طاولة / سفري) ----------
@@ -349,6 +383,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.unpay !== undefined) unpay(b, id);
   else if (b.dataset.ticket !== undefined) ticket(b, id);
   else if (b.dataset.invoice !== undefined) invoice(b, id);
+  else if (b.dataset.edit !== undefined) editOrder(id);
   else if (b.dataset.newOrder !== undefined) newOrder();
   else if (b.dataset.settings !== undefined) openSettings();
 });

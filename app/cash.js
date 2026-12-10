@@ -8,8 +8,9 @@ import { bootTool, openModal, confirmDialog, withBusy } from './kit/kit.js';
 import { fmtTime } from './kit/orders-kit.js';
 import { onCafeChanges } from './kit/pay-kit.js';
 import { printShift, startPrintLog } from './kit/print-kit.js';
+import { expenseDirect, askReason, requestApproval, editExpenseDialog, pendingRequests, approvalsBadge } from './kit/approvals-kit.js';
 
-let cafe = null, root = null, cur = null, past = null;
+let cafe = null, root = null, cur = null, past = null, pendingExp = new Map(), badge = null;
 const canPrint = () => !!cafe?.modules?.orders;   // الطباعة جزء من أداة الطلبات
 const boss = () => ['owner', 'manager'].includes(cur?.role);
 const fmtWhen = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
@@ -25,6 +26,7 @@ async function start() {
   ({ cafe, root } = r);
   $('#top-actions').innerHTML = '<span class="conn" id="conn" title="التحديث اللحظي"></span>';
   if (canPrint()) startPrintLog();
+  badge = approvalsBadge(cafe, $('#top-actions'));
   root.innerHTML = '<div data-body><div class="state"><div class="spinner"></div>جارٍ التحميل…</div></div>';
   await load();
   onCafeChanges(cafe.id, load, { onConn: (s) => { const c = $('#conn'); if (c) c.className = `conn ${s}`; } });
@@ -38,6 +40,8 @@ async function load() {
     const { data, error } = await sb.rpc('shift_current', { p_cafe: cafe.id });
     if (error) throw error;
     cur = data;
+    pendingExp = new Map((await pendingRequests(cafe.id)).filter((r) => r.expense_id).map((r) => [r.expense_id, r]));
+    badge?.refresh();
     if (boss()) {
       const { data: h, error: he } = await sb.rpc('shifts_list', { p_cafe: cafe.id, p_limit: 30 });
       if (!he) past = h;
@@ -89,7 +93,9 @@ function expensesTable(list) {
     ${list.map((e) => `<tr data-exp="${e.id}"><td class="num">${esc(fmtTime(e.at))}</td>
       <td class="wrap"><b>${esc(e.category)}</b>${e.note ? `<br><small class="muted">${esc(e.note)}</small>` : ''}</td>
       <td class="num">${esc(fmtPrice(e.amount))}</td><td>${e.from_drawer ? 'نعم' : 'لا'}</td><td>${esc(e.by)}</td>
-      <td>${boss() || e.mine ? '<button class="btn btn-sm btn-ghost" type="button" data-del-exp aria-label="حذف المصروف">حذف</button>' : ''}</td></tr>`).join('')}
+      <td>${pendingExp.has(e.id) ? `<span class="badge badge-warn" title="${esc(pendingExp.get(e.id).summary)}">⏳ ناطر موافقة</span>`
+        : `<div class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn btn-sm btn-ghost" type="button" data-edit-exp aria-label="تعديل المصروف">✏️</button>
+          <button class="btn btn-sm btn-ghost" type="button" data-del-exp aria-label="حذف المصروف">🗑️</button></div>`}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
 
@@ -190,10 +196,22 @@ function addExpense() {
   });
 }
 async function delExpense(id) {
-  if (!await confirmDialog('حذف هالمصروف؟', 'حذف')) return;
+  const e = cur.expenses.find((x) => x.id === id);
+  if (!e) return;
+  // الكاشير: مصروفه هو خلال ربع ساعة لحاله، غير هيك بموافقة
+  if (!boss() && !expenseDirect(e)) {
+    const why = await askReason(`طلب حذف مصروف ${fmtPrice(e.amount)}`, { label: 'سبب الحذف', note: '⏳ حذف هالمصروف بدو موافقة المالك أو المدير.' });
+    if (why && await requestApproval(cafe.id, 'expense_delete', id, {}, why)) load();
+    return;
+  }
+  if (!await confirmDialog(`حذف مصروف «${e.category}» ${fmtPrice(e.amount)}؟`, 'حذف')) return;
   const { error } = await sb.rpc('expense_delete', { p_cafe: cafe.id, p_id: id });
   if (error) { toast(errText(error), true); return; }
   toast('انحذف المصروف'); load();
+}
+async function editExpense(id) {
+  const e = cur.expenses.find((x) => x.id === id);
+  if (e && await editExpenseDialog(cafe, e, CATS)) load();
 }
 
 document.addEventListener('click', (e) => {
@@ -206,7 +224,8 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.printShift !== undefined) {
     const h = past?.find((x) => String(x.id) === b.closest('[data-shift]').dataset.shift);
     if (h) { printShift(cafe.id, h); toast('انبعت التقرير للطابعة'); }
-  } else if (b.dataset.delExp !== undefined) delExpense(Number(b.closest('[data-exp]').dataset.exp));
+  } else if (b.dataset.editExp !== undefined) editExpense(Number(b.closest('[data-exp]').dataset.exp));
+  else if (b.dataset.delExp !== undefined) delExpense(Number(b.closest('[data-exp]').dataset.exp));
 });
 
 registerSW();

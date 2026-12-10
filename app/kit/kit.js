@@ -17,6 +17,8 @@ export const TOOLS = [
   { id: 'printlog', module: 'orders', icon: '🗂️', label: 'سجل الطباعة', href: 'print-log.html', roles: ['owner', 'manager', 'cashier'] },
   { id: 'printer', module: 'orders', icon: '🖨️', label: 'إعدادات الطباعة', href: 'printer.html', roles: ['owner', 'manager', 'cashier', 'kitchen'] },
   { id: 'nfc', module: 'nfc', icon: '📶', label: 'ملصقات NFC', href: 'nfc.html', roles: ['owner', 'manager'] },
+  { id: 'approvals', module: null, icon: '🔔', label: 'الموافقات', href: 'approvals.html', roles: ['owner', 'manager', 'cashier'] },
+  { id: 'audit', module: null, icon: '🕵️', label: 'سجل التتبع', href: 'audit.html', roles: ['owner', 'manager'] },
   { id: 'staff', module: null, icon: '👥', label: 'الموظفين', href: 'staff.html', roles: ['owner'] },
 ];
 /** الأدوات المفتوحة لهالمقهى ولدوري */

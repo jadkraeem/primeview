@@ -162,3 +162,31 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 640px) { .pr-kinds { grid-template-columns: 1fr; } }
 .order-foot .k-print { flex: 0 0 auto; min-width: 56px; }
 .order-print .btn { min-height: 38px; }
+
+/* ---------- تعديل الطلب ---------- */
+.edit-lines { display: grid; gap: 8px; margin-bottom: 10px; }
+.edit-line { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--bg-2); display: grid; gap: 8px; }
+.edit-line.removed { opacity: .55; }
+.edit-line.removed .el-head b { text-decoration: line-through; }
+.edit-line.added { border-color: var(--ok); background: var(--ok-soft); }
+.el-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.el-ctrl { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.el-qty { display: inline-flex; align-items: center; gap: 8px; }
+.el-qty b { min-width: 26px; text-align: center; }
+.edit-add { margin: 4px 0 10px; }
+.edit-add > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.edit-add > summary::-webkit-details-marker { display: none; }
+.edit-total { justify-content: space-between; font-weight: 800; padding: 10px 0; border-top: 1px solid var(--line); }
+.edit-total b { color: var(--gold); }
+.order-line.pending-req { background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--r-sm); padding: 6px 10px; font-size: 13px; font-weight: 700; margin-top: 6px; }
+
+/* ---------- الموافقات ---------- */
+.req-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.req-card { display: grid; gap: 8px; align-content: start; }
+.req-card.is-pending { border-color: var(--warn); }
+.req-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.req-summary { font-weight: 800; line-height: 1.6; }
+.req-meta { font-size: 13px; }
+.req-target { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; font-size: 14px; }
+.req-acts .btn { flex: 1; }
+.audit-details { font-size: 13px; min-width: 220px; }

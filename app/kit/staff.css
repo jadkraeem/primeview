@@ -159,7 +159,8 @@
 
 /* إصلاحات العرض */
 .main-area > .page { width: 100%; }
-.order.late .order-head .badge, .order.late .order-head .muted { background: #fff; color: var(--danger); border-color: #fff; }
+.order.late .order-head .badge { background: #fff; color: var(--danger); border-color: #fff; }
+.order.late .order-head .muted { color: #fff; opacity: .9; }
 .ai-fab { inset-inline-start: auto; inset-inline-end: 18px; }
 .ai-panel { inset-inline-start: auto; inset-inline-end: 18px; }
 @media (max-width: 560px) { .ai-panel { inset-inline: 8px; } }
