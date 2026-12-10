@@ -124,8 +124,9 @@
 .quotes figure { margin: 0; border: 1px solid var(--line-l); padding: 18px; }
 
 /* تواصل */
-.contact { background: var(--deep); padding: 120px var(--pad); display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
-@media (max-width: 860px) { .contact { grid-template-columns: 1fr; } }
+.contact { background: var(--deep); padding: 120px var(--pad); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start; }
+.contact > * { min-width: 0; }
+@media (max-width: 860px) { .contact { grid-template-columns: minmax(0, 1fr); } }
 .phones { margin-top: 24px; display: grid; gap: 8px; }
 .phones a { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line-d); padding: 12px 0; text-decoration: none; min-height: 44px; }
 .phones small { font: 400 12px var(--mono); opacity: .7; }
@@ -136,6 +137,8 @@
   -webkit-mask: radial-gradient(6px at 50% 100%, transparent 98%, #000) 50% 100% / 12px 100% repeat-x; mask: radial-gradient(6px at 50% 100%, transparent 98%, #000) 50% 100% / 12px 100% repeat-x; }
 .cform label { display: grid; gap: 6px; font: 500 12px var(--mono); }
 .cform input, .cform select, .cform textarea { font: 400 16px var(--body); color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent); padding: 8px 2px; outline: none; min-height: 44px; }
+/* الحقول تتقلّص مع الشاشة بدل عرضها الافتراضي الثابت */
+.cform input, .cform select, .cform textarea { width: 100%; min-width: 0; box-sizing: border-box; }
 .cform input:focus, .cform select:focus, .cform textarea:focus { border-bottom-style: solid; border-bottom-color: var(--ink); }
 .cform .is-bad { border-bottom-color: #b4412f; }
 .form-error { margin: 0; min-height: 1.2em; color: #b4412f; font-size: 13px; }

@@ -89,11 +89,14 @@ body.admin { min-height: 100vh; }
   .admin-body { grid-template-columns: minmax(0, 1fr); width: min(1180px, 100% - 20px); margin-top: 14px; }
   .admin-nav { position: static; grid-auto-flow: column; overflow-x: auto; }
   .admin-nav a { white-space: nowrap; }
+  .panel { padding: 18px 14px; }
+  .panel-head { flex-wrap: wrap; }
+}
+/* الجوال: الأزرار بعرض الشاشة وزر الحفظ في سطر وحده */
+@media (max-width: 600px) {
   .admin-actions { width: 100%; }
   .admin-actions .btn { flex: 1; white-space: nowrap; padding-inline: 10px; }
   .admin-actions #saveBtn { flex-basis: 100%; order: 5; }
-  .panel { padding: 18px 14px; }
-  .panel-head { flex-wrap: wrap; }
 }
 
 /* ---------- طلبات الحاسبة ---------- */
