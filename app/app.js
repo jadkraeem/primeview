@@ -4,6 +4,7 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, fetchSiteContent, mergeContent } from '../js/config.js';
 import { DEFAULT_CONTENT } from '../js/content.js';
+import { captcha, CAPTCHA_FAIL, isCaptchaError } from '../js/captcha.js';
 import { sb, $, $$, esc, digits, ROLE, toast, busy, errText, applyBrand, cafeMarkHTML, uploadImage, removeImages, bindThemeButton, registerSW, pickCafe, cafeSwitchHTML, bindCafeSwitch } from './core.js';
 import { toolsFor } from './kit/kit.js';
 import { clearCaches } from './kit/offline-kit.js';
@@ -104,6 +105,14 @@ async function loadCafe() {
   renderHome();
 }
 
+// ---------- التحقق من أن المستخدم إنسان (يبدأ عند أول لمسة للنموذج) ----------
+const caps = {};
+for (const id of ['loginForm', 'forgotForm', 'activateForm']) {
+  const f = $('#' + id);
+  caps[id] = captcha($('[data-captcha]', f));
+  f.addEventListener('focusin', () => caps[id].prime(), { once: true });
+}
+
 // ---------- الدخول ----------
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -111,9 +120,12 @@ $('#loginForm').addEventListener('submit', async (e) => {
   err.textContent = '';
   if (!f.email.value.trim() || !f.password.value) { err.textContent = 'اكتب البريد الإلكتروني وكلمة المرور.'; return; }
   busy(btn, true, 'جارٍ الدخول…');
-  const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+  const captchaToken = await caps.loginForm.token();
+  if (captchaToken === null) { busy(btn, false, 'دخول'); err.textContent = CAPTCHA_FAIL; caps.loginForm.reset(); return; }
+  const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value, options: { captchaToken } });
   busy(btn, false, 'دخول');
-  if (error) err.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  caps.loginForm.reset();
+  if (error) err.textContent = isCaptchaError(error) ? CAPTCHA_FAIL : 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
 });
 
 // ---------- نسيت كلمة المرور ----------
@@ -135,8 +147,12 @@ $('#forgotForm').addEventListener('submit', async (e) => {
   err.textContent = ''; ok.classList.add('hidden');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'اكتب بريداً إلكترونياً صحيحاً.'; f.email.focus(); return; }
   busy(btn, true, 'جارٍ الإرسال…');
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  const captchaToken = await caps.forgotForm.token();
+  if (captchaToken === null) { busy(btn, false, 'إرسال رابط الاستعادة'); err.textContent = CAPTCHA_FAIL; caps.forgotForm.reset(); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken });
   busy(btn, false, 'إرسال رابط الاستعادة');
+  caps.forgotForm.reset();
+  if (isCaptchaError(error)) { err.textContent = CAPTCHA_FAIL; return; }
   if (error && /rate|seconds|limit/i.test(error.message)) { err.textContent = 'طلبت رابطاً قبل قليل. انتظر دقيقة ثم حاول مرة أخرى.'; return; }
   if (error) { err.textContent = 'تعذّر الإرسال حالياً. حاول بعد قليل.'; return; }
   // الرسالة نفسها سواء كان البريد مسجلاً أم لا، كي لا تكشف الصفحة الحسابات الموجودة
@@ -205,6 +221,9 @@ $('#activateForm').addEventListener('submit', async (e) => {
         : await sb.rpc('claim_activation', { p_code: code, p_cafe_name: cafeName });
       if (error) { err.textContent = error.message; return; }
     } else {
+      // التحقق أولاً، كي لا يُنشأ حساب ثم يتعذّر الدخول إليه
+      const captchaToken = await caps.activateForm.token();
+      if (captchaToken === null) { err.textContent = CAPTCHA_FAIL; caps.activateForm.reset(); return; }
       const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-activation`, {
         method: 'POST',
         headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
@@ -212,7 +231,8 @@ $('#activateForm').addEventListener('submit', async (e) => {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.ok) { err.textContent = body.error || 'تعذّر التفعيل. حاول بعد قليل.'; return; }
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      const { error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } });
+      caps.activateForm.reset();
       if (error) { err.textContent = 'فُعّل حسابك، لكن تعذّر الدخول. سجّل الدخول بالبريد الإلكتروني وكلمة المرور.'; show('login'); return; }
     }
     f.reset();

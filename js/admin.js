@@ -6,6 +6,7 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, MEDIA_BUCKET, mergeContent } from './config.js';
 import { DEFAULT_CONTENT, withPlanModules } from './content.js';
 import './icons.js';
+import { captcha, CAPTCHA_FAIL, isCaptchaError } from './captcha.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -556,6 +557,9 @@ $('#mfaForm').addEventListener('submit', async (e) => {
   onSession(session);
 });
 
+// التحقق من أن المستخدم إنسان (Cloudflare Turnstile)، يبدأ عند أول لمسة للنموذج
+const loginCap = captcha($('#loginForm [data-captcha]'));
+$('#loginForm').addEventListener('focusin', () => loginCap.prime(), { once: true });
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
@@ -563,9 +567,12 @@ $('#loginForm').addEventListener('submit', async (e) => {
   err.textContent = '';
   const btn = f.querySelector('button');
   btn.disabled = true;
-  const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+  const captchaToken = await loginCap.token();
+  if (captchaToken === null) { btn.disabled = false; err.textContent = CAPTCHA_FAIL; loginCap.reset(); return; }
+  const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value, options: { captchaToken } });
   btn.disabled = false;
-  if (error) err.textContent = 'البريد أو كلمة السر غير صحيحة.';
+  loginCap.reset();
+  if (error) err.textContent = isCaptchaError(error) ? CAPTCHA_FAIL : 'البريد أو كلمة السر غير صحيحة.';
 });
 
 document.addEventListener('click', async (e) => {
