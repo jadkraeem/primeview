@@ -4,6 +4,7 @@
 // =========================================================
 import { sb, esc, fmtNum } from '../core.js';
 import { cacheGet, cacheSet, isNetError } from './offline-kit.js';
+import { tableText } from './tables-kit.js';
 
 const TZ = 'Asia/Damascus';
 export const fmtTime = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
@@ -25,9 +26,9 @@ export const STATUS = {
   done: { label: 'تم التسليم', badge: '' },
   cancelled: { label: 'ملغى', badge: 'badge-danger' },
 };
-/** مكان الطلب: طاولة ٥ / سفري · سامر / كاونتر */
+/** مكان الطلب: طاولة ٥ — الشرفة / سفري · سامر / كاونتر */
 export function orderPlace(o) {
-  if (o.kind === 'table') return `🍽️ طاولة ${o.table}${o.name ? ` · ${o.name}` : ''}`;
+  if (o.kind === 'table') return `🍽️ ${tableText(o.table, o.table_label)}${o.name ? ` · ${o.name}` : ''}`;
   if (o.kind === 'takeaway') return `🥡 سفري${o.name ? ` · ${o.name}` : ''}`;
   return `🧾 كاونتر${o.name ? ` · ${o.name}` : ''}`;
 }

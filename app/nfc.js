@@ -6,6 +6,7 @@
 // =========================================================
 import { sb, $, esc, toast, errText, fmtNum, registerSW } from './core.js';
 import { bootTool, openModal, withBusy } from './kit/kit.js';
+import { setTables, tableText, tableOff } from './kit/tables-kit.js';
 
 let cafe = null, root = null, tables = 0, lock = true;
 const canWrite = 'NDEFReader' in window;
@@ -20,12 +21,13 @@ async function start() {
     const { data, error } = await sb.rpc('public_menu', { p_slug: cafe.slug });
     if (error) throw error;
     tables = data?.ordering?.tables || 0;
+    setTables(data?.ordering?.table_list);
   } catch (e) { toast(errText(e), true); }
   render();
 }
 
 function render() {
-  const rows = [[0, 'المنيو العام', 'للباب أو الكاونتر أو أي مكان دون طاولة'], ...Array.from({ length: tables }, (_, i) => [i + 1, `طاولة ${fmtNum(i + 1)}`, 'يصل الطلب إلى المطبخ برقم هذه الطاولة'])];
+  const rows = [[0, 'المنيو العام', 'للباب أو الكاونتر أو أي مكان دون طاولة'], ...Array.from({ length: tables }, (_, i) => [i + 1, tableText(fmtNum(i + 1)) + (tableOff(i + 1) ? ' (موقوفة)' : ''), 'يصل الطلب إلى المطبخ برقم هذه الطاولة'])];
   root.innerHTML = `<div class="page-head"><h2>ملصقات NFC</h2></div>
     <section class="panel" style="margin-bottom:14px">
       <h3 style="margin-bottom:8px">كيف تعمل؟</h3>

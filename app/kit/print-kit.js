@@ -7,6 +7,7 @@
 // =========================================================
 import { sb, esc, fmtNum, fmtPrice, toast, errText } from '../core.js';
 import { ic } from '../../js/icons.js';
+import { tableText } from './tables-kit.js';
 
 const TZ = 'Asia/Damascus';
 const fmtDT = (ts) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: TZ, day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
@@ -81,7 +82,7 @@ const PAY = { cash: 'نقداً', card: 'بطاقة', transfer: 'تحويل' };
 const lines = (t, cls) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `<div class="${cls}">${esc(x)}</div>`).join('');
 /** مكان الطلب بلا إيموجي */
 export function placeText(o) {
-  if (o.kind === 'table') return `طاولة ${o.table}`;
+  if (o.kind === 'table') return tableText(o.table, o.table_label);
   if (o.kind === 'takeaway') return `سفري${o.name ? ` · ${o.name}` : ''}`;
   return `كاونتر${o.name ? ` · ${o.name}` : ''}`;
 }

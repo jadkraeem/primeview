@@ -41,7 +41,7 @@ export function callHTML(c, { big = false, fresh = false } = {}) {
   const late = !done && minutesSince(c.at) >= CALL_LATE;
   return `<article class="call-card${big ? ' big' : ''}${done ? ' done' : ''}${late ? ' late' : ''}${fresh ? ' is-new' : ''} k-${esc(c.kind)}" data-call="${c.id}">
     <span class="call-ico" aria-hidden="true">${k.icon}</span>
-    <div class="call-main"><b>طاولة <span class="num">${fmtNum(c.table)}</span></b><small>${esc(k.label)}</small></div>
+    <div class="call-main"><b>طاولة <span class="num">${fmtNum(c.table)}</span>${c.table_label ? `<span class="call-tname"> — ${esc(c.table_label)}</span>` : ''}</b><small>${esc(k.label)}</small></div>
     ${done ? `<span class="call-by">✓ ${esc(c.by || 'تم')}</span>`
       : `<span class="timer num" data-since="${esc(c.at)}">${elapsed(c.at)}</span>
          <button class="btn ${big ? '' : 'btn-sm '}btn-ok" type="button" data-call-done>تم ✓</button>`}

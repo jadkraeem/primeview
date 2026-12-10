@@ -7,6 +7,7 @@ import { sb, $, esc, toast, errText, fmtNum, fmtPrice, parseNumber } from '../co
 import { withBusy } from './kit.js';
 import { searchSorted } from './search.js';
 import { placeOrder, cacheGet, cacheSet, isNetError } from './offline-kit.js';
+import { tableText, tableOff } from './tables-kit.js';
 
 const MAX_NOTE = 200;
 const newKey = () => Math.random().toString(36).slice(2, 9);
@@ -54,7 +55,7 @@ export function mountPOS(host, opts) {
           <div class="seg">${[['counter', 'كاونتر'], ['table', 'طاولة'], ['takeaway', 'سفري']].map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join('')}</div>
           <select class="input hidden" data-table style="width:auto;min-width:110px" aria-label="رقم الطاولة">
             <option value="">اختر الطاولة</option>
-            ${Array.from({ length: Math.max(opts.settings.tables, 1) }, (_, i) => `<option value="${i + 1}">طاولة ${i + 1}</option>`).join('')}
+            ${Array.from({ length: Math.max(opts.settings.tables, 1) }, (_, i) => `<option value="${i + 1}">${esc(tableText(i + 1))}${tableOff(i + 1) ? ' (موقوفة)' : ''}</option>`).join('')}
           </select>
         </div>
         <input class="input pos-name" data-name maxlength="40" placeholder="اسم الزبون (اختياري)" aria-label="اسم الزبون">

@@ -5,6 +5,7 @@
 // =========================================================
 import { sb, $, esc, toast, errText, fmtNum, fmtPrice, registerSW } from './core.js';
 import { bootTool, openModal } from './kit/kit.js';
+import { tableText } from './kit/tables-kit.js';
 import { loadPrintSettings, previewThermal, getPaper, reprint, tplOf, startPrintLog } from './kit/print-kit.js';
 
 let cafe = null, root = null, rows = [], kind = '', q = '';
@@ -46,7 +47,7 @@ async function load() {
   render();
 }
 
-const who = (r) => (r.kind === 'shift' ? '' : r.snapshot?.kind === 'table' ? `طاولة ${r.snapshot.table}` : r.snapshot?.name || (r.snapshot?.kind === 'takeaway' ? 'سفري' : 'كاونتر'));
+const who = (r) => (r.kind === 'shift' ? '' : r.snapshot?.kind === 'table' ? tableText(r.snapshot.table, r.snapshot.table_label) : r.snapshot?.name || (r.snapshot?.kind === 'takeaway' ? 'سفري' : 'كاونتر'));
 function render() {
   const s = q.trim().toLowerCase();
   const list = rows.filter((r) => (!kind || r.kind === kind) && (!s || `${r.doc_no} ${who(r)} ${r.by}`.toLowerCase().includes(s)));

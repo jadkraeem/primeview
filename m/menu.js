@@ -33,6 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let data = null, client = null, menuCh = null, loadedAt = 0;
 let cart = [];                 // [{ id, name, price, qty, note }]
 let mode = null;               // 'table' | 'takeaway' | null (عرض فقط)
+let tableName = '', tableStopped = false;   // اسم الطاولة من إعدادات المقهى، والطاولة الموقوفة لا تطلب
 let sheetView = null;          // 'item' | 'order' | 'track'
 let errMsg = '', sending = false, lastFocus = null;
 let loyal = null;              // بطاقة الولاء المحفوظة على هذا الجوال (من public_loyalty_card)
@@ -76,7 +77,10 @@ function render() {
   document.title = `${cafe.name} | المنيو`;
   applyColors(cafe.color);
   // طريقة الطلب: رقم الطاولة من الكود، وإلا سفري (إذا مسموح)، وإلا عرض بس
-  mode = !ord.on ? null : tableParam && tableParam <= ord.tables ? 'table' : ord.takeaway ? 'takeaway' : null;
+  const tInfo = (ord.table_list || []).find((t) => t.no === tableParam);
+  tableName = tInfo?.label || '';
+  tableStopped = !!(ord.on && tableParam && tableParam <= ord.tables && tInfo && tInfo.active === false);
+  mode = !ord.on || tableStopped ? null : tableParam && tableParam <= ord.tables ? 'table' : ord.takeaway ? 'takeaway' : null;
   document.body.classList.toggle('can-order', !!mode);
 
   $('#navLogo').innerHTML = logoHTML(cafe, true);
@@ -85,9 +89,10 @@ function render() {
   const words = cafe.name.trim().split(/\s+/), h1 = $('#cafeName');
   h1.classList.toggle('ar', hasAr(cafe.name));
   h1.innerHTML = words.length > 1 ? `${esc(words.slice(0, -1).join(' '))}<br><span>${esc(words.at(-1))}</span>` : esc(cafe.name);
-  $('#lead').textContent = mode === 'table' ? 'اختر من المنيو، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
+  $('#lead').textContent = tableStopped ? 'هذه الطاولة موقوفة حالياً عن الطلب. تصفّح المنيو، وللطلب اسأل الموظف.'
+    : mode === 'table' ? 'اختر من المنيو، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
     : mode === 'takeaway' ? 'اختر من المنيو واطلب سفرياً، وتابع طلبك لحظة بلحظة.' : 'اختر ما تحب من المنيو، والأسعار محدّثة دائماً.';
-  $('#where').innerHTML = mode === 'table' ? `🍽️ طاولة ${fmtNum(tableParam)}` : mode === 'takeaway' ? '🥡 طلب سفري' : '';
+  $('#where').innerHTML = mode === 'table' ? `🍽️ ${esc(tableTxt())}` : mode === 'takeaway' ? '🥡 طلب سفري' : '';
   paintNav();
 
   const cats = data.categories.filter((c) => c.items.length);
@@ -257,7 +262,8 @@ function closeSheet() {
 }
 const rcHead = (sub) => `<div class="rc-head"><span class="logo">${logoHTML(data.cafe, false)}</span>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
 const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus' });
-const placeLabel = () => (mode === 'table' ? `طاولة ${fmtNum(tableParam)}` : 'سفري');
+const tableTxt = () => `طاولة ${fmtNum(tableParam)}${tableName ? ` — ${tableName}` : ''}`;
+const placeLabel = () => (mode === 'table' ? tableTxt() : 'سفري');
 
 function openItem(id) {
   const it = findItem(id);
@@ -384,7 +390,7 @@ function showTrack(o, animate = false) {
     cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
   const html = `${rcHead()}
-    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? `طاولة ${fmtNum(o.table)}` : `سفري${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
+    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `سفري${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
     <div class="rc-sep"></div>
     <div class="track" aria-live="polite">
       ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS.map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
@@ -468,7 +474,7 @@ async function load(silent = false) {
     if (silent) scrollTo({ top: y }); else moveBar();
     if (sheetView === 'order') drawOrder();
     listenMenu(r.cafe.id);
-    if (mode === 'table') initCalls();
+    if (mode === 'table') initCalls(); else if (callsTimer) refreshCalls();   // أُوقفت الطاولة: تختفي الأزرار
   } catch {
     if (!silent) stateMsg('📶', 'لا يوجد اتصال', 'تأكد من الإنترنت وحاول مرة أخرى.');
   }
@@ -519,7 +525,7 @@ function paintCalls() {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleCalls(false); });
   }
   fab.classList.toggle('waiting', callsOpen.length > 0);
-  $('#callPop').innerHTML = `<p class="call-pop-t">طاولة ${fmtNum(tableParam)}: بماذا نخدمك؟</p>
+  $('#callPop').innerHTML = `<p class="call-pop-t">${esc(tableTxt())}: بماذا نخدمك؟</p>
     ${kinds.map((k) => {
       const sent = callsOpen.includes(k);
       return `<button class="call-btn${sent ? ' sent' : ''}" type="button" data-call="${k}" ${sent ? 'disabled' : ''}>

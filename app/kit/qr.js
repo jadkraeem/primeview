@@ -18,7 +18,7 @@ export function drawQr(ctx, qr, x, y, size) {
   }
 }
 /** بطاقة 1200×1600: اسم المقهى، جملة، الكود، وشارة كبيرة اختيارية (رقم الطاولة) */
-export async function qrCard(cafe, url, { line = 'امسح الرمز لعرض المنيو', badge = '' } = {}) {
+export async function qrCard(cafe, url, { line = 'امسح الرمز لعرض المنيو', badge = '', sub = '' } = {}) {
   await document.fonts?.ready;
   const W = 1200, H = 1600, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -40,6 +40,14 @@ export async function qrCard(cafe, url, { line = 'امسح الرمز لعرض �
     ctx.beginPath(); ctx.roundRect(300, 1190, 600, 170, 85); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 96px "Cairo", sans-serif';
     ctx.fillText(badge, W / 2, 1308);
+    if (sub) {   // اسم الطاولة تحت الرقم
+      let ss = 60;
+      const subFont = (s) => `800 ${s}px "Cairo", sans-serif`;
+      ctx.font = subFont(ss);
+      while (ctx.measureText(sub).width > W - 160 && ss > 30) { ss -= 4; ctx.font = subFont(ss); }
+      ctx.fillStyle = cafe.brand_color;
+      ctx.fillText(sub, W / 2, 1450);
+    }
   }
   ctx.font = '600 30px "Cairo", sans-serif'; ctx.fillStyle = '#8a8f8b';
   ctx.fillText('PrimeView · برايم فيو', W / 2, 1530);

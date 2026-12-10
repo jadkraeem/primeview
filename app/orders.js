@@ -12,6 +12,7 @@ import { printKitchen, printInvoice, autoPrintOn, autoPrintButton, startPrintLog
 import { outbox, onOutbox, startOutbox, dropFromOutbox, retryItem, markPrinted } from './kit/offline-kit.js';
 import { orderDirect, askReason, requestApproval, editOrderDialog, pendingRequests, approvalsBadge } from './kit/approvals-kit.js';
 import { mountPOS } from './kit/pos-kit.js';
+import { setTables, tableText, tableLabel, tableOff } from './kit/tables-kit.js';
 import { callsFeed, callHTML, tickCalls, callDone, CALL } from './kit/calls-kit.js';
 
 let cafe = null, root = null, feed = null, calls = null;
@@ -61,6 +62,7 @@ async function start() {
     scope: () => (allDay() ? 'today' : 'active'),
     onData: (data, newIds) => {
       board = data;
+      setTables(data.settings?.table_list);
       boardLoaded();
       if (newIds.length) {
         newIds.forEach((id) => fresh.add(id));
@@ -83,7 +85,7 @@ async function start() {
     paintCalls(freshIds);
     if (freshIds.length) {
       const c = data.calls.find((x) => x.id === freshIds[0]);
-      toast(freshIds.length > 1 ? `${fmtNum(freshIds.length)} نداءات جديدة من الطاولات` : `${CALL[c.kind].icon} طاولة ${fmtNum(c.table)}: ${CALL[c.kind].label}`);
+      toast(freshIds.length > 1 ? `${fmtNum(freshIds.length)} نداءات جديدة من الطاولات` : `${CALL[c.kind].icon} ${tableText(fmtNum(c.table), c.table_label)}: ${CALL[c.kind].label}`);
     }
   }, () => { /* النداءات اختيارية: لا نزعج الكاشير بخطئها */ });
   setInterval(tick, 1000);
@@ -219,7 +221,7 @@ async function moveOrder(id) {
       <select class="input${kind === 'table' ? '' : ' hidden'}" data-mv-table style="width:auto;min-width:150px" aria-label="الطاولة الجديدة">
         <option value="">اختر الطاولة</option>
         ${Array.from({ length: Math.max(board.settings.tables, 1) }, (_, i) => i + 1).filter((t) => !(o.kind === 'table' && o.table === t))
-          .map((t) => `<option value="${t}">طاولة ${t}${busy.has(t) ? ' (عليها طلب)' : ''}</option>`).join('')}
+          .map((t) => `<option value="${t}">${esc(tableText(t))}${tableOff(t) ? ' (موقوفة)' : ''}${busy.has(t) ? ' (عليها طلب)' : ''}</option>`).join('')}
       </select>
       <button class="btn btn-gold" type="button" data-mv-go>🔀 نقل</button>
     </div>
@@ -476,8 +478,9 @@ function openSettings() {
   </form>
   <hr style="border:0;border-top:1px dashed var(--line);margin:18px 0">
   <h3 style="color:var(--gold);font-size:16px;margin-bottom:6px">رموز QR للطاولات</h3>
-  <p class="muted" style="margin-bottom:10px">لكل طاولة رمز برقمها: يمسحه الزبون ويطلب، ويصلك الطلب مكتوباً عليه رقم الطاولة.</p>
-  <div class="row"><button class="btn" type="button" data-print-tables>🖨️ طباعة رموز الطاولات (${fmtNum(s.tables)})</button>
+  <p class="muted" style="margin-bottom:10px">لكل طاولة رمز برقمها: يمسحه الزبون ويطلب، ويصلك الطلب مكتوباً عليه رقم الطاولة واسمها.</p>
+  <div class="row"><button class="btn" type="button" data-table-names>🏷️ أسماء الطاولات وإيقافها</button>
+    <button class="btn" type="button" data-print-tables>🖨️ طباعة رموز الطاولات (${fmtNum(s.tables)})</button>
     <button class="btn" type="button" data-print-takeaway>🖨️ رمز السفري / المنيو العام</button></div>`);
   const f = m.body.querySelector('form');
   f.addEventListener('submit', async (e) => {
@@ -503,13 +506,48 @@ function openSettings() {
     if (!n) { toast('حدّد عدد الطاولات أولاً.', true); return; }
     withBusy(e.target, true);
     const cards = [];
-    for (let t = 1; t <= n; t++) cards.push(await qrCard(cafe, tableUrl(t), { line: 'امسح الرمز واطلب من طاولتك', badge: `طاولة ${t}` }));
+    for (let t = 1; t <= n; t++) {
+      if (!tableOff(t)) cards.push(await qrCard(cafe, tableUrl(t), { line: 'امسح الرمز واطلب من طاولتك', badge: `طاولة ${t}`, sub: tableLabel(t) }));
+    }
     withBusy(e.target, false);
     await printCards(cards);
   });
+  m.body.querySelector('[data-table-names]').addEventListener('click', () => { m.close(); openTableNames(); });
   m.body.querySelector('[data-print-takeaway]').addEventListener('click', async () => {
     const cv = await qrCard(cafe, tableUrl(0), { line: board.settings.takeaway ? 'امسح الرمز واطلب سفري' : 'امسح الرمز لعرض المنيو' });
     await printCards([cv, cv, cv, cv]);
+  });
+}
+
+// ---------- أسماء الطاولات وإيقافها ----------
+function openTableNames() {
+  const n = board.settings.tables;
+  if (!n) { toast('حدّد عدد الطاولات أولاً من «الطاولات والإعدادات».', true); return; }
+  const m = openModal('🏷️ أسماء الطاولات', `<form data-tn-form novalidate>
+    <p class="muted" style="margin-bottom:10px">اسم اختياري يظهر بجانب الرقم في كل مكان: عند الزبون، وفي الطلبات والمطبخ والنداءات والفاتورة. مثل «الشرفة» أو «VIP».
+      الطاولة الموقوفة لا يطلب منها الزبون ولا ينادي، ويبقى رقمها محفوظاً.</p>
+    <div class="tn-list">${Array.from({ length: n }, (_, i) => i + 1).map((t) => `<div class="tn-row${tableOff(t) ? ' off' : ''}" data-tn="${t}">
+      <b class="tn-no num">${fmtNum(t)}</b>
+      <input class="input" name="l${t}" maxlength="40" value="${esc(tableLabel(t))}" placeholder="اسم اختياري" aria-label="اسم الطاولة ${fmtNum(t)}">
+      <label class="check tn-on"><input type="checkbox" name="a${t}" ${tableOff(t) ? '' : 'checked'}> تعمل</label></div>`).join('')}</div>
+    <p class="form-error" role="alert"></p>
+    <button class="btn btn-add" type="submit" style="margin-top:12px">💾 حفظ</button></form>`);
+  const f = m.body.querySelector('form');
+  f.addEventListener('change', (e) => {
+    if (e.target.type === 'checkbox') e.target.closest('.tn-row').classList.toggle('off', !e.target.checked);
+  });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rows = Array.from({ length: n }, (_, i) => i + 1).map((t) => ({ no: t, label: f[`l${t}`].value.trim(), active: f[`a${t}`].checked }));
+    const btn = f.querySelector('[type=submit]');
+    withBusy(btn, true);
+    const { error } = await sb.rpc('tables_save', { p_cafe: cafe.id, p_rows: rows });
+    withBusy(btn, false);
+    if (error) { $('.form-error', f).textContent = errText(error); return; }
+    const list = rows.filter((r) => r.label || !r.active).map((r) => ({ no: r.no, label: r.label || null, active: r.active }));
+    board.settings = { ...board.settings, table_list: list };
+    setTables(list);
+    m.close(); toast('حُفظت أسماء الطاولات ✓'); render(); feed.reload();
   });
 }
 

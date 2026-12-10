@@ -7,6 +7,7 @@ import { sb, $, esc, toast, errText, fmtNum, registerSW } from './core.js';
 import { applyToolsBrand, withBusy } from './kit/kit.js';
 import { soundButton } from './kit/orders-kit.js';
 import { callsFeed, callHTML, tickCalls, callDone, CALL } from './kit/calls-kit.js';
+import { tableText } from './kit/tables-kit.js';
 
 const KIND = { waiter: 'كرسون', charcoal: 'أراكيل', hall: 'كرسون وأراكيل' };
 let me = null, feed = null, data = { calls: [] };
@@ -49,7 +50,7 @@ async function start() {
     data = d; paint(fresh);
     if (fresh.length) {
       const c = d.calls.find((x) => x.id === fresh[0]);
-      toast(fresh.length > 1 ? `${fmtNum(fresh.length)} نداءات جديدة` : `${CALL[c.kind].icon} طاولة ${fmtNum(c.table)}: ${CALL[c.kind].label}`);
+      toast(fresh.length > 1 ? `${fmtNum(fresh.length)} نداءات جديدة` : `${CALL[c.kind].icon} ${tableText(fmtNum(c.table), c.table_label)}: ${CALL[c.kind].label}`);
       navigator.vibrate?.([200, 100, 200]);
     }
   }, (e) => {
