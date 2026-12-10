@@ -13,7 +13,7 @@ const fmtDay = (d) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'As
 // الأدوات اللي صارت جاهزة بالتطبيق (رقم الوحدة ← رابطها). بتنضاف مرحلة بمرحلة.
 const READY = { menu: 'menu.html', orders: 'orders.html', kitchen: 'kitchen.html', accounting: 'cash.html', inventory: 'inventory.html', loyalty: 'loyalty.html', nfc: 'nfc.html' };
 // وحدات هي خدمات من فريقنا مو أدوات بالتطبيق
-const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'priority']);
+const SERVICES = new Set(['photos', 'promo', 'custom', 'domain', 'voice', 'priority', 'site', 'stage', 'branch']);
 
 let content = mergeContent(DEFAULT_CONTENT, null);
 const STAFF_LINK = new URLSearchParams(location.search).has('staff');
@@ -77,7 +77,7 @@ function renderHome() {
     return `<section class="mgroup"><h2>${esc(g)} <small>· باقتك</small></h2><div class="tiles">${list.map((m) => {
       const on = !!cafe.modules[m.id], qty = cafe.modules[m.id];
       if (on) {
-        const tag = READY[m.id] ? '<span class="tag on">مفعّل</span>' : SERVICES.has(m.id) ? '<span class="tag on">خدمة مفعّلة · سيتواصل معك فريقنا</span>' : '<span class="tag soon">مفعّل · قيد التجهيز في التطبيق</span>';
+        const tag = READY[m.id] ? '<span class="tag on">مفعّل</span>' : m.id === 'ai' ? '<span class="tag on">مفعّل · زر «المساعد» داخل كل أداة</span>' : SERVICES.has(m.id) ? '<span class="tag on">خدمة مفعّلة · سيتواصل معك فريقنا</span>' : '<span class="tag soon">مفعّل · قيد التجهيز في التطبيق</span>';
         const inner = `<span class="tile-name">${esc(m.name)}${m.max > 0 && qty > 1 ? ` <small>× ${esc(qty)}</small>` : ''}</span><p>${esc(m.desc)}</p>${tag}`;
         return READY[m.id] ? `<a class="tile on" href="${esc(READY[m.id])}">${inner}</a>` : `<div class="tile on">${inner}</div>`;
       }

@@ -6,7 +6,7 @@
 // المفتاح السري يأتي من بيئة Supabase تلقائياً ولا يُكتب في أي ملف.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = ["https://jadkraeem.github.io", "http://127.0.0.1:8001"];
+const ALLOWED_ORIGINS = ["https://jadkraeem.github.io"];
 
 function getServiceKey(): string | undefined {
   const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

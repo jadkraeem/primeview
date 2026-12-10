@@ -283,6 +283,7 @@
 | [`supabase/migrations/`](supabase/migrations/) | جداول `pv_` وسياسات الحماية، وطلبات الحاسبة `pv_orders` مع دالة `pv_submit_order`، وأساس المنصّة (`pv_0004`: المقاهي، الاشتراكات، أكواد التفعيل) |
 | [`app/`](app/) | تطبيق الزبائن: دخول، تفعيل بالكود، والأدوات حسب الباقة ([`menu.html`](app/menu.html) أداة المنيو، [`core.js`](app/core.js) الأدوات المشتركة) |
 | [`m/`](m/) | صفحة المنيو للزبون (رابط الـ QR)، تقرأ من `public_menu` وتتحدّث تلقائياً |
+| [`supabase/tests/security_check.sql`](supabase/tests/security_check.sql) | فحص أمان للقاعدة (قراءة فقط): شغّله بعد أي تعديل، والنتيجة الصحيحة «لا صفوف» |
 | `supabase/migrations/pv_0005_menu.sql` | جداول المنيو، مخزن صور `cafe-media` (مجلد لكل مقهى)، ودوال المنيو |
 | [`supabase/functions/claim-activation/`](supabase/functions/claim-activation/) | إنشاء حساب الزبون الجديد عند التفعيل (على السيرفر فقط) |
 | [`tools/social/`](tools/social/) | مولّد صور وفيديوهات السوشيال ميديا |
