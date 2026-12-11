@@ -44,7 +44,7 @@ export function CompanyOverview() {
 }
 
 export function CashOverview() {
-  const { clients, cashOrders } = useBusinessData();
+  const { clients, trials, cashOrders } = useBusinessData();
   if (!clients) return <><PageHead title="نظرة عامة" /><Spinner /></>;
   const fresh = cashOrders.filter(isNew).length;
   const due = clients.filter((c) => isSoon(c) || c.state === 'grace').sort((a, b) => daysLeft(a.ends_at) - daysLeft(b.ends_at));
@@ -57,6 +57,7 @@ export function CashOverview() {
         <Stat label="اشتراكات فعّالة" value={clients.filter((c) => c.state === 'active').length} to="/primecash/clients" tone="ok" />
         <Stat label="تحتاج تجديداً قريباً" value={due.length} to="/primecash/clients?f=soon" tone={due.length ? 'warn' : undefined} />
         <Stat label="مقفولة" value={off} to="/primecash/clients?f=off" tone={off ? 'bad' : undefined} />
+        <Stat label="حسابات تجريبية تعمل" value={(trials || []).filter((c) => c.state === 'active' && !c.parent_id).length} to="/primecash/trials" />
         <Stat label="طلبات جديدة" value={fresh} to="/primecash/orders" tone={fresh ? 'brand' : undefined} />
       </div>
       <section className="section">

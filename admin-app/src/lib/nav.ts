@@ -2,7 +2,7 @@
 // خريطة اللوحة: قسمان لا يختلطان — الشركة (PrimeView)، وبرايم كاش (المنتج).
 // =========================================================
 import {
-  AppWindow, BadgeDollarSign, Boxes, BriefcaseBusiness, Calculator, CirclePlus, FileText, Inbox, LayoutDashboard, Phone, Settings, Sparkles, Store, type LucideIcon,
+  AppWindow, BadgeDollarSign, Boxes, BriefcaseBusiness, Calculator, CirclePlus, Clock, FileText, Inbox, LayoutDashboard, Phone, Settings, Sparkles, Store, type LucideIcon,
 } from 'lucide-react';
 
 export type Area = 'company' | 'primecash';
@@ -28,6 +28,7 @@ export const AREAS: Record<Area, { label: string; home: string; nav: NavItem[] }
     nav: [
       { to: '/primecash', label: 'نظرة عامة', icon: LayoutDashboard },
       { to: '/primecash/clients', label: 'العملاء والاشتراكات', icon: Store },
+      { to: '/primecash/trials', label: 'الحسابات التجريبية', icon: Clock },
       { to: '/primecash/orders', label: 'طلبات الاشتراك', icon: Inbox, badge: 'cashOrders' },
       { to: '/primecash/plans', label: 'الباقات', icon: BadgeDollarSign, keys: ['primecash'] },
       { to: '/primecash/addons', label: 'الإضافات والأسعار', icon: Boxes, keys: ['primecash'] },

@@ -15,13 +15,15 @@ export interface Order {
 }
 export interface Client {
   id: string; slug: string; name: string; created_at: string; kind: string | null; parent_id: string | null; owner: string | null;
-  modules: Record<string, number>; ends_at: string | null; state: 'active' | 'grace' | 'expired' | 'none'; order_ref: string | null;
+  modules: Record<string, number>; ends_at: string | null; state: 'active' | 'grace' | 'expired' | 'none'; order_ref: string | null; trial?: boolean;
 }
 export const SOON_DAYS = 14;
 export const isSoon = (c: Client) => c.state === 'active' && daysLeft(c.ends_at) <= SOON_DAYS;
 
 interface Value {
-  orders: Order[] | null; clients: Client[] | null; error: string;
+  orders: Order[] | null; error: string;
+  /** المشتركون فعلاً. التجريبيون في trials كي لا يختلطوا بالأرقام */
+  clients: Client[] | null; trials: Client[] | null;
   companyOrders: Order[]; cashOrders: Order[];
   reload: () => Promise<void>;
   patchOrder: (id: number, p: Partial<Order>) => void;
@@ -31,7 +33,7 @@ const Ctx = createContext<Value | null>(null);
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
-  const [clients, setClients] = useState<Client[] | null>(null);
+  const [all, setClients] = useState<Client[] | null>(null);
   const [error, setError] = useState('');
   const reload = useCallback(async () => {
     const [o, c] = await Promise.all([
@@ -49,11 +51,12 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', vis);
   }, [reload]);
   const value = useMemo<Value>(() => ({
-    orders, clients, error, reload,
+    orders, error, reload,
+    clients: all && all.filter((c) => !c.trial), trials: all && all.filter((c) => c.trial),
     companyOrders: (orders || []).filter((o) => !o.kind), cashOrders: (orders || []).filter((o) => !!o.kind),
     patchOrder: (id, p) => setOrders((l) => l && l.map((o) => (o.id === id ? { ...o, ...p } : o))),
     patchClient: (id, p) => setClients((l) => l && l.map((c) => (c.id === id ? { ...c, ...p } : c))),
-  }), [orders, clients, error, reload]);
+  }), [orders, all, error, reload]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export function useBusinessData() {

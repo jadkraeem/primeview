@@ -94,3 +94,13 @@ fieldset.field legend { margin-bottom: 8px; }
 @media (max-width: 960px) { .save-bar { padding-inline: 14px; } }
 @media (max-width: 420px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .item-head .icon-btn-sm { width: 32px; height: 32px; } }
 body:has(.save-bar) .toasts { bottom: 90px; }
+
+/* الحسابات التجريبية */
+.trials-count { margin-bottom: 10px; }
+.dur { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dur .input { width: 110px; text-align: center; }
+.dur .seg { flex: 1 1 200px; }
+.access { display: grid; gap: 8px; }
+.access > div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--bg-2); min-width: 0; }
+.access dt { color: var(--muted); font-size: 13px; min-width: 82px; }
+.access dd { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; text-align: start; }

@@ -54,3 +54,4 @@ Website of PrimeView, our website and app design company (global-company standar
 - **Plans:** company site = بريميوم / إكسترا / VIP (`plans.items`). PrimeCash = menu / orders / full (`primecash.plans`, RPC `pc_submit_plan`, pv_0037/0038); price = plan + extras outside it, computed in `private.pc_order_core`.
 - **AI assistant worker + help content moved to the primecash repo** (`worker/`, `src/lib/help-content.ts`).
 - Sections above about app/kit, app/core.js and js/admin.js describe the old app and are historical.
+- **Trial accounts (pv_0039):** `subscriptions.trial` = no grace, locks exactly at `ends_at`; always use `private.sub_state(ends_at, trial)` in new checks. Created by Edge Function `trial-account` (caller's JWT → `pv_assert_admin` aal2, then service role `trial_provision`); emails `demo-*@trial.primeview.app`. `pv_trial_set` changes the end, `pv_renew_cafe` converts to paid. UI: admin-app `pages/Trials.tsx`; client banner in PrimeCash `SubBanner`.

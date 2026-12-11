@@ -12,6 +12,7 @@ import { CashAddons, CashPlans, CashSettings } from './pages/CashSettings';
 import { Builder, Contact, HomeSection, Plans, Services, Texts, Work } from './pages/Company';
 import Gate from './pages/Gate';
 import Orders from './pages/Orders';
+import Trials from './pages/Trials';
 import { CashOverview, CompanyOverview } from './pages/Overview';
 import { DialogProvider } from './ui/dialog';
 import { RouteError } from './ui/RouteError';
@@ -38,6 +39,7 @@ const router = createHashRouter([{
     { path: 'company/contact', element: <Contact /> },
     { path: 'primecash', element: <CashOverview /> },
     { path: 'primecash/clients', element: <Clients /> },
+    { path: 'primecash/trials', element: <Trials /> },
     { path: 'primecash/orders', element: <Orders key="primecash" area="primecash" /> },
     { path: 'primecash/plans', element: <CashPlans /> },
     { path: 'primecash/addons', element: <CashAddons /> },
