@@ -35,6 +35,12 @@
     logo.innerHTML = `<span style="display:grid;place-items:center;width:${d}px;height:${d}px;border-radius:50%;background:${c.ring};box-shadow:0 0 0 ${S * 0.043}px ${c.halo}">
       <span style="width:${d * 0.386}px;height:${d * 0.386}px;border-radius:50%;background:${c.dot}"></span></span>`;
     window.ready = Promise.resolve();
+  } else if (c.type === 'svg') {
+    // رسمة خطّية (24×24) بلون واحد، لتطبيق عام ليس له شعار نصي
+    icon.style.background = c.grad;
+    const d = S * (maskable ? 0.46 : 0.54);
+    logo.innerHTML = `<svg width="${d}" height="${d}" viewBox="0 0 24 24" fill="none" stroke="${c.color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${c.svg}</svg>`;
+    window.ready = Promise.resolve();
   } else {
   // المنطقة الآمنة: الأيقونة القابلة للقص (أندرويد) تحتاج هامشاً أكبر
   const box = S * (maskable ? 0.62 : 0.78) * (c.scale || 1);

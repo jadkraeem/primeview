@@ -72,9 +72,18 @@ const allItems = () => (data ? data.categories.flatMap((c) => c.items.map((it) =
 const findItem = (id) => allItems().find((x) => String(x.id) === String(id));
 
 // ---------- العرض ----------
+/** كل مقهى تطبيق مستقل باسمه عند التثبيت (بلا رقم طاولة: الطاولة من رمز QR فقط) */
+function appIdentity(name) {
+  if ($('link[rel="manifest"]')) return;
+  const l = document.createElement('link'), m = document.createElement('meta');
+  l.rel = 'manifest'; l.href = `${SUPABASE_URL}/functions/v1/menu-manifest?c=${encodeURIComponent(slug)}`;
+  m.name = 'apple-mobile-web-app-title'; m.content = name;
+  document.head.append(m, l);
+}
 function render() {
   const cafe = data.cafe, ord = data.ordering || { on: false };
   document.title = `${cafe.name} | المنيو`;
+  appIdentity(cafe.name);
   applyColors(cafe.color);
   // طريقة الطلب: رقم الطاولة من الكود، وإلا سفري (إذا مسموح)، وإلا عرض بس
   const tInfo = (ord.table_list || []).find((t) => t.no === tableParam);

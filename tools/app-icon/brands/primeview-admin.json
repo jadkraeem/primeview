@@ -1,0 +1,7 @@
+{
+  "type": "mark",
+  "grad": "#0c1719",
+  "ring": "linear-gradient(120deg, #0e9f6e 0%, #2bb3a3 50%, #5bbfe9 100%)",
+  "halo": "#2bb3a338",
+  "dot": "#0c1719"
+}

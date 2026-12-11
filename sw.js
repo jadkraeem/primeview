@@ -6,14 +6,15 @@
 // لا يلمس: Supabase والخطوط (نطاقات أخرى)، أي طلب غير GET، وطلبات الفيديو المجزّأة (Range).
 // عند تغيير منطق هذا الملف: غيّر رقم النسخة حتى تُحذف النسخ القديمة.
 // =========================================================
-const CACHE = 'primeview-v2';
+const PREFIX = 'primeview-';   // ذاكرة المتصفح مشتركة بين كل مواقع النطاق: لا نحذف إلا نسخنا
+const CACHE = `${PREFIX}v3`;
 
 self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

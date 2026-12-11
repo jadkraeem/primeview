@@ -1,0 +1,45 @@
+# نشر موقع PrimeView على GitHub Pages عند كل رفع إلى main:
+# ملفات الموقع كما هي (بلا بناء) + لوحة الإدارة admin-app/ تُبنى وتوضع في admin/
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin-app/package-lock.json
+      - run: npm ci
+        working-directory: admin-app
+      - run: npm run build
+        working-directory: admin-app
+      - name: Assemble site
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site --exclude=admin-app --exclude=.github
+          cp -r admin-app/dist _site/admin
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

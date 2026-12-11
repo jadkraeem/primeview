@@ -17,26 +17,21 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ar_AR">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="app-site.webmanifest">
 <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="PrimeView">
-<script src="js/pwa.js?v=2" defer></script>
+<script src="js/pwa.js?v=3" defer></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Aref+Ruqaa:wght@700&display=swap">
 <link rel="stylesheet" href="css/pv-template.css">
 <link rel="stylesheet" href="css/pv-receipt.css">
-<link rel="stylesheet" href="css/v2.css?v=3">
+<link rel="stylesheet" href="css/v2.css?v=4">
 </head>
 <body data-btn="underline">
 <!-- موقع PrimeView على قالب PrimeView (نسخة تجريبية — الموقع الحالي index.html ما تغيّر).
      المحتوى نفسه من صفحة الإعدادات (pv_content) مع content.js كاحتياط. -->
 <header class="nav">
-  <ul class="links"><li><a href="#services">خدماتنا</a></li><li><a href="#work">أعمالنا</a></li><li><a href="#pricing">الأسعار</a></li></ul>
+  <ul class="links"><li><a href="#services">خدماتنا</a></li><li><a href="#primecash">برايم كاش</a></li><li><a href="#work">أعمالنا</a></li><li><a href="#pricing">الأسعار</a></li></ul>
   <a href="#top" class="pv-logo" aria-label="PrimeView"><span class="pv-mark" aria-hidden="true"><i></i></span><span class="pv-word">Prime<b>View</b></span></a>
   <a class="end" href="#contact">ابدأ مشروعك ↖</a>
 </header>
@@ -84,6 +79,27 @@
       <a class="btn" href="#pricing">شوف الأسعار ↖</a>
     </div>
     <div class="svc-grid" id="svc"></div>
+  </section>
+
+  <!-- منتجنا: برايم كاش (برنامج مستقل بموقعه وأسعاره) -->
+  <section class="product-sec" id="primecash">
+    <div class="product-in">
+      <div>
+        <span class="label">منتجنا</span>
+        <h2 class="mid rise"><span class="pc-word" dir="ltr">Prime<b>Cash</b></span><br>برايم كاش</h2>
+        <p class="lead">نظام البيع والمحاسبة بالاشتراك. تختار نوع نشاطك والأدوات التي تحتاجها فقط، ويعمل على الجوال والحاسوب، ويستمر البيع إذا انقطع الإنترنت.</p>
+        <div class="product-cta">
+          <a class="btn" href="/primecash/signup">الأسعار والطلب ↖</a>
+          <a class="product-login" href="/primecash/">دخول المشتركين</a>
+        </div>
+      </div>
+      <ul class="product-list">
+        <li><b>البيع والكاشير</b><span>نقطة بيع، طاولات، وشاشة مطبخ</span></li>
+        <li><b>المحاسبة</b><span>صندوق، ورديات، مصاريف وأرباح</span></li>
+        <li><b>المخزون والموردون</b><span>جرد، مشتريات، وهدر</span></li>
+        <li><b>لكل نشاط</b><span>مقاهٍ، مطاعم، محلات، ورود، مستودعات، ومدارس</span></li>
+      </ul>
+    </div>
   </section>
 
   <!-- 3) الأعمال -->
@@ -189,6 +205,7 @@
 <footer>
   <div><span class="pv-word">Prime<b>View</b></span><p class="mono" style="opacity:.6;margin-top:14px">برايم فيو · نصمّم حضورك الرقمي</p></div>
   <div><h4>الموقع</h4><a href="#services">خدماتنا</a><a href="#work">أعمالنا</a><a href="#pricing">الأسعار</a></div>
+  <div><h4>برايم كاش</h4><a href="/primecash/signup">الأسعار والطلب</a><a href="/primecash/">دخول المشتركين</a></div>
   <div><h4>جرّب</h4><a href="demo/">النظام التجريبي</a></div>
   <div><h4>تواصل</h4><a href="#contact">راسلنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">شروط الاستخدام</a></div>
   <div class="copy"><span>© <span id="year"></span> PrimeView</span><span>جميع الحقوق محفوظة</span></div>

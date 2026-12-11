@@ -1,0 +1,48 @@
+// فحص الأقسام المعدّلة قبل الحفظ. يعيد أول خطأ بالعربية، أو null.
+import type { Content, Json } from './content';
+
+type Row = Record<string, Json>;
+const rows = (v: Json | undefined) => (Array.isArray(v) ? v : []) as Row[];
+const s = (v: Json | undefined) => String(v ?? '').trim();
+const isLink = (u: string) => !u || /^https:\/\//.test(u);
+
+function modules(list: Row[], where: string): string | null {
+  const ids = list.map((m) => s(m.id));
+  for (const [i, m] of list.entries()) {
+    const id = ids[i];
+    if (!s(m.name)) return `${where}: اكتب اسم العنصر رقم ${i + 1}.`;
+    if (!/^[a-z][a-z0-9_]*$/.test(id)) return `${where}، «${s(m.name)}»: الرقم المرجعي (id) بالإنكليزية ودون مسافات.`;
+    if (ids.indexOf(id) !== i) return `${where}: الرقم المرجعي «${id}» مكرر.`;
+    const need = (Array.isArray(m.requires) ? m.requires : []).find((r) => !ids.includes(String(r)));
+    if (need !== undefined) return `${where}، «${s(m.name)}»: يحتاج عنصراً غير موجود «${need}».`;
+  }
+  return null;
+}
+
+const CHECK: Record<string, (v: Json | undefined) => string | null> = {
+  work: (v) => {
+    for (const [i, w] of rows(v).entries()) for (const k of ['media', 'poster', 'link']) {
+      const u = s(w[k]);
+      if (!isLink(u) && !/^(assets|demo)\//.test(u)) return `الأعمال، رقم ${i + 1}: الرابط يجب أن يبدأ بـ https://`;
+    }
+    return null;
+  },
+  contact: (v) => {
+    const c = (v || {}) as { social?: Row; phones?: Json };
+    for (const [k, u] of Object.entries(c.social || {})) if (!isLink(s(u))) return `رابط ${k} يجب أن يبدأ بـ https://`;
+    const short = rows(c.phones).findIndex((p) => s(p.number) && s(p.number).replace(/\D/g, '').length < 7);
+    return short >= 0 ? `رقم التواصل ${short + 1} قصير جداً.` : null;
+  },
+  builder: (v) => modules(rows((v as Row)?.modules), 'حاسبة الباقات'),
+  plans: (v) => { const i = rows((v as Row)?.items).findIndex((p) => !s(p.name)); return i >= 0 ? `الباقات: اكتب اسم الباقة رقم ${i + 1}.` : null; },
+  primecash: (v) => {
+    const list = rows((v as Row)?.addons);
+    const free = list.find((a) => !Array.isArray(a.kinds) || !a.kinds.length);
+    return modules(list, 'إضافات برايم كاش') || (free ? `إضافات برايم كاش، «${s(free.name)}»: اختر نوع نشاط واحداً على الأقل.` : null);
+  },
+};
+
+export function validate(content: Content, keys: string[]): string | null {
+  for (const k of keys) { const e = CHECK[k]?.(content[k]); if (e) return e; }
+  return null;
+}

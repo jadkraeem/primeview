@@ -44,3 +44,10 @@ Website of PrimeView, our website and app design company (global-company standar
 ## PrimeCash link (2026-12-11)
 - PrimeCash = separate repo Desktop/primecash (React+TS+Vite, see its CLAUDE.md), live /primecash/, same Supabase + auth storageKey `pv-app-auth`.
 - Admin section `primecash` in js/admin.js SECTIONS (content key `primecash`: tagline, notice, kinds{}) — PrimeCash reads it from pv_content. cafes.kind (pv_0029) set via pv_set_cafe_kind (admin only, applies to branches too); my_cafes/pv_list_cafes return kind.
+
+## Company / product split (2026-12-11, owner's request)
+- **PrimeView = the company (design services). PrimeCash = its product, fully separate** (own site, app, prices, accounts). Never mix them in UI texts or price lists.
+- **Admin panel** = [admin-app/](admin-app/) (React+TS+Vite, hash routes) → live `/primeview/admin/`; `admin.html` redirects there (js/admin-go.js maps old `#sec-*`). Two areas in `src/lib/nav.ts`: company / primecash. Replaces js/admin.js + css/admin.css (kept, unused). `src/lib/content.tsx` saves only dirty top-level keys over a fresh read of pv_content; never write the whole object blindly. pv_orders with `kind` = PrimeCash requests, without = design requests. MFA aal2 stays mandatory.
+- **Deploy** = GitHub Actions (.github/workflows/deploy.yml, Pages build_type `workflow`): tracked files as-is + `admin-app/dist` in `admin/`. Untracked stuff (templates/) is never published.
+- **Installable apps must not overlap:** manifest `id` resolves against the ORIGIN, so always absolute ids (`/primeview/admin/`, `/primecash/`, menu per cafe `/primeview/m/?c=slug`). The company site has NO manifest on purpose (its scope would swallow the rest). Customer menu manifest comes from Edge Function `menu-manifest` (public, verify_jwt off, reads public_menu only). CacheStorage is per origin: each sw.js deletes only its own prefix.
+- **Old app** `/primeview/app/*.html` are redirect stubs (app/go.js). Keep the folder: password-reset emails land on `/primeview/app/`.
