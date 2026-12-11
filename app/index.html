@@ -20,7 +20,7 @@
   <meta name="apple-mobile-web-app-title" content="PrimeView">
   <script src="../js/theme-init.js"></script>
   <link rel="stylesheet" href="../css/site.css?v=5">
-  <link rel="stylesheet" href="app.css?v=3">
+  <link rel="stylesheet" href="app.css?v=4">
   <script src="../vendor/supabase.js"></script>
 </head>
 <body class="app">
@@ -43,6 +43,7 @@
       <button class="link-btn" type="button" data-go="forgot">نسيت كلمة المرور؟</button>
       <button class="link-btn" type="button" data-go="activate">لديّ رمز تفعيل ←</button>
       <button class="link-btn" type="button" data-go="activate" data-staff>أنا موظف ولديّ رمز ←</button>
+      <p class="legal-line"><a href="../privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> · <a href="../terms.html" target="_blank" rel="noopener">شروط الاستخدام</a></p>
       <div data-pv-credit></div>
     </form>
   </section>
@@ -96,6 +97,7 @@
       <div class="captcha new-only" data-captcha></div>
       <p class="form-error" role="alert"></p>
       <button class="btn btn-primary" type="submit">تفعيل</button>
+      <p class="legal-line">بالتفعيل، توافق على <a href="../terms.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="../privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>.</p>
       <button class="link-btn new-only" type="button" data-go="login">لديّ حساب، العودة إلى الدخول</button>
       <button class="link-btn existing-only hidden" type="button" data-action="signout">تسجيل خروج</button>
       <div data-pv-credit></div>

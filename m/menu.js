@@ -304,7 +304,8 @@ function drawOrder(animate = false) {
     <div class="totalbox"><div class="rc-big">${fmtNum(s.t)}</div></div>
     <div class="rc-sep"></div>${contact}
     ${errMsg ? `<p class="err" role="alert">${esc(errMsg)}</p>` : ''}
-    <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'جارٍ إرسال الطلب…' : 'أرسل الطلب'}</span><span>↖</span></button>`;
+    <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'جارٍ إرسال الطلب…' : 'أرسل الطلب'}</span><span>↖</span></button>
+    <p class="rc-consent">بإرسال الطلب، توافق على <a href="../privacy.html#customers" target="_blank" rel="noopener">سياسة الخصوصية</a>.</p>`;
   if (sheetView === 'order') paintSheet(html); else openSheet('order', html, animate);
 }
 

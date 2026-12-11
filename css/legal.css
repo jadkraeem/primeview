@@ -1,0 +1,22 @@
+/* =========================================================
+   PrimeView — صفحات السياسات (الخصوصية، الشروط)
+   فوق قالب الموقع (pv-template.css + v2.css)، قراءة مريحة على كل المقاسات.
+   ========================================================= */
+.legal { padding: calc(110px + env(safe-area-inset-top)) var(--pad) 90px; min-height: 70vh; }
+.legal-doc { max-width: 760px; margin-inline: auto; min-width: 0; }
+.legal-doc h1 { margin: 10px 0 8px; font: 700 clamp(30px, 5vw, 46px)/1.25 var(--head); }
+.legal-doc .updated { margin: 0 0 26px; font-size: 14px; opacity: .65; }
+.legal-doc .lead { font-size: 18px; margin: 0 0 30px; max-width: 62ch; }
+.legal-doc h2 { margin: 38px 0 10px; font: 700 clamp(20px, 3vw, 24px)/1.4 var(--head); scroll-margin-top: 100px; }
+.legal-doc h3 { margin: 20px 0 6px; font: 600 17px/1.5 var(--head); }
+.legal-doc p, .legal-doc li { font-size: 16.5px; line-height: 1.9; overflow-wrap: anywhere; }
+.legal-doc ul { margin: 8px 0 14px; padding-inline-start: 22px; }
+.legal-doc li { margin: 4px 0; }
+.legal-doc a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.legal-doc .toc { margin: 0 0 10px; padding: 16px 20px; border-radius: 14px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line-l); }
+.legal-doc .toc ol { margin: 6px 0 0; padding-inline-start: 22px; columns: 2 220px; column-gap: 28px; }
+.legal-doc .toc li { font-size: 15px; line-height: 1.8; break-inside: avoid; }
+.legal-doc .note { margin: 18px 0; padding: 14px 18px; border-radius: 14px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line-l); }
+.legal-doc .note p { margin: 0; }
+.legal-doc .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.legal-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line-l); }

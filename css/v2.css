@@ -263,3 +263,7 @@ footer h4 { font-size: 13px; } footer a { font-size: 16px; } footer .copy { font
   .b-bill { position: static; max-width: 420px; width: 100%; margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .mod, .mod-box, .presets button { transition: none; } .mod:hover { transform: none; } }
+
+/* سطر الموافقة تحت نماذج الموقع */
+.cform .consent { margin: 0; font: 400 13px/1.7 var(--body); opacity: .75; }
+.cform .consent a { color: inherit; text-underline-offset: 3px; }
