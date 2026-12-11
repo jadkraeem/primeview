@@ -44,5 +44,10 @@ export function toolsCSS(hex) {
 /** متغيرات منيو الزبون (menu.css تبع ديلي دوز) */
 export function menuVars(hex) {
   const c = brandShades(hex);
-  return { '--dark': c.dark, '--deep': c.dark, '--green': c.main, '--green-2': c.main2, '--text': c.ink };
+  // درجات فاتحة من اللون نفسه: يستعملها المتجر ومحل الورد (واجهة فاتحة) بدل الزمردي الغامق
+  const S = Math.min(c.S, 62);
+  return { '--dark': c.dark, '--deep': c.dark, '--green': c.main, '--green-2': c.main2, '--text': c.ink,
+    '--tint': hsl(c.h, S, 96.5), '--tint-2': hsl(c.h, S, 92), '--soft': hsl(c.h, Math.min(c.S, 70), 64), '--tint-line': hsl(c.h, S, 84),
+    // لون التمييز في الواجهات الفاتحة: أوضح من الزمردي الغامق، وتباينه مع الأبيض أعلى من 4.5
+    '--acc': hsl(c.h, Math.min(c.S, 72), 36), '--acc-2': hsl(c.h, Math.min(c.S, 72), 29) };
 }

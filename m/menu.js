@@ -21,6 +21,27 @@ const KT = {
   shop: { en: 'SHOP', upd: 'محدّثة', label: 'PRODUCTS', noun: 'المنتجات', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. شكراً لتسوّقك معنا', stamp: '★' },
   flowers: { en: 'FLOWERS & GIFTS', upd: 'محدّث', label: 'GALLERY', noun: 'المعرض', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك مناسبة سعيدة', stamp: '★' },
 };
+// مسار الطلب وبطاقة الولاء: لكل نشاط كلماته ورمز ختمه (المقهى فنجان، المطعم شوكة، المتجر بطاقة سعر، محل الورد وردة)
+const KF = {
+  cafe: { hand: 'أهلاً وسهلاً', steps: ['وصل', 'قيد التحضير', 'جاهز'], staff: 'الكاشير', glyph: 'bean', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
+    m: { new: 'وصل طلبك ✓ بانتظار استلام المطبخ له', preparing: 'طلبك قيد التحضير', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
+  restaurant: { hand: 'تفضّلوا', steps: ['وصل', 'قيد الطهي', 'جاهز'], staff: 'الكاشير', glyph: 'fork', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
+    m: { new: 'وصل طلبك ✓ بانتظار استلام المطبخ له', preparing: 'طلبك قيد الطهي الآن', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
+  shop: { hand: 'أهلاً بك', steps: ['وصل', 'قيد التجهيز', 'جاهز للاستلام'], staff: 'الموظف', glyph: 'tag', card: 'بطاقة المشتريات', one: 'ختم', many: 'أختام', rule: 'كل عملية شراء = ختم',
+    m: { new: 'وصل طلبك ✓ بانتظار تأكيد المحل', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } },
+  flowers: { hand: 'بكل حب', steps: ['وصل', 'قيد التنسيق', 'جاهز'], staff: 'الموظف', glyph: 'flower', card: 'بطاقة الورد', one: 'وردة', many: 'ورود', rule: 'كل طلب مدفوع = وردة تُضاف إلى بطاقتك',
+    m: { new: 'وصل طلبك ✓ بانتظار تأكيد المحل', preparing: 'نُنسّق طلبك بعناية الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز! تفضّل باستلامه، أو سنتواصل معك للتوصيل' } },
+};
+const KFx = () => KF[KIND] || KF.cafe;
+// رسوم خطية 24×24 (Lucide) للأختام
+const GLYPH = {
+  bean: "<path d='M10 2v2'/><path d='M14 2v2'/><path d='M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1'/><path d='M6 2v2'/>",
+  fork: "<path d='M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2'/><path d='M7 2v20'/><path d='M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7'/>",
+  tag: "<path d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z'/><circle cx='7.5' cy='7.5' r='.5' fill='currentColor'/>",
+  flower: "<circle cx='12' cy='12' r='3'/><path d='M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5'/><path d='M12 7.5V9'/><path d='M7.5 12H9'/><path d='M16.5 12H15'/><path d='M12 16.5V15'/><path d='m8 8 1.88 1.88'/><path d='M14.12 9.88 16 8'/><path d='m8 16 1.88-1.88'/><path d='M14.12 14.12 16 16'/>",
+  gift: "<rect x='3' y='8' width='18' height='4' rx='1'/><path d='M12 8v13'/><path d='M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7'/><path d='M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5'/>",
+};
+const glyph = (name, cls = 'gl') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[name] || GLYPH.tag}</svg>`;
 let KIND = 'cafe';
 const K = () => KT[KIND] || KT.cafe;
 const $ = (s, r = document) => r.querySelector(s);
@@ -71,11 +92,11 @@ function stateMsg(ico, title, text) {
 function applyColors(hex) {
   const root = document.documentElement.style;
   Object.entries(menuVars(hex)).forEach(([k, v]) => root.setProperty(k, v));
-  requestAnimationFrame(() => { $('#themeColor').content = getComputedStyle(document.documentElement).getPropertyValue('--dark').trim(); });
+  requestAnimationFrame(() => { $('#themeColor').content = getComputedStyle(document.body).getPropertyValue('--bar').trim() || getComputedStyle(document.documentElement).getPropertyValue('--dark').trim(); });
 }
 // اللوغو بشكل ديلي دوز: الاسم بخط اللوغو + سطر صغير تحته
 function logoHTML(cafe, withImg) {
-  return `${withImg && cafe.logo ? `<img class="logo-img" src="${esc(img(cafe.logo))}" alt="">` : ''}<span class="txt">${esc(cafe.name)}<small>${esc(K().en).replace('&', '&amp;')}</small></span>`;
+  return `${withImg && cafe.logo ? `<img class="logo-img" src="${esc(img(cafe.logo))}" alt="">` : ''}<span class="txt">${esc(cafe.name)}<small>${esc(K().en)}</small></span>`;
 }
 const artIcon = (catName, itemName, cls) => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${artSvg(catCode(catName), itemName, KIND)}</svg>`;
 const allItems = () => (data ? data.categories.flatMap((c) => c.items.map((it) => ({ ...it, cat: c.name }))) : []);
@@ -93,9 +114,11 @@ function appIdentity(name) {
 function render() {
   const cafe = data.cafe, ord = data.ordering || { on: false };
   KIND = KT[cafe.kind] ? cafe.kind : 'cafe';
+  document.body.dataset.kind = KIND;
   const kt = K();
   document.title = `${cafe.name} | ${kt.noun}`;
   $('.hero .label').textContent = kt.label;
+  $('.hand').textContent = KFx().hand;
   $('.hero .btn-gold').textContent = `تصفّح ${kt.noun} ↙`;
   $('#search').placeholder = `ابحث في ${kt.noun}…`; $('#search').setAttribute('aria-label', `ابحث في ${kt.noun}`);
   $('.tabs').setAttribute('aria-label', `أقسام ${kt.noun}`);
@@ -144,10 +167,11 @@ function render() {
   let idx = 0;
   $('#menu').innerHTML = cats.map((c, ci) => `<section class="cat" id="c${c.id}" data-sec="${c.id}">
       <div class="cat-head"><div><span class="label">${String(ci + 1).padStart(2, '0')} — ${fmtNum(c.items.length)} ${kt.item}</span><h2>${esc(c.name)}</h2></div>
+        ${KIND === 'flowers' ? `<span class="orn" aria-hidden="true">${glyph('flower', 'gl')}</span>` : ''}
         <span class="en">${esc(kt.dine ? (CAT_EN[catCode(c.name)] || kt.label) : kt.label)}</span></div>
       <div class="items">${c.items.map((it) => `<article class="item${it.available ? '' : ' off'}" data-item="${it.id}" tabindex="0" aria-label="${esc(it.name)}" data-search="${esc(`${it.name} ${it.description || ''}`.toLowerCase())}">
         <span class="top"><span class="idx">${String(++idx).padStart(3, '0')}</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(offText(it))}</span>`}</span>
-        ${it.image ? `<span class="ph"><img src="${esc(img(it.image))}" alt="" loading="lazy" decoding="async"></span>` : artIcon(c.name, it.name, 'ic')}
+        ${it.image ? `<span class="ph"><img src="${esc(img(it.image))}" alt="" loading="lazy" decoding="async"></span>` : KIND === 'cafe' ? artIcon(c.name, it.name, 'ic') : `<span class="ph art">${artIcon(c.name, it.name, 'ic')}</span>`}
         <h3>${esc(it.name)}</h3>
         ${it.description ? `<p class="sub">${esc(it.description)}</p>` : ''}
         <div class="foot"><span class="price">${priceHTML(it.price)}${wasHTML(it)}</span><span data-ctl="${it.id}">${ctl(it)}</span></div>
@@ -176,7 +200,7 @@ function ctl(it) {
 
 function paintNav() {
   const s = totals(), t = tracked();
-  $('#navActs').innerHTML = `${loyal ? `<button class="chip${loyal.ready ? ' ready' : ''}" type="button" data-open-card aria-label="بطاقتي: ${fmtNum(loyal.stamps)} من ${fmtNum(loyal.needed)} أختام">${loyal.ready ? '🎁' : '🎟️'}<span class="n">${fmtNum(Math.min(loyal.stamps, loyal.needed))}/${fmtNum(loyal.needed)}</span></button>` : ''}
+  $('#navActs').innerHTML = `${loyal ? `<button class="chip${loyal.ready ? ' ready' : ''}" type="button" data-open-card aria-label="بطاقتي: ${fmtNum(loyal.stamps)} من ${fmtNum(loyal.needed)} ${KFx().many}">${glyph(loyal.ready ? 'gift' : KFx().glyph, 'gl chip-gl')}<span class="n">${fmtNum(Math.min(loyal.stamps, loyal.needed))}/${fmtNum(loyal.needed)}</span></button>` : ''}
     ${t ? `<button class="chip track-chip" type="button" data-open-track>طلبك #${fmtNum(t.no)}</button>` : ''}
     ${mode ? `<button class="chip" type="button" data-open-order aria-label="عرض الطلب">طلبي<span class="n">${fmtNum(s.n)}</span></button>` : ''}`;
   $('#cartN').textContent = fmtNum(s.n);
@@ -375,27 +399,28 @@ async function loadCard() {
 // طلب من هالجوال = بينربط بالبطاقة (والختم بينحط لما ينقبض)
 async function attachCard(orderToken) {
   const t = cardToken(); if (!t || !loyal) return;
-  try { if (await rpc('public_loyalty_attach', { p_card: t, p_order: orderToken })) toast('🎟️ رُبط طلبك ببطاقتك'); } catch { /* غير ضروري */ }
+  try { if (await rpc('public_loyalty_attach', { p_card: t, p_order: orderToken })) toast('رُبط طلبك ببطاقتك'); } catch { /* غير ضروري */ }
 }
 function showCard(animate = false) {
   const c = loyal; if (!c) return;
   const have = Math.min(c.stamps, c.needed), left = c.needed - c.stamps;
-  const html = `${rcHead('بطاقة الولاء')}
+  const F = KFx();
+  const html = `${rcHead(F.card)}
     <div class="rc-row" style="margin-top:10px"><span>${esc(c.name || 'بطاقتي')}</span><span dir="ltr">${esc(c.phone)}</span></div>
     <div class="rc-sep"></div>
-    <div class="rc-stamps" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} أختام">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? K().stamp : ''}</i>`).join('')}</div>
+    <div class="rc-stamps" style="grid-template-columns:repeat(${Math.ceil(c.needed / Math.ceil(c.needed / 5))},1fr)" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} ${F.many}">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? glyph(F.glyph, 'gl') : fmtNum(i + 1)}</i>`).join('')}</div>
     <div class="rc-sep"></div>
-    ${c.ready ? `<p class="track-msg">🎁 مكافأتك جاهزة: ${esc(c.reward)}! أخبر الكاشير.</p>`
-      : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? 'ختم' : 'أختام'}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
+    ${c.ready ? `<p class="track-msg">${glyph('gift', 'gl inl')} مكافأتك جاهزة: ${esc(c.reward)}! أخبر ${F.staff}.</p>`
+      : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? F.one : F.many}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
     ${c.rewards ? `<div class="rc-row"><span>مكافآت حصلت عليها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
     <div class="rc-sep"></div>
-    <p style="text-align:center;opacity:.75">كل طلب مدفوع = ختم. اطلب من هذا الجوال، أو أعطِ رقمك للكاشير.</p>
+    <p style="text-align:center;opacity:.75">${F.rule}. اطلب من هذا الجوال، أو أعطِ رقمك لـ${F.staff}.</p>
     <button type="button" class="rc-btn" data-close><span>حسناً</span><span>✓</span></button>`;
   if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
 }
 
 // ---------- متابعة الطلب ----------
-const STEPS = [['new', 'وصل'], ['preparing', 'قيد التحضير'], ['ready', 'جاهز']];
+const STEPS = () => ['new', 'preparing', 'ready'].map((k, i) => [k, KFx().steps[i]]);
 function tracked() {
   try {
     const t = JSON.parse(localStorage.getItem(TRACK_KEY) || 'null');
@@ -409,11 +434,11 @@ function track(o) {
 function untrack() { try { localStorage.removeItem(TRACK_KEY); } catch { /* تجاهل */ } paintNav(); }
 
 function showTrack(o, animate = false) {
-  const st = o.status, idx = STEPS.findIndex(([k]) => k === st);
+  const st = o.status, F = KFx(), idx = STEPS().findIndex(([k]) => k === st);
   const msg = {
-    new: 'وصل طلبك ✓ بانتظار استلام المطبخ له',
-    preparing: 'طلبك قيد التحضير 👨‍🍳',
-    ready: o.kind === 'table' ? 'طلبك جاهز وفي طريقه إلى طاولتك' : 'طلبك جاهز! استلمه من الكاشير برقم الطلب',
+    new: F.m.new,
+    preparing: F.m.preparing,
+    ready: o.kind === 'table' ? F.m.readyTable : F.m.ready,
     done: `${K().done}`,
     cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
@@ -421,7 +446,7 @@ function showTrack(o, animate = false) {
     <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `${K().takeShort}${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
     <div class="rc-sep"></div>
     <div class="track" aria-live="polite">
-      ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS.map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
+      ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS().map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
       <p class="track-msg${st === 'cancelled' ? ' bad' : ''}">${esc(msg)}</p>
     </div>
     <div class="rc-sep"></div>
