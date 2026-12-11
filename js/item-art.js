@@ -2,6 +2,9 @@
 // (نصوص SVG ثابتة منّا، مو من القاعدة). أي قسم جديد بياخد رسمة مناسبة لحاله.
 
 export const ART = {
+  // محل الورد (رسم خطّي من Lucide، ISC) والمتجر: بدل أكواب القهوة والصحون عند من لا يبيعها
+  flower: '<g transform="translate(8 8) scale(2)" stroke-width="1.1"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/><circle cx="12" cy="8" r="2"/><path d="M12 10v12"/><path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5"/><path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5"/></g>',
+  bag: '<g transform="translate(8 8) scale(2)" stroke-width="1.1"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></g>',
   cup: '<path d="M14 24h30v12a14 14 0 0 1-14 14h-2a14 14 0 0 1-14-14z"/><path d="M44 28h4a6 6 0 0 1 0 12h-4"/><path d="M12 54h38"/><path d="M24 12c-2 3 2 5 0 8M31 12c-2 3 2 5 0 8"/>',
   espresso: '<path d="M20 30h20v8a10 10 0 0 1-10 10 10 10 0 0 1-10-10z"/><path d="M40 33h3a4 4 0 0 1 0 8h-3"/><path d="M14 52h34"/><path d="M27 20c-1.5 2 1.5 4 0 6M33 20c-1.5 2 1.5 4 0 6"/>',
   tea: '<path d="M16 26h26v10a13 13 0 0 1-26 0z"/><path d="M42 29h3a5 5 0 0 1 0 10h-3"/><path d="M29 26V14"/><rect x="25" y="9" width="8" height="6" rx="1"/>',
@@ -244,10 +247,12 @@ const GARNISH = {
 };
 
 /** الرسمة كاملة: النكهة ملفوفة على المنتج متل الزينة (نفس اللون، أفتح، بلا دواير)، والمنتج قدّام بحجمه الكامل */
-export function artSvg(code, item) {
-  const kind = artFor(code, item);
+/** biz = نوع النشاط: محل الورد دائماً زهرة، والمتجر كيس لما لا نعرفه (لا نجمة ولا فنجان) */
+export function artSvg(code, item, biz) {
+  let kind = artFor(code, item);
+  if (biz === 'flowers') kind = 'flower'; else if (biz === 'shop' && kind === 'star') kind = 'bag';
   const base = ART[kind] || ART.star;
-  const fl = ['fruitbowl'].includes(kind) ? [] : flavorsOf(item);
+  const fl = ['fruitbowl', 'flower', 'bag'].includes(kind) ? [] : flavorsOf(item);
   if (!fl.length) return base;
   const spots = GARNISH[kind] || [[34, 0, 0.44], [0, 32, 0.42]];
   const back = fl.map((f, i) => { const [x, y, k] = spots[i]; return `<g transform="translate(${x} ${y}) scale(${k})">${FLAVORS[f]}</g>`; }).join('');

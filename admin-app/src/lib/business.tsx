@@ -15,7 +15,7 @@ export interface Order {
 }
 export interface Client {
   id: string; slug: string; name: string; created_at: string; kind: string | null; parent_id: string | null; owner: string | null;
-  modules: Record<string, number>; ends_at: string | null; state: 'active' | 'grace' | 'expired' | 'none'; order_ref: string | null; trial?: boolean;
+  modules: Record<string, number>; ends_at: string | null; state: 'active' | 'grace' | 'expired' | 'none' | 'suspended'; order_ref: string | null; trial?: boolean; paused_days?: number | null; suspended_at?: string | null;
 }
 export const SOON_DAYS = 14;
 export const isSoon = (c: Client) => c.state === 'active' && daysLeft(c.ends_at) <= SOON_DAYS;

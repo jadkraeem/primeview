@@ -13,6 +13,16 @@ import '../js/icons.js';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
+// كلمات كل نوع نشاط في صفحته العامة (المقهى والمطعم منيو بطاولات، والمتجر ومحل الورد صفحة منتجات للاستلام).
+// المستودع والمدرسة بلا صفحة عامة. القيمة الأولى لأي نوع غير معروف: المقهى.
+const KT = {
+  cafe: { en: 'CAFE & MORE', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية', stamp: '☕' },
+  restaurant: { en: 'RESTAURANT', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية', stamp: '★' },
+  shop: { en: 'SHOP', upd: 'محدّثة', label: 'PRODUCTS', noun: 'المنتجات', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. شكراً لتسوّقك معنا', stamp: '★' },
+  flowers: { en: 'FLOWERS & GIFTS', upd: 'محدّث', label: 'GALLERY', noun: 'المعرض', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك مناسبة سعيدة', stamp: '★' },
+};
+let KIND = 'cafe';
+const K = () => KT[KIND] || KT.cafe;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -65,9 +75,9 @@ function applyColors(hex) {
 }
 // اللوغو بشكل ديلي دوز: الاسم بخط اللوغو + سطر صغير تحته
 function logoHTML(cafe, withImg) {
-  return `${withImg && cafe.logo ? `<img class="logo-img" src="${esc(img(cafe.logo))}" alt="">` : ''}<span class="txt">${esc(cafe.name)}<small>CAFE &amp; MORE</small></span>`;
+  return `${withImg && cafe.logo ? `<img class="logo-img" src="${esc(img(cafe.logo))}" alt="">` : ''}<span class="txt">${esc(cafe.name)}<small>${esc(K().en).replace('&', '&amp;')}</small></span>`;
 }
-const artIcon = (catName, itemName, cls) => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${artSvg(catCode(catName), itemName)}</svg>`;
+const artIcon = (catName, itemName, cls) => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${artSvg(catCode(catName), itemName, KIND)}</svg>`;
 const allItems = () => (data ? data.categories.flatMap((c) => c.items.map((it) => ({ ...it, cat: c.name }))) : []);
 const findItem = (id) => allItems().find((x) => String(x.id) === String(id));
 
@@ -82,7 +92,14 @@ function appIdentity(name) {
 }
 function render() {
   const cafe = data.cafe, ord = data.ordering || { on: false };
-  document.title = `${cafe.name} | المنيو`;
+  KIND = KT[cafe.kind] ? cafe.kind : 'cafe';
+  const kt = K();
+  document.title = `${cafe.name} | ${kt.noun}`;
+  $('.hero .label').textContent = kt.label;
+  $('.hero .btn-gold').textContent = `تصفّح ${kt.noun} ↙`;
+  $('#search').placeholder = `ابحث في ${kt.noun}…`; $('#search').setAttribute('aria-label', `ابحث في ${kt.noun}`);
+  $('.tabs').setAttribute('aria-label', `أقسام ${kt.noun}`);
+  $('footer .hours').textContent = `${kt.noun} ${kt.upd} لحظة بلحظة`;
   appIdentity(cafe.name);
   applyColors(cafe.color);
   // طريقة الطلب: رقم الطاولة من الكود، وإلا سفري (إذا مسموح)، وإلا عرض بس
@@ -99,19 +116,19 @@ function render() {
   const words = cafe.name.trim().split(/\s+/), h1 = $('#cafeName');
   h1.classList.toggle('ar', hasAr(cafe.name));
   h1.innerHTML = words.length > 1 ? `${esc(words.slice(0, -1).join(' '))}<br><span>${esc(words.at(-1))}</span>` : esc(cafe.name);
-  $('#lead').textContent = wifiBlocked ? `${data.wifi.message} يمكنك تصفّح المنيو الآن.`
-    : tableStopped ? 'هذه الطاولة موقوفة حالياً عن الطلب. تصفّح المنيو، وللطلب اسأل الموظف.'
-    : mode === 'table' ? 'اختر من المنيو، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
-    : mode === 'takeaway' ? 'اختر من المنيو واطلب سفرياً، وتابع طلبك لحظة بلحظة.' : 'اختر ما تحب من المنيو، والأسعار محدّثة دائماً.';
-  $('#where').innerHTML = mode === 'table' ? `🍽️ ${esc(tableTxt())}` : mode === 'takeaway' ? '🥡 طلب سفري' : '';
+  $('#lead').textContent = wifiBlocked ? `${data.wifi.message} يمكنك تصفّح ${kt.noun} الآن.`
+    : tableStopped ? `هذه الطاولة موقوفة حالياً عن الطلب. تصفّح ${kt.noun}، وللطلب اسأل الموظف.`
+    : mode === 'table' ? 'اختر ما تريد، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
+    : mode === 'takeaway' ? `اختر من ${kt.noun} واطلب ${kt.takeVerb}، وتابع طلبك لحظة بلحظة.` : `تصفّح ${kt.noun}، والأسعار محدّثة دائماً.`;
+  $('#where').innerHTML = mode === 'table' ? `🍽️ ${esc(tableTxt())}` : mode === 'takeaway' ? `${kt.dine ? '🥡 ' : ''}${kt.take}` : '';
   paintNav();
 
   const cats = data.categories.filter((c) => c.items.length);
   const nItems = cats.reduce((n, c) => n + c.items.length, 0);
-  $('#infobar').innerHTML = `<div>${fmtNum(cats.length)} ${cats.length === 1 ? 'قسم' : 'أقسام'}<br>في المنيو</div>
-    <div>${fmtNum(nItems)} صنف<br>محدّث لحظياً</div><div>${mode ? 'اطلب من جوالك<br>وتابع طلبك' : 'لأي طلب<br>اسأل الموظف'}</div>`;
+  $('#infobar').innerHTML = `<div>${fmtNum(cats.length)} ${cats.length === 1 ? kt.sec : kt.secs}<br>في ${kt.noun}</div>
+    <div>${fmtNum(nItems)} ${kt.item}<br>محدّث لحظياً</div><div>${mode ? 'اطلب من جوالك<br>وتابع طلبك' : 'لأي طلب<br>اسأل الموظف'}</div>`;
   // الشريط: العروض والفعاليات، وإلا أسماء الأقسام
-  const tape = tapeWords(data.tape, [...cats.map((c) => c.name), 'المنيو محدّث لحظة بلحظة']);
+  const tape = tapeWords(data.tape, [...cats.map((c) => c.name), `${kt.noun} ${kt.upd} لحظة بلحظة`]);
   const run = Array.from({ length: Math.max(2, Math.ceil(12 / tape.length)) }, () => tape).flat();
   $('#tape').innerHTML = [...run, ...run].map((t) => `<span>${esc(t)}</span>`).join('');
   paintTape();
@@ -119,15 +136,15 @@ function render() {
 
   if (!cats.length) {
     $('#tabs').innerHTML = ''; $('#searchWrap').classList.add('hidden');
-    $('#menu').innerHTML = '<p class="state">المنيو قيد التجهيز، عُد بعد قليل ☕</p>';
+    $('#menu').innerHTML = `<p class="state">${esc(kt.noun)} قيد التجهيز، عُد بعد قليل.</p>`;
     return;
   }
   $('#searchWrap').classList.remove('hidden');
   $('#tabs').innerHTML = `${cats.map((c, i) => `<a href="#c${c.id}" data-cat="${c.id}"${i === 0 ? ' aria-current="true"' : ''}>${esc(c.name)}</a>`).join('')}<i class="bar" id="tabBar"></i>`;
   let idx = 0;
   $('#menu').innerHTML = cats.map((c, ci) => `<section class="cat" id="c${c.id}" data-sec="${c.id}">
-      <div class="cat-head"><div><span class="label">${String(ci + 1).padStart(2, '0')} — ${fmtNum(c.items.length)} صنف</span><h2>${esc(c.name)}</h2></div>
-        <span class="en">${esc(CAT_EN[catCode(c.name)] || 'MENU')}</span></div>
+      <div class="cat-head"><div><span class="label">${String(ci + 1).padStart(2, '0')} — ${fmtNum(c.items.length)} ${kt.item}</span><h2>${esc(c.name)}</h2></div>
+        <span class="en">${esc(kt.dine ? (CAT_EN[catCode(c.name)] || kt.label) : kt.label)}</span></div>
       <div class="items">${c.items.map((it) => `<article class="item${it.available ? '' : ' off'}" data-item="${it.id}" tabindex="0" aria-label="${esc(it.name)}" data-search="${esc(`${it.name} ${it.description || ''}`.toLowerCase())}">
         <span class="top"><span class="idx">${String(++idx).padStart(3, '0')}</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(offText(it))}</span>`}</span>
         ${it.image ? `<span class="ph"><img src="${esc(img(it.image))}" alt="" loading="lazy" decoding="async"></span>` : artIcon(c.name, it.name, 'ic')}
@@ -274,7 +291,7 @@ function closeSheet() {
 const rcHead = (sub) => `<div class="rc-head"><span class="logo">${logoHTML(data.cafe, false)}</span>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
 const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus' });
 const tableTxt = () => `طاولة ${fmtNum(tableParam)}${tableName ? ` — ${tableName}` : ''}`;
-const placeLabel = () => (mode === 'table' ? tableTxt() : 'سفري');
+const placeLabel = () => (mode === 'table' ? tableTxt() : K().takeShort);
 
 function openItem(id) {
   const it = findItem(id);
@@ -366,7 +383,7 @@ function showCard(animate = false) {
   const html = `${rcHead('بطاقة الولاء')}
     <div class="rc-row" style="margin-top:10px"><span>${esc(c.name || 'بطاقتي')}</span><span dir="ltr">${esc(c.phone)}</span></div>
     <div class="rc-sep"></div>
-    <div class="rc-stamps" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} أختام">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? '☕' : ''}</i>`).join('')}</div>
+    <div class="rc-stamps" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} أختام">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? K().stamp : ''}</i>`).join('')}</div>
     <div class="rc-sep"></div>
     ${c.ready ? `<p class="track-msg">🎁 مكافأتك جاهزة: ${esc(c.reward)}! أخبر الكاشير.</p>`
       : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? 'ختم' : 'أختام'}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
@@ -396,12 +413,12 @@ function showTrack(o, animate = false) {
   const msg = {
     new: 'وصل طلبك ✓ بانتظار استلام المطبخ له',
     preparing: 'طلبك قيد التحضير 👨‍🍳',
-    ready: o.kind === 'table' ? 'طلبك جاهز وفي طريقه إلى طاولتك ☕' : 'طلبك جاهز! استلمه من الكاشير برقم الطلب',
-    done: 'تم تسليم طلبك. بالهناء والعافية ☕',
+    ready: o.kind === 'table' ? 'طلبك جاهز وفي طريقه إلى طاولتك' : 'طلبك جاهز! استلمه من الكاشير برقم الطلب',
+    done: `${K().done}`,
     cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
   const html = `${rcHead()}
-    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `سفري${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
+    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `${K().takeShort}${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
     <div class="rc-sep"></div>
     <div class="track" aria-live="polite">
       ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS.map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
@@ -422,7 +439,7 @@ async function refreshTrack(open = false) {
     const o = await rpc('public_order_status', { p_token: t.token });
     if (o.found === false) { untrack(); if (sheetView === 'track') closeSheet(); return; }
     if (open || sheetView === 'track') showTrack(o);
-    else if (o.status === 'ready') toast(`طلبك #${o.no} جاهز ☕`);
+    else if (o.status === 'ready') toast(`طلبك #${o.no} جاهز`);
     if (o.status === 'done' || o.status === 'cancelled') untrack();
   } catch { /* نحاول لاحقاً */ }
 }
@@ -474,8 +491,10 @@ async function load(silent = false) {
   try {
     const r = await rpc('public_menu', { p_slug: slug });
     loadedAt = Date.now();
-    if (!r.found) { stateMsg('🔍', 'المنيو غير موجود', 'تأكد من الرابط أو امسح الرمز من جديد.'); return; }
-    if (!r.open) { data = null; stateMsg('☕', r.cafe.name, 'المنيو متوقف مؤقتاً. اسأل الموظف عن الأصناف.'); return; }
+    if (!r.found) { stateMsg('', 'الصفحة غير موجودة', 'تأكد من الرابط أو امسح الرمز من جديد.'); return; }
+    KIND = KT[r.cafe.kind] ? r.cafe.kind : 'warehouse' === r.cafe.kind || 'school' === r.cafe.kind ? 'none' : 'cafe';
+    if (KIND === 'none') { data = null; stateMsg('', r.cafe.name, 'هذه الصفحة غير متاحة للزبائن. تواصل مع النشاط مباشرة.'); return; }
+    if (!r.open) { data = null; stateMsg('', r.cafe.name, `${K().noun} متوقف مؤقتاً. اسأل الموظف.`); return; }
     // تحديث صامت: نحافظ على مكان التمرير والبحث والسلة
     const y = scrollY;
     data = r;
@@ -581,7 +600,7 @@ document.addEventListener('visibilitychange', () => {
 // تغيّرت الشبكة (مثلاً اتصل الزبون بواي فاي المقهى)
 addEventListener('online', () => { if (wifiBlocked) load(true); });
 
-if (!slug) stateMsg('🔍', 'المنيو غير موجود', 'امسح رمز QR الموجود على الطاولة.');
+if (!slug) stateMsg('', 'الصفحة غير موجودة', 'امسح رمز QR الذي أعطاك إياه النشاط.');
 else {
   loadCart();
   // رابط البطاقة: منحفظها ومنشيلها من العنوان (حتى لو حدا صوّر الشاشة أو شارك الرابط)

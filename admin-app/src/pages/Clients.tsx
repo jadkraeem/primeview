@@ -4,7 +4,7 @@
 // =========================================================
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarPlus, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { CalendarPlus, CirclePause, CirclePlay, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { errText, sb } from '../lib/supabase';
 import { daysLeft, digits, fmtDay } from '../lib/format';
 import { isSoon, KINDS, SOON_DAYS, useBusinessData, type Client } from '../lib/business';
@@ -14,9 +14,9 @@ import { PageHead, Seg } from '../ui/kit';
 import { Spinner } from '../ui/states';
 import { useToast } from '../ui/toast';
 
-const STATE: Record<Client['state'], [string, string]> = { active: ['فعّال', 'is-ok'], grace: ['فترة سماح', 'is-warn'], expired: ['مقفول', 'is-bad'], none: ['بلا اشتراك', 'is-bad'] };
+const STATE: Record<Client['state'], [string, string]> = { suspended: ['موقوف', 'is-bad'], active: ['فعّال', 'is-ok'], grace: ['فترة سماح', 'is-warn'], expired: ['مقفول', 'is-bad'], none: ['بلا اشتراك', 'is-bad'] };
 type Filter = 'all' | 'active' | 'soon' | 'off';
-const match = (c: Client, f: Filter) => f === 'all' || (f === 'active' ? c.state === 'active' : f === 'soon' ? isSoon(c) || c.state === 'grace' : c.state === 'expired' || c.state === 'none');
+const match = (c: Client, f: Filter) => f === 'all' || (f === 'active' ? c.state === 'active' : f === 'soon' ? isSoon(c) || c.state === 'grace' : c.state === 'expired' || c.state === 'none' || c.state === 'suspended');
 
 export default function Clients() {
   const { clients, reload } = useBusinessData();
@@ -69,6 +69,19 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
     if (error) { toast(errText(error), true); return; }
     toast('تم التجديد ✓'); reload();
   }
+  /** إيقاف: يُقفل الحساب فوراً وتُحفظ مدته المتبقية. استئناف: تعود المدة كما كانت */
+  async function suspend(on: boolean) {
+    const ok = await dialogs.confirm(on
+      ? `إيقاف «${c.name}» الآن؟ يُقفل البرنامج والمنيو العام عنده فوراً (مع فروعه)، وتبقى بياناته كلها. تُحفظ مدته المتبقية ويمكنك الاستئناف في أي وقت.`
+      : `استئناف «${c.name}»؟ يعود كل شيء إلى العمل، وتُعاد إليه مدته المتبقية${c.paused_days ? ` (${c.paused_days} ${c.paused_days === 1 ? 'يوم' : c.paused_days <= 10 ? 'أيام' : 'يوماً'})` : ''}.`,
+      { ok: on ? 'إيقاف' : 'استئناف', danger: on });
+    if (!ok) return;
+    setBusy(true);
+    const { error } = await sb.rpc('pv_suspend_cafe', { p_cafe: c.id, p_on: on });
+    setBusy(false);
+    if (error) { toast(errText(error), true); return; }
+    toast(on ? `أُوقف «${c.name}» ✓` : `استؤنف «${c.name}» ✓`); reload();
+  }
   async function kind(k: string) {
     setBusy(true);
     const { error } = await sb.rpc('pv_set_cafe_kind', { p_cafe: c.id, p_kind: k });
@@ -80,13 +93,16 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
     <article className={`card rec${parent ? ' is-branch' : ''}`}>
       <div className="rec-head"><b>{c.name}</b>{parent && <span className="badge">فرع {parent.name}</span>}<span className="spacer" /><span className={`badge ${tone}`}>{label}</span></div>
       <p className="rec-meta">{c.owner && <span dir="ltr" className="ellip">{c.owner}</span>}{c.order_ref && <span className="num muted">{c.order_ref}</span>}</p>
-      <p>ينتهي: <b>{fmtDay(c.ends_at)}</b>{c.state === 'active' && left <= SOON_DAYS && <span className="tone-warn"> · بقي {left} {left === 1 ? 'يوم' : left === 2 ? 'يومان' : left <= 10 ? 'أيام' : 'يوماً'}</span>}</p>
+      {c.state === 'suspended' ? <p className="tone-bad">موقوف منذ {fmtDay(c.suspended_at)} · تبقى له <b>{c.paused_days ?? 0} {c.paused_days === 1 ? 'يوم' : (c.paused_days ?? 0) <= 10 ? 'أيام' : 'يوماً'}</b> عند الاستئناف</p> : <p>ينتهي: <b>{fmtDay(c.ends_at)}</b>{c.state === 'active' && left <= SOON_DAYS && <span className="tone-warn"> · بقي {left} {left === 1 ? 'يوم' : left === 2 ? 'يومان' : left <= 10 ? 'أيام' : 'يوماً'}</span>}</p>}
       <ul className="tags">{Object.entries(c.modules).map(([id, q]) => <li key={id}>{nameOf(id)}{q > 1 ? ` × ${q}` : ''}</li>)}</ul>
       {!parent && <label className="field"><span>نوع النشاط</span><select className="input input-sm" disabled={busy} value={c.kind || 'cafe'} onChange={(e) => kind(e.target.value)}>{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
       <div className="row row-start">
-        <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(1)}><CalendarPlus size={15} /> شهر</button>
-        <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(12)}><CalendarPlus size={15} /> سنة</button>
+        {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(1)}><CalendarPlus size={15} /> شهر</button>}
+        {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(12)}><CalendarPlus size={15} /> سنة</button>}
         <button className="btn btn-sm" type="button" onClick={onMods}><SlidersHorizontal size={15} /> الأدوات</button>
+        {!parent && (c.state === 'suspended'
+          ? <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={() => suspend(false)}><CirclePlay size={15} /> استئناف</button>
+          : <button className="btn btn-sm btn-ghost-danger" type="button" disabled={busy} onClick={() => suspend(true)}><CirclePause size={15} /> إيقاف</button>)}
       </div>
     </article>
   );

@@ -114,3 +114,4 @@ body:has(.save-bar) .toasts { bottom: 90px; }
 @media (pointer: coarse) {
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]), select, textarea { font-size: 16px !important; }
 }
+.btn-ghost-danger:hover { border-color: var(--bad); color: var(--bad); }
