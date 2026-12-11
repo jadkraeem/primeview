@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هوية PrimeCash — برايم كاش</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+  /* لوحة هوية برايم كاش: نفس ألوان وخط PrimeView، علامة خاصة بالمنتج */
+  :root {
+    --grad: linear-gradient(120deg, #0e9f6e 0%, #2bb3a3 50%, #5bbfe9 100%);
+    --emerald: #0e9f6e; --emerald-ink: #0a7552; --teal: #2bb3a3; --sky: #5bbfe9;
+    --paper: #f6efe3; --paper-2: #fffaf2; --ink: #1b2b2c; --ink-2: #66675c; --line: #e3d6bf;
+    --night: #0c1719; --night-2: #102125; --deep: #0a1315;
+    --head: 'Readex Pro', 'IBM Plex Sans Arabic', sans-serif; --body: 'IBM Plex Sans Arabic', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--body); background: var(--paper); color: var(--ink); padding: 40px 24px 56px; }
+  .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+  header h1 { font-family: var(--head); font-size: 28px; font-weight: 700; }
+  header p { color: var(--ink-2); margin-top: 6px; line-height: 1.8; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+  .card { background: var(--paper-2); border: 1px solid var(--line); border-radius: 22px; padding: 28px; min-height: 220px;
+          display: grid; place-items: center; position: relative; }
+  .card.dark { background: var(--night); border-color: #1d3236; color: var(--paper); }
+  .card.wide { grid-column: 1 / -1; }
+  .tag { position: absolute; inset-block-start: 14px; inset-inline-start: 16px; font-size: 12px; color: var(--ink-2); }
+  .dark .tag { color: #8fa7a6; }
+
+  /* العلامة */
+  .mark { width: 96px; aspect-ratio: 1; display: block; }
+  .mark.xl { width: 168px; }
+  .mark.sm { width: 40px; }
+
+  /* الشعار الكتابي: Prime عادي + Cash بالتدرّج، مثل PrimeView */
+  .lockup { display: flex; align-items: center; gap: 16px; }
+  .word { font-family: var(--head); font-weight: 700; font-size: 46px; direction: ltr; letter-spacing: .2px; line-height: 1; }
+  .word b, .ar b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ar { font-family: var(--head); font-weight: 700; font-size: 30px; line-height: 1.3; }
+  .sub { font-size: 13px; color: var(--ink-2); margin-top: 6px; letter-spacing: .3px; }
+  .dark .sub { color: #8fa7a6; }
+  .stack { display: grid; gap: 4px; }
+  .lockup.ltr { direction: ltr; } .lockup.ltr .sub { text-align: start; }
+
+  .sizes { display: flex; align-items: end; gap: 22px; }
+  .sizes .mark:nth-child(1) { width: 128px; } .sizes .mark:nth-child(2) { width: 64px; }
+  .sizes .mark:nth-child(3) { width: 40px; } .sizes .mark:nth-child(4) { width: 24px; }
+
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; width: 100%; }
+  .sw { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .sw i { display: block; height: 70px; }
+  .sw span { display: block; padding: 8px 10px; font-size: 12px; direction: ltr; text-align: start; }
+
+  .credit { text-align: center; color: var(--ink-2); font-size: 13px; }
+  .credit b { font-family: var(--head); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PrimeCash — برايم كاش</h1>
+    <p>برنامج المحاسبة والكاشير من PrimeView. العلامة: مربّع PrimeView بتدرّجه الزمردي السماوي، وفي داخله عملة بيج عليها ثلاثة أعمدة صاعدة (المبيعات والأرباح).</p>
+  </header>
+
+  <div class="grid">
+    <div class="card"><span class="tag">العلامة</span><img class="mark xl" src="../../assets/primecash/mark.svg" alt=""></div>
+    <div class="card dark"><span class="tag">على الخلفية الداكنة</span><img class="mark xl" src="../../assets/primecash/mark.svg" alt=""></div>
+
+    <div class="card wide"><span class="tag">الشعار الكامل</span>
+      <div class="lockup ltr"><img class="mark" src="../../assets/primecash/mark.svg" alt="">
+        <div class="stack"><div class="word">Prime<b>Cash</b></div><div class="sub">by PrimeView · برايم فيو</div></div></div>
+    </div>
+
+    <div class="card dark wide"><span class="tag">الشعار الكامل على الداكن</span>
+      <div class="lockup ltr"><img class="mark" src="../../assets/primecash/mark.svg" alt="">
+        <div class="stack"><div class="word">Prime<b>Cash</b></div><div class="sub">by PrimeView · برايم فيو</div></div></div>
+    </div>
+
+    <div class="card"><span class="tag">بالعربية</span>
+      <div class="lockup"><img class="mark" src="../../assets/primecash/mark.svg" alt="">
+        <div class="stack"><div class="ar">برايم <b>كاش</b></div><div class="sub">محاسبة وكاشير · من برايم فيو</div></div></div>
+    </div>
+    <div class="card dark"><span class="tag">بالعربية على الداكن</span>
+      <div class="lockup"><img class="mark" src="../../assets/primecash/mark.svg" alt="">
+        <div class="stack"><div class="ar">برايم <b>كاش</b></div><div class="sub">محاسبة وكاشير · من برايم فيو</div></div></div>
+    </div>
+
+    <div class="card"><span class="tag">الأحجام (أيقونة التطبيق ← أيقونة المتصفح)</span>
+      <div class="sizes"><img class="mark" src="../../assets/primecash/mark.svg" alt=""><img class="mark" src="../../assets/primecash/mark.svg" alt=""><img class="mark" src="../../assets/primecash/mark.svg" alt=""><img class="mark" src="../../assets/primecash/mark.svg" alt=""></div>
+    </div>
+    <div class="card wide"><span class="tag">العائلة: الشركة والمنتج</span>
+      <div class="lockup ltr"><img class="mark sm" src="../../assets/favicon.svg" alt=""><div class="word" style="font-size:26px">Prime<b>View</b></div>
+        <span style="width:1px;height:34px;background:var(--line)"></span>
+        <img class="mark sm" src="../../assets/primecash/mark.svg" alt=""><div class="word" style="font-size:26px">Prime<b>Cash</b></div></div>
+    </div>
+
+    <div class="card wide"><span class="tag">الألوان (نفس ألوان PrimeView)</span>
+      <div class="swatches">
+        <div class="sw"><i style="background:#0e9f6e"></i><span>Emerald #0E9F6E</span></div>
+        <div class="sw"><i style="background:#2bb3a3"></i><span>Teal #2BB3A3</span></div>
+        <div class="sw"><i style="background:#5bbfe9"></i><span>Sky #5BBFE9</span></div>
+        <div class="sw"><i style="background:#0a7552"></i><span>Emerald ink #0A7552</span></div>
+        <div class="sw"><i style="background:#f6efe3"></i><span>Paper #F6EFE3</span></div>
+        <div class="sw"><i style="background:#0c1719"></i><span>Night #0C1719</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="credit" dir="ltr">Powered by jad_kraeem · <b>PrimeView برايم فيو</b></p>
+</div>
+</body>
+</html>
