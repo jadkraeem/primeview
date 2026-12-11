@@ -24,6 +24,21 @@ const F = (k, label, type = 'text', extra = {}) => ({ k, label, type, ...extra }
 
 const SECTIONS = [
   {
+    key: 'primecash', icon: '💳', title: 'برايم كاش',
+    link: { href: '/primecash/', label: 'فتح برايم كاش ↗' },
+    hint: 'إعدادات برنامج البيع والمحاسبة. تظهر عند العملاء فور الحفظ. نوع نشاط كل عميل يُختار من «المقاهي المشتركة».',
+    fields: [
+      F('tagline', 'الوصف تحت الشعار في شاشة الدخول', 'text', { wide: true }),
+      F('notice', 'رسالة لكل المستخدمين', 'textarea', { wide: true, hint: 'تظهر أعلى البرنامج عند كل العملاء، مثل: «صيانة الليلة من 2 إلى 3». اتركها فارغة لإخفائها.' }),
+      F(['kinds', 'cafe'], 'متاح للبيع: مقهى', 'check'),
+      F(['kinds', 'restaurant'], 'متاح للبيع: مطعم', 'check'),
+      F(['kinds', 'shop'], 'متاح للبيع: محل تجاري', 'check'),
+      F(['kinds', 'flowers'], 'متاح للبيع: محل ورود وهدايا', 'check'),
+      F(['kinds', 'warehouse'], 'متاح للبيع: مستودع', 'check'),
+      F(['kinds', 'school'], 'متاح للبيع: مدرسة أو معهد', 'check'),
+    ],
+  },
+  {
     key: 'brand', icon: '✨', title: 'الواجهة الأولى',
     fields: [
       F('tagline', 'العنوان الكبير', 'text', { wide: true }),
@@ -188,7 +203,7 @@ function listHTML(sec, list) {
 
 function sectionHTML(sec) {
   return `<section class="panel" id="sec-${esc(sec.key)}" data-sec="${esc(sec.key)}">
-    <div class="panel-head"><h2>${sec.icon} ${esc(sec.title)}</h2></div>
+    <div class="panel-head"><h2>${sec.icon} ${esc(sec.title)}</h2>${sec.link ? `<a class="btn btn-ghost btn-sm" href="${esc(sec.link.href)}" target="_blank" rel="noopener">${esc(sec.link.label)}</a>` : ''}</div>
     ${sec.hint ? `<p class="panel-hint">${esc(sec.hint)}</p>` : ''}
     ${sec.fields ? `<div class="fields">${sec.fields.map((f) => fieldHTML(f, [sec.key])).join('')}</div>` : ''}
     ${(sec.lists || []).map((l) => listHTML(sec, l)).join('')}
@@ -248,6 +263,8 @@ async function saveOrder(el) {
 // المنصة: تفعيل الطلبات بكود، والمقاهي المشتركة (تجديد وتعديل الوحدات)
 // ---------------------------------------------------------
 const APP_URL = new URL('app/', location.href).href;
+// أنواع النشاط في برايم كاش (نفس القائمة في القاعدة pv_0029)
+const KINDS = { cafe: 'مقهى', restaurant: 'مطعم', shop: 'محل تجاري', flowers: 'محل ورود وهدايا', warehouse: 'مستودع', school: 'مدرسة أو معهد' };
 const STATE = { active: ['فعّال', 'ok'], grace: ['فترة سماح', 'warn'], expired: ['مقفول', 'bad'], none: ['بدون اشتراك', 'bad'] };
 let cafes = [];
 const modName = (id) => (state?.builder?.modules || []).find((m) => m.id === id)?.name || id;
@@ -292,6 +309,7 @@ function cafesHTML() {
     const [label, tone] = STATE[c.state] || STATE.none;
     return `<article class="item cafe" data-cafe="${esc(c.id)}">
       <div class="item-head"><b>${esc(c.name)}</b><span class="state ${tone}">${label}</span></div>
+      ${c.parent_id ? '' : `<label class="field kind-pick">نوع النشاط في برايم كاش<select class="input" data-kind>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${(c.kind || 'cafe') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`}
       <p class="order-meta"><span dir="ltr">${esc(c.owner || '')}</span>${c.order_ref ? `<span>${esc(c.order_ref)}</span>` : ''}<span>ينتهي: <b>${esc(fmtDay(c.ends_at))}</b></span></p>
       <ul class="order-items">${Object.entries(c.modules || {}).map(([id, q]) => `<li>${esc(modName(id))}${q > 1 ? ` × ${esc(q)}` : ''}</li>`).join('')}</ul>
       <div class="order-actions">
@@ -308,6 +326,17 @@ async function loadCafes() {
   if (error) { toast(`تعذّر تحميل المقاهي: ${error.message}`, true); return; }
   cafes = data || [];
   const panel = $('#sec-cafes'); if (panel) panel.innerHTML = cafesHTML();
+}
+/** نوع النشاط: يُحفظ فوراً (للنشاط وفروعه) */
+async function saveKind(sel) {
+  const id = sel.closest('[data-cafe]').dataset.cafe;
+  const c = cafes.find((x) => x.id === id);
+  sel.disabled = true;
+  const { error } = await sb.rpc('pv_set_cafe_kind', { p_cafe: id, p_kind: sel.value });
+  sel.disabled = false;
+  if (error) { toast(`تعذّر الحفظ: ${error.message}`, true); sel.value = c?.kind || 'cafe'; return; }
+  if (c) c.kind = sel.value;
+  toast(`صار نوع «${c?.name || ''}»: ${KINDS[sel.value]} ✓`);
 }
 async function renewCafe(id, months) {
   const c = cafes.find((x) => x.id === id);
@@ -595,6 +624,7 @@ $('#editor').addEventListener('click', (e) => {
   onClick(e);
 });
 $('#editor').addEventListener('change', (e) => { if (e.target.matches('[data-ostatus], [data-onote]')) saveOrder(e.target); });
+$('#editor').addEventListener('change', (e) => { if (e.target.matches('[data-kind]')) saveKind(e.target); });
 $('#saveBtn').addEventListener('click', save);
 $('#themeBtn').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

@@ -97,6 +97,7 @@ body.admin { min-height: 100vh; }
   .admin-actions { width: 100%; }
   .admin-actions .btn { flex: 1; white-space: nowrap; padding-inline: 10px; }
   .admin-actions #saveBtn { flex-basis: 100%; order: 5; }
+  .admin-actions .pc-link { flex-basis: 100%; order: 4; }
 }
 
 /* ---------- طلبات الحاسبة ---------- */
@@ -131,3 +132,10 @@ body.admin { min-height: 100vh; }
 .mod-pick label { display: flex; align-items: center; gap: 10px; }
 .mod-pick .qty { width: 90px; min-height: 38px; margin-inline-start: auto; }
 
+
+/* زر برايم كاش في شريط الإعدادات */
+.pc-link { gap: 6px; }
+.pc-link img { border-radius: 5px; }
+
+/* نوع النشاط في بطاقة العميل */
+.kind-pick { margin: 8px 0 4px; max-width: 320px; }

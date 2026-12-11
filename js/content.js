@@ -149,6 +149,14 @@ export const DEFAULT_CONTENT = {
     email: '',
     social: { instagram: 'https://www.instagram.com/primeview_sy/', facebook: 'https://www.facebook.com/share/1CGFDzJj2e/', tiktok: '' },
   },
+
+  // برايم كاش (برنامج البيع والمحاسبة): يقرأ هذه الإعدادات عند فتحه
+  primecash: {
+    tagline: 'نظام البيع والمحاسبة لأعمالك',
+    notice: '',
+    // أنواع النشاط المعروضة للبيع الآن
+    kinds: { cafe: true, restaurant: true, shop: false, flowers: false, warehouse: false, school: false },
+  },
 };
 
 /** الباقات المحفوظة بالقاعدة قبل الحاسبة ما فيها «modules»: بنكمّلها من الافتراضي بالاسم (بدون ما نغيّر أسعارها). */

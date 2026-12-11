@@ -213,3 +213,12 @@ label.btn { cursor: pointer; }
 /* روابط السياسات وسطر الموافقة في بطاقات الدخول والتفعيل */
 .legal-line { margin: 0; text-align: center; font-size: .85rem; line-height: 1.7; color: var(--muted); }
 .legal-line a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* رابط برايم كاش في الشاشة الرئيسية */
+.pc-open { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border-radius: var(--r-sm);
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); text-decoration: none; transition: box-shadow .2s, transform .15s; }
+.pc-open:hover { box-shadow: inset 0 0 0 1px var(--emerald); transform: translateY(-1px); }
+.pc-open img { flex-shrink: 0; border-radius: 12px; }
+.pc-open > span:not(.pc-go) { display: grid; flex: 1; min-width: 0; }
+.pc-open small { color: var(--muted); font-size: 13px; }
+.pc-go { font-size: 20px; color: var(--emerald); }

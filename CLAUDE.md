@@ -40,3 +40,7 @@ Website of PrimeView, our website and app design company (global-company standar
 - Wide tables scroll inside their own frame (`overflow-x: auto`); decorative bleed (tapes, big words) is clipped at the root (`html { overflow-x: clip }`).
 - Phone-only layouts (full-width buttons, stacked headers) go in `max-width: 600px`, not in the tablet breakpoint.
 - Before shipping, run [tools/responsive-check.js](tools/responsive-check.js) (Puppeteer, 12 widths; `?login=<role>` for local demo quick-login, `#tabs` to visit every cashier tab) and look at tablet + laptop screenshots too.
+
+## PrimeCash link (2026-12-11)
+- PrimeCash = separate repo Desktop/primecash (React+TS+Vite, see its CLAUDE.md), live /primecash/, same Supabase + auth storageKey `pv-app-auth`.
+- Admin section `primecash` in js/admin.js SECTIONS (content key `primecash`: tagline, notice, kinds{}) — PrimeCash reads it from pv_content. cafes.kind (pv_0029) set via pv_set_cafe_kind (admin only, applies to branches too); my_cafes/pv_list_cafes return kind.
