@@ -410,8 +410,8 @@ function showCard(animate = false) {
     <div class="rc-sep"></div>
     <div class="rc-stamps" style="grid-template-columns:repeat(${Math.ceil(c.needed / Math.ceil(c.needed / 5))},1fr)" role="img" aria-label="${fmtNum(c.stamps)} من ${fmtNum(c.needed)} ${F.many}">${Array.from({ length: c.needed }, (_, i) => `<i class="${i < have ? 'on' : ''}">${i < have ? glyph(F.glyph, 'gl') : fmtNum(i + 1)}</i>`).join('')}</div>
     <div class="rc-sep"></div>
-    ${c.ready ? `<p class="track-msg">${glyph('gift', 'gl inl')} مكافأتك جاهزة: ${esc(c.reward)}! أخبر ${F.staff}.</p>`
-      : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? F.one : F.many}</b></div><div class="rc-row"><span>المكافأة</span><b>${esc(c.reward)}</b></div>`}
+    ${c.ready ? `<p class="track-msg">${glyph('gift', 'gl inl')} مكافأتك جاهزة! أخبر ${F.staff}.</p>`
+      : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? F.one : F.many}</b></div>`}
     ${c.rewards ? `<div class="rc-row"><span>مكافآت حصلت عليها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
     <div class="rc-sep"></div>
     <p style="text-align:center;opacity:.75">${F.rule}. اطلب من هذا الجوال، أو أعطِ رقمك لـ${F.staff}.</p>
