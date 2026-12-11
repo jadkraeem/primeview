@@ -38,6 +38,8 @@ const CHECK: Record<string, (v: Json | undefined) => string | null> = {
   primecash: (v) => {
     const list = rows((v as Row)?.addons);
     const free = list.find((a) => !Array.isArray(a.kinds) || !a.kinds.length);
+    const days = Number((((v as Row)?.trial || {}) as Row).days ?? 7);
+    if (!Number.isInteger(days) || days < 1 || days > 30) return 'التجربة المجانية: عدد الأيام من 1 إلى 30.';
     const ids = list.map((a) => s(a.id)), plans = rows((v as Row)?.plans);
     for (const [i, p] of plans.entries()) {
       const id = s(p.id), mods = (Array.isArray(p.modules) ? p.modules : []).map(String), name = s(p.name) || `رقم ${i + 1}`;

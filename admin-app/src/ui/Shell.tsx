@@ -41,8 +41,8 @@ export default function Shell({ onSignOut }: { onSignOut: () => void }) {
   const biz = useBusinessData();
   const [open, setOpen] = useState(false);
   const area = areaOf(loc.pathname);
-  const fresh = { companyOrders: biz.companyOrders.filter((o) => o.status === 'new').length, cashOrders: biz.cashOrders.filter((o) => o.status === 'new').length };
-  const areaFresh: Record<Area, number> = { company: fresh.companyOrders, primecash: fresh.cashOrders };
+  const fresh = { companyOrders: biz.companyOrders.filter((o) => o.status === 'new').length, cashOrders: biz.cashOrders.filter((o) => o.status === 'new').length, trialOrders: biz.trialOrders.filter((o) => o.status === 'new').length };
+  const areaFresh: Record<Area, number> = { company: fresh.companyOrders, primecash: fresh.cashOrders + fresh.trialOrders };
   const title = AREAS[area].nav.find((n) => n.to === loc.pathname)?.label || AREAS[area].label;
 
   // eslint-disable-next-line react/set-state-in-effect
@@ -52,6 +52,14 @@ export default function Shell({ onSignOut }: { onSignOut: () => void }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
+
+  // نقرة على إشعار واللوحة مفتوحة: إلى شاشته مع أحدث البيانات
+  const reloadBiz = biz.reload;
+  useEffect(() => {
+    const on = (e: MessageEvent) => { if (e.data?.type === 'pv-open') { nav(`/${e.data.path || ''}`); reloadBiz(); } };
+    navigator.serviceWorker?.addEventListener('message', on);
+    return () => navigator.serviceWorker?.removeEventListener('message', on);
+  }, [nav, reloadBiz]);
 
   async function out() {
     if (dirty.length && !await dialogs.confirm('لديك تغييرات غير محفوظة. تخرج دون حفظها؟', { ok: 'خروج دون حفظ' })) return;

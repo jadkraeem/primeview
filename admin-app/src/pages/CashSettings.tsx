@@ -15,6 +15,9 @@ export function CashSettings() {
       <Panel title="شاشة الدخول وصفحة الطلب">
         <Fields base={['primecash']} fields={[{ k: 'tagline', label: 'الوصف تحت الشعار', wide: true }]} />
       </Panel>
+      <Panel title="التجربة المجانية" hint="زر «جرّب مجاناً» في صفحة الدخول وصفحة الطلب: ينشئ الزائر حسابه ويدخل فوراً، ويصلك رقمه في «الحسابات التجريبية». تجربة واحدة لكل رقم جوال.">
+        <Fields base={['primecash']} fields={[{ k: ['trial', 'on'], label: 'متاحة للزوار', type: 'check' }, { k: ['trial', 'days'], label: 'عدد الأيام (من 1 إلى 30)', type: 'number' }]} />
+      </Panel>
       <Panel title="أنواع النشاط المتاحة للبيع" hint="النوع غير المفعّل يختفي من صفحة الطلب فقط، ولا يتأثر العملاء الحاليون.">
         <Fields base={['primecash']} fields={Object.entries(KINDS).map(([k, l]) => ({ k: ['kinds', k], label: l, type: 'check' as const }))} />
       </Panel>

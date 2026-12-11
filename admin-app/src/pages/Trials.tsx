@@ -164,13 +164,20 @@ function AccessModal({ a, onClose }: { a: Access; onClose: () => void }) {
 }
 
 function TrialCard({ c, now, onAccess }: { c: Client; now: number; onAccess: (a: Access) => void }) {
-  const { patchClient, reload } = useBusinessData();
+  const { patchClient, patchOrder, trialOrders, reload } = useBusinessData();
+  const lead = trialOrders.find((o) => o.ref === c.order_ref), phone = digits(lead?.phone);
   const dialogs = useDialogs();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [box, setBox] = useState<'time' | 'buy' | null>(null);
   const left = leftText(c.ends_at, now);
 
+  /** من بدأ بنفسه: فتح محادثته يعني أننا تواصلنا معه */
+  async function contacted() {
+    if (!lead || lead.status !== 'new') return;
+    const { error } = await sb.from('pv_orders').update({ status: 'contacted' }).eq('id', lead.id);
+    if (!error) patchOrder(lead.id, { status: 'contacted' });
+  }
   async function setTime(minutes: number) {
     setBusy(true);
     const { data, error } = await sb.rpc('pv_trial_set', { p_cafe: c.id, p_minutes: minutes });
@@ -186,13 +193,15 @@ function TrialCard({ c, now, onAccess }: { c: Client; now: number; onAccess: (a:
     setBusy(false);
   }
   return (
-    <article className="card rec">
-      <div className="rec-head"><b>{c.name}</b><span className="spacer" /><span className={`badge ${left ? 'is-ok' : 'is-bad'}`}>{left ? 'يعمل' : 'انتهى'}</span></div>
+    <article className={`card rec${lead?.status === 'new' ? ' is-new' : ''}`}>
+      <div className="rec-head"><b>{c.name}</b><span className="spacer" />{lead?.status === 'new' && <span className="badge is-gold">لم تتواصل معه</span>}<span className={`badge ${left ? 'is-ok' : 'is-bad'}`}>{left ? 'يعمل' : 'انتهى'}</span></div>
       <p className="rec-meta"><span className="badge">{KINDS[c.kind || 'cafe']}</span><span dir="ltr" className="ellip">{c.owner}</span></p>
       <p>{left ? <><b>{left}</b> <span className="muted">· حتى {fmtDateTime(c.ends_at!)}</span></> : <span className="muted">انتهى {fmtDateTime(c.ends_at!)}</span>}</p>
+      {lead && <p className="rec-note">بدأ التجربة بنفسه: <b>{lead.name || 'بيانات محذوفة'}</b></p>}
       <div className="row row-start">
+        {phone && <a className="btn btn-primary btn-sm" href={`https://wa.me/${phone.startsWith('09') ? `963${phone.slice(1)}` : phone.replace(/^00/, '')}`} target="_blank" rel="noopener" onClick={contacted}><MessageCircle size={15} /> <span dir="ltr">{lead!.phone}</span></a>}
         <button className="btn btn-sm" type="button" disabled={busy} onClick={() => setBox('time')}><TimerReset size={15} /> {left ? 'تغيير المدة' : 'تشغيل من جديد'}</button>
-        <button className="btn btn-sm" type="button" disabled={busy} onClick={password}><KeyRound size={15} /> كلمة مرور جديدة</button>
+        {!lead && <button className="btn btn-sm" type="button" disabled={busy} onClick={password}><KeyRound size={15} /> كلمة مرور جديدة</button>}
         <button className="btn btn-sm" type="button" disabled={busy} onClick={() => setBox('buy')}><ShoppingCart size={15} /> تحويل إلى اشتراك</button>
         {left && <button className="btn btn-sm" type="button" disabled={busy} onClick={async () => { if (await dialogs.confirm(`إيقاف «${c.name}» الآن؟ يُقفل فوراً، وتبقى بياناته ويمكنك تشغيله من جديد.`, { ok: 'إيقاف' })) setTime(0); }}><CircleStop size={15} /> إيقاف</button>}
       </div>

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 
 export type Area = 'company' | 'primecash';
-export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: 'companyOrders' | 'cashOrders'; keys?: string[] }
+export interface NavItem { to: string; label: string; icon: LucideIcon; badge?: 'companyOrders' | 'cashOrders' | 'trialOrders'; keys?: string[] }
 
 export const AREAS: Record<Area, { label: string; home: string; nav: NavItem[] }> = {
   company: {
@@ -28,7 +28,7 @@ export const AREAS: Record<Area, { label: string; home: string; nav: NavItem[] }
     nav: [
       { to: '/primecash', label: 'نظرة عامة', icon: LayoutDashboard },
       { to: '/primecash/clients', label: 'العملاء والاشتراكات', icon: Store },
-      { to: '/primecash/trials', label: 'الحسابات التجريبية', icon: Clock },
+      { to: '/primecash/trials', label: 'الحسابات التجريبية', icon: Clock, badge: 'trialOrders' },
       { to: '/primecash/orders', label: 'طلبات الاشتراك', icon: Inbox, badge: 'cashOrders' },
       { to: '/primecash/plans', label: 'الباقات', icon: BadgeDollarSign, keys: ['primecash'] },
       { to: '/primecash/addons', label: 'الإضافات والأسعار', icon: Boxes, keys: ['primecash'] },

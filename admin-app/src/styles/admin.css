@@ -104,3 +104,8 @@ body:has(.save-bar) .toasts { bottom: 90px; }
 .access > div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--bg-2); min-width: 0; }
 .access dt { color: var(--muted); font-size: 13px; min-width: 82px; }
 .access dd { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; text-align: start; }
+
+/* إشعارات المدير */
+.push-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; margin-top: 16px; }
+.push-box > svg { color: var(--brand); flex-shrink: 0; }
+.push-box > span { display: grid; flex: 1 1 220px; min-width: 0; }

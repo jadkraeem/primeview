@@ -11,7 +11,7 @@ export const STATUS: Record<string, string> = { new: 'جديد', contacted: 'ت�
 
 export interface Order {
   id: number; ref: string; created_at: string; name: string | null; phone: string | null; business: string | null; note: string | null;
-  items: Array<{ id?: string; name: string; qty: number }> | null; setup: number; monthly: number; status: string; admin_note: string | null; kind: string | null;
+  items: Array<{ id?: string; name: string; qty: number }> | null; setup: number; monthly: number; status: string; admin_note: string | null; kind: string | null; trial?: boolean;
 }
 export interface Client {
   id: string; slug: string; name: string; created_at: string; kind: string | null; parent_id: string | null; owner: string | null;
@@ -24,6 +24,8 @@ interface Value {
   orders: Order[] | null; error: string;
   /** المشتركون فعلاً. التجريبيون في trials كي لا يختلطوا بالأرقام */
   clients: Client[] | null; trials: Client[] | null;
+  /** من بدأ تجربته بنفسه (اسمه ورقمه). يظهر مع حسابه في «الحسابات التجريبية» لا بين طلبات الاشتراك */
+  trialOrders: Order[];
   companyOrders: Order[]; cashOrders: Order[];
   reload: () => Promise<void>;
   patchOrder: (id: number, p: Partial<Order>) => void;
@@ -53,7 +55,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Value>(() => ({
     orders, error, reload,
     clients: all && all.filter((c) => !c.trial), trials: all && all.filter((c) => c.trial),
-    companyOrders: (orders || []).filter((o) => !o.kind), cashOrders: (orders || []).filter((o) => !!o.kind),
+    companyOrders: (orders || []).filter((o) => !o.kind), cashOrders: (orders || []).filter((o) => !!o.kind && !o.trial), trialOrders: (orders || []).filter((o) => o.trial),
     patchOrder: (id, p) => setOrders((l) => l && l.map((o) => (o.id === id ? { ...o, ...p } : o))),
     patchClient: (id, p) => setClients((l) => l && l.map((c) => (c.id === id ? { ...c, ...p } : c))),
   }), [orders, all, error, reload]);

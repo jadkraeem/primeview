@@ -5,6 +5,7 @@ import { isSoon, KINDS, useBusinessData, type Client } from '../lib/business';
 import { daysLeft, fmtDateTime, fmtDay } from '../lib/format';
 import { CashMark } from '../ui/brand';
 import { PageHead, Stat } from '../ui/kit';
+import { PushBox } from '../ui/PushBox';
 import { Spinner } from '../ui/states';
 
 const isNew = (o: { status: string }) => o.status === 'new';
@@ -32,6 +33,7 @@ export function CompanyOverview() {
           </span>
           <ArrowLeft size={20} aria-hidden />
         </Link>
+        <PushBox />
         <section className="section">
           <h3>آخر طلبات التصميم</h3>
           {!open.length ? <p className="empty">لا توجد طلبات قيد المتابعة.</p> : (
@@ -60,6 +62,7 @@ export function CashOverview() {
         <Stat label="حسابات تجريبية تعمل" value={(trials || []).filter((c) => c.state === 'active' && !c.parent_id).length} to="/primecash/trials" />
         <Stat label="طلبات جديدة" value={fresh} to="/primecash/orders" tone={fresh ? 'brand' : undefined} />
       </div>
+      <PushBox />
       <section className="section">
         <h3>تجديدات قريبة</h3>
         {!due.length ? <p className="empty">لا يوجد اشتراك ينتهي قريباً.</p> : (

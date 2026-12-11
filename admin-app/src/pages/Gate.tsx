@@ -8,6 +8,7 @@ import { errText, sb } from '../lib/supabase';
 import { CAPTCHA_FAIL, isCaptchaError } from '../lib/captcha';
 import { AuthPage, digitsOf, useCaptcha } from '../ui/auth';
 import { Logo } from '../ui/brand';
+import { pushForget } from '../ui/PushBox';
 import { Spinner, StateBox } from '../ui/states';
 
 type Step = 'loading' | 'login' | 'denied' | 'mfa' | 'ready' | 'error';
@@ -35,7 +36,7 @@ export default function Gate({ children }: { children: (signOut: () => void) => 
     return () => data.subscription.unsubscribe();
   }, [check]);
 
-  const signOut = useCallback(() => { sb.auth.signOut(); }, []);
+  const signOut = useCallback(() => { pushForget().then(() => sb.auth.signOut()); }, []);
   if (step === 'ready') return <>{children(signOut)}</>;
   if (step === 'login') return <Login />;
   if (step === 'mfa') return <Mfa onDone={check} onOut={signOut} />;
