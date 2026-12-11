@@ -8,7 +8,7 @@ import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { BusinessProvider } from './lib/business';
 import { ContentProvider } from './lib/content';
 import Clients from './pages/Clients';
-import { CashAddons, CashSettings } from './pages/CashSettings';
+import { CashAddons, CashPlans, CashSettings } from './pages/CashSettings';
 import { Builder, Contact, HomeSection, Plans, Services, Texts, Work } from './pages/Company';
 import Gate from './pages/Gate';
 import Orders from './pages/Orders';
@@ -39,6 +39,7 @@ const router = createHashRouter([{
     { path: 'primecash', element: <CashOverview /> },
     { path: 'primecash/clients', element: <Clients /> },
     { path: 'primecash/orders', element: <Orders key="primecash" area="primecash" /> },
+    { path: 'primecash/plans', element: <CashPlans /> },
     { path: 'primecash/addons', element: <CashAddons /> },
     { path: 'primecash/settings', element: <CashSettings /> },
     { path: '*', element: <Navigate to="/" replace /> },

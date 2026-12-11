@@ -38,6 +38,20 @@ const CHECK: Record<string, (v: Json | undefined) => string | null> = {
   primecash: (v) => {
     const list = rows((v as Row)?.addons);
     const free = list.find((a) => !Array.isArray(a.kinds) || !a.kinds.length);
+    const ids = list.map((a) => s(a.id)), plans = rows((v as Row)?.plans);
+    for (const [i, p] of plans.entries()) {
+      const id = s(p.id), mods = (Array.isArray(p.modules) ? p.modules : []).map(String), name = s(p.name) || `رقم ${i + 1}`;
+      if (!s(p.name)) return `باقات برايم كاش: اكتب اسم الباقة رقم ${i + 1}.`;
+      if (!/^[a-z][a-z0-9_]*$/.test(id) || plans.findIndex((x) => s(x.id) === id) !== i) return `باقة «${name}»: الرقم المرجعي (id) بالإنكليزية ودون مسافات أو تكرار.`;
+      if (!mods.length || !Array.isArray(p.kinds) || !p.kinds.length) return `باقة «${name}»: اختر الأدوات وأنواع النشاط.`;
+      for (const m of mods) {
+        const a = list[ids.indexOf(m)];
+        if (!a) return `باقة «${name}»: أداة غير موجودة «${m}».`;
+        const need = (Array.isArray(a.requires) ? a.requires : []).find((r) => !mods.includes(String(r)));
+        if (need !== undefined) return `باقة «${name}»: «${s(a.name)}» تحتاج أيضاً «${s(list[ids.indexOf(String(need))]?.name) || need}».`;
+        if (p.kinds.some((k) => !(Array.isArray(a.kinds) ? a.kinds : []).includes(k))) return `باقة «${name}»: «${s(a.name)}» غير متاحة لكل الأنواع المختارة.`;
+      }
+    }
     return modules(list, 'إضافات برايم كاش') || (free ? `إضافات برايم كاش، «${s(free.name)}»: اختر نوع نشاط واحداً على الأقل.` : null);
   },
 };

@@ -22,9 +22,36 @@ export function CashSettings() {
   );
 }
 
+interface Addon { id: string; name: string; monthly: number; setup: number }
+const useAddons = () => ((useContent().content?.primecash as { addons?: unknown } | undefined)?.addons || []) as Addon[];
+
+export function CashPlans() {
+  const addons = useAddons().filter((a) => a?.id);
+  // مقارنة سعر الباقة بسعر أدواتها منفردة، كي لا تصير الباقة أغلى دون انتباه
+  const alone = (ids: unknown) => (Array.isArray(ids) ? ids : []).reduce<{ m: number; s: number }>((t, id) => { const a = addons.find((x) => x.id === id); return { m: t.m + (a?.monthly || 0), s: t.s + (a?.setup || 0) }; }, { m: 0, s: 0 });
+  return (
+    <Ready>
+      <PageHead title="الباقات" sub="باقات جاهزة في صفحة طلب برايم كاش، ويمكن للعميل أن يضيف فوقها. مستقلة عن باقات الشركة." />
+      <Panel><Fields base={['primecash']} fields={[{ k: 'plans_note', label: 'ملاحظة تحت الباقات', type: 'textarea', wide: true }]} /></Panel>
+      <ListEditor path={['primecash', 'plans']} def={{
+        add: 'إضافة باقة', label: (i) => String(i.name ?? ''),
+        sub: (i) => { const a = alone(i.modules); return `${i.monthly ?? 0}$ شهرياً · تجهيز ${i.setup ?? 0}$ (أدواتها منفردة: ${a.m}$ · ${a.s}$)${i.featured ? ' · الأكثر طلباً' : ''}`; },
+        blank: { id: '', name: '', monthly: 0, setup: 0, featured: false, kinds: [], modules: [], features: [] },
+        fields: [
+          { k: 'name', label: 'اسم الباقة' }, { k: 'featured', label: 'باقة مميّزة (الأكثر طلباً)', type: 'check' },
+          { k: 'monthly', label: 'السعر الشهري', type: 'number' }, { k: 'setup', label: 'سعر التجهيز (مرة واحدة)', type: 'number' },
+          { k: 'kinds', label: 'لأي أنواع النشاط', type: 'options', wide: true, options: Object.entries(KINDS) },
+          { k: 'modules', label: 'الأدوات التي تفتحها', type: 'options', wide: true, options: addons.map((a) => [a.id, a.name]) },
+          { k: 'features', label: 'المميزات المعروضة', type: 'lines', wide: true, hint: 'كل ميزة في سطر' },
+          { k: 'id', label: 'الرقم المرجعي (id)', type: 'id', hint: 'بالإنكليزية دون مسافات، ولا يتكرر' },
+        ],
+      }} />
+    </Ready>
+  );
+}
+
 export function CashAddons() {
-  const { content } = useContent();
-  const addons = ((content?.primecash as { addons?: unknown } | undefined)?.addons || []) as Array<{ id: string; name: string }>;
+  const addons = useAddons();
   return (
     <Ready>
       <PageHead title="الإضافات والأسعار" sub="ما يختاره العميل في صفحة طلب برايم كاش حسب نوع نشاطه. مستقلة عن أسعار خدمات الشركة." />

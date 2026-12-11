@@ -29,6 +29,7 @@ export const AREAS: Record<Area, { label: string; home: string; nav: NavItem[] }
       { to: '/primecash', label: 'نظرة عامة', icon: LayoutDashboard },
       { to: '/primecash/clients', label: 'العملاء والاشتراكات', icon: Store },
       { to: '/primecash/orders', label: 'طلبات الاشتراك', icon: Inbox, badge: 'cashOrders' },
+      { to: '/primecash/plans', label: 'الباقات', icon: BadgeDollarSign, keys: ['primecash'] },
       { to: '/primecash/addons', label: 'الإضافات والأسعار', icon: Boxes, keys: ['primecash'] },
       { to: '/primecash/settings', label: 'إعدادات البرنامج', icon: Settings, keys: ['primecash'] },
     ],
