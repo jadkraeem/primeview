@@ -30,7 +30,7 @@ select 'دالة مفتوحة للزائر', p.proname
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')
    and p.proname not in ('public_menu', 'public_place_order', 'public_order_status', 'public_call', 'public_calls',
-                         'public_loyalty_card', 'public_loyalty_attach', 'pv_submit_order')
+                         'public_loyalty_card', 'public_loyalty_attach', 'pv_submit_order', 'pc_submit_request')
 
 union all
 -- ٥) دالة خاصة (private) يستطيع الزائر تشغيلها، والمسموح فقط ما تحتاجه سياسات الصور والموقع
