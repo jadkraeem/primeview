@@ -8,7 +8,8 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NRLTHP1jIdH_DYL7-jtOCw_X
 export const MEDIA_BUCKET = 'pv-media';
 // مفتاح الموقع لأداة Cloudflare Turnstile (عام، ليس سراً). فارغ = التحقق متوقف.
 // المفتاح السري يوضع في لوحة Supabase فقط (Authentication → Attack Protection)، ولا يُكتب هنا أبداً.
-export const TURNSTILE_SITEKEY = '0x4AAAAAAGp_uMWXvumnvIGe';
+// مؤجّلة إلى نهاية المشروع بطلب المالك (2026-12-11). لإعادتها: ضع المفتاح '0x4AAAAAAGp_uMWXvumnvIGe' هنا.
+export const TURNSTILE_SITEKEY = '';
 
 /** يقرأ محتوى الموقع من قاعدة البيانات (بدون مكتبة، حتى يبقى الموقع خفيفاً) */
 export async function fetchSiteContent(timeoutMs = 4000) {
