@@ -207,8 +207,8 @@ function ordersHTML() {
   const body = !orders.length ? '<p class="muted">لم يصلك أي طلب بعد. يظهر هنا كل طلب من الحاسبة.</p>' : orders.map((o) => {
     const d = String(o.phone).replace(/[^\d]/g, '');
     return `<article class="item order ${o.status === 'new' ? 'is-new' : ''}" data-oid="${esc(o.id)}">
-      <div class="item-head"><b>${esc(o.ref)} · ${esc(o.name)}</b><span class="muted">${esc(fmtDate(o.created_at))}</span></div>
-      <p class="order-meta">${o.business ? `<span>${esc(o.business)}</span>` : ''}<a href="https://wa.me/${esc(d)}" target="_blank" rel="noopener" dir="ltr">${esc(o.phone)}</a></p>
+      <div class="item-head"><b>${esc(o.ref)} · ${o.name ? esc(o.name) : '<span class="muted">بيانات محذوفة</span>'}</b><span class="muted">${esc(fmtDate(o.created_at))}</span></div>
+      <p class="order-meta">${o.business ? `<span>${esc(o.business)}</span>` : ''}${d ? `<a href="https://wa.me/${esc(d)}" target="_blank" rel="noopener" dir="ltr">${esc(o.phone)}</a>` : '<span class="muted">حُذف الاسم والرقم تلقائياً بعد مرور سنة</span>'}</p>
       <ul class="order-items">${(o.items || []).map((i) => `<li>${esc(i.name)}${i.qty > 1 ? ` × ${esc(i.qty)}` : ''}</li>`).join('')}</ul>
       <p class="order-total">تجهيز <b dir="ltr">${esc(cur())}${esc(o.setup)}</b> · شهري <b dir="ltr">${esc(cur())}${esc(o.monthly)}</b></p>
       ${o.note ? `<p class="order-note">«${esc(o.note)}»</p>` : ''}
