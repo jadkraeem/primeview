@@ -109,3 +109,8 @@ body:has(.save-bar) .toasts { bottom: 90px; }
 .push-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; margin-top: 16px; }
 .push-box > svg { color: var(--brand); flex-shrink: 0; }
 .push-box > span { display: grid; flex: 1 1 220px; min-width: 0; }
+
+/* الجوال: الآيفون يكبّر الصفحة عند الضغط على أي حقل كتابة خطه أقل من 16px ثم تبقى مكبّرة ومقطوعة. لا تُنقص هذا الحجم */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]), select, textarea { font-size: 16px !important; }
+}

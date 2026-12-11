@@ -62,7 +62,7 @@ a { color: inherit; }
 }
 
 /* اللاصق المايل: العروض والفعاليات */
-.tape-wrap { overflow: hidden; padding: 38px 0; background: var(--cream); }
+.tape-wrap { overflow: hidden; contain: paint; padding: 38px 0; background: var(--cream); }
 .tape { background: var(--green); transform: rotate(-1.5deg) scale(1.04); padding-block: 14px; overflow: hidden; }
 .tape-track { display: flex; gap: 40px; width: max-content; animation: tape var(--dur, 40s) linear infinite; }
 .tape-track span { font: 800 clamp(16px, 2vw, 20px) var(--head); color: var(--tape-text, var(--cream)); white-space: nowrap; }
@@ -294,3 +294,8 @@ body.svc-top-in .call-fab, body.svc-top-in .call-pop { opacity: 0; pointer-event
 
 /* رابط الخصوصية في التذييل (المنيو بلا أي سؤال أو موافقة: قرار المالك) */
 footer .legal-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* الجوال: الآيفون يكبّر الصفحة عند الضغط على أي حقل كتابة خطه أقل من 16px ثم تبقى مكبّرة ومقطوعة. لا تُنقص هذا الحجم */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]), select, textarea { font-size: 16px !important; }
+}
