@@ -37,6 +37,16 @@ const SECTIONS = [
       F(['kinds', 'warehouse'], 'متاح للبيع: مستودع', 'check'),
       F(['kinds', 'school'], 'متاح للبيع: مدرسة أو معهد', 'check'),
     ],
+    lists: [{ path: ['addons'], title: 'الإضافات وأسعارها (تظهر في صفحة التسجيل حسب نوع النشاط)', label: (i) => i.name, blank: { id: '', group: 'الإضافات', name: '', desc: '', setup: 0, monthly: 0, max: 0, unit: '', kinds: [], requires: [], locked: false }, fields: [
+      F('id', 'رقم الإضافة (id)', 'text', { hint: 'إنكليزي بدون مسافات. الأرقام المبرمجة: menu, orders, accounting, kitchen, loyalty, credit, preorders, suppliers, inventory, school, ai, branch' }),
+      F('group', 'المجموعة'), F('name', 'اسم الإضافة'),
+      F('desc', 'وصف قصير', 'textarea', { wide: true }),
+      F('setup', 'سعر التجهيز', 'number'), F('monthly', 'السعر الشهري', 'number'),
+      F('max', 'أقصى عدد (0 = بضغطة)', 'number'), F('unit', 'اسم الوحدة العددية', 'text', { hint: 'مثل: فرع' }),
+      F('kinds', 'لأي أنواع النشاط', 'lines', { wide: true, hint: 'نوع في كل سطر: cafe, restaurant, shop, flowers, warehouse, school' }),
+      F('requires', 'تحتاج إضافات', 'lines', { wide: true, hint: 'رقم الإضافة اللازمة في كل سطر' }),
+      F('locked', 'أساسية (مطلوبة دائماً لهذا النوع)', 'check'),
+    ] }],
   },
   {
     key: 'brand', icon: '✨', title: 'الواجهة الأولى',
@@ -223,7 +233,7 @@ function ordersHTML() {
     const d = String(o.phone).replace(/[^\d]/g, '');
     return `<article class="item order ${o.status === 'new' ? 'is-new' : ''}" data-oid="${esc(o.id)}">
       <div class="item-head"><b>${esc(o.ref)} · ${o.name ? esc(o.name) : '<span class="muted">بيانات محذوفة</span>'}</b><span class="muted">${esc(fmtDate(o.created_at))}</span></div>
-      <p class="order-meta">${o.business ? `<span>${esc(o.business)}</span>` : ''}${d ? `<a href="https://wa.me/${esc(d)}" target="_blank" rel="noopener" dir="ltr">${esc(o.phone)}</a>` : '<span class="muted">حُذف الاسم والرقم تلقائياً بعد مرور سنة</span>'}</p>
+      <p class="order-meta">${o.kind ? `<span class="badge">برايم كاش · ${esc(KINDS[o.kind] || o.kind)}</span>` : ''}${o.business ? `<span>${esc(o.business)}</span>` : ''}${d ? `<a href="https://wa.me/${esc(d)}" target="_blank" rel="noopener" dir="ltr">${esc(o.phone)}</a>` : '<span class="muted">حُذف الاسم والرقم تلقائياً بعد مرور سنة</span>'}</p>
       <ul class="order-items">${(o.items || []).map((i) => `<li>${esc(i.name)}${i.qty > 1 ? ` × ${esc(i.qty)}` : ''}</li>`).join('')}</ul>
       <p class="order-total">تجهيز <b dir="ltr">${esc(cur())}${esc(o.setup)}</b> · شهري <b dir="ltr">${esc(cur())}${esc(o.monthly)}</b></p>
       ${o.note ? `<p class="order-note">«${esc(o.note)}»</p>` : ''}
@@ -267,7 +277,8 @@ const APP_URL = new URL('app/', location.href).href;
 const KINDS = { cafe: 'مقهى', restaurant: 'مطعم', shop: 'محل تجاري', flowers: 'محل ورود وهدايا', warehouse: 'مستودع', school: 'مدرسة أو معهد' };
 const STATE = { active: ['فعّال', 'ok'], grace: ['فترة سماح', 'warn'], expired: ['مقفول', 'bad'], none: ['بدون اشتراك', 'bad'] };
 let cafes = [];
-const modName = (id) => (state?.builder?.modules || []).find((m) => m.id === id)?.name || id;
+const allMods = () => { const seen = new Set(); return [...(state?.builder?.modules || []), ...(state?.primecash?.addons || [])].filter((m) => m.id && !seen.has(m.id) && seen.add(m.id)); };
+const modName = (id) => allMods().find((m) => m.id === id)?.name || id;
 const fmtDay = (d) => (d ? new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', dateStyle: 'medium' }).format(new Date(d)) : '—');
 
 function dialog(html) {
@@ -348,7 +359,7 @@ async function renewCafe(id, months) {
 function modulesDialog(id) {
   const c = cafes.find((x) => x.id === id);
   const d = dialog(`<h3>وحدات «${esc(c.name)}»</h3><p class="muted">للترقية أو التخفيض. يظهر التغيير لدى المقهى فوراً.</p>
-    <div class="mod-pick">${(state.builder?.modules || []).map((m) => `<label class="check"><input type="checkbox" value="${esc(m.id)}" ${c.modules?.[m.id] ? 'checked' : ''}> ${esc(m.name)}
+    <div class="mod-pick">${allMods().map((m) => `<label class="check"><input type="checkbox" value="${esc(m.id)}" ${c.modules?.[m.id] ? 'checked' : ''}> ${esc(m.name)}
       ${m.max > 0 ? `<input class="input qty" type="number" min="1" max="${esc(m.max)}" value="${esc(c.modules?.[m.id] || 1)}" aria-label="العدد">` : ''}</label>`).join('')}</div>
     <div class="dlg-actions"><button class="btn btn-primary btn-sm" type="button" id="modsGo">حفظ الوحدات</button></div>`);
   $('#modsGo', d).addEventListener('click', async () => {

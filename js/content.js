@@ -155,7 +155,9 @@ export const DEFAULT_CONTENT = {
     tagline: 'نظام البيع والمحاسبة لأعمالك',
     notice: '',
     // أنواع النشاط المعروضة للبيع الآن
-    kinds: { cafe: true, restaurant: true, shop: false, flowers: false, warehouse: false, school: false },
+    kinds: { cafe: true, restaurant: true, shop: true, flowers: true, warehouse: true, school: true },
+    // دليل الإضافات وأسعارها: النسخة المعتمدة في القاعدة (pv_0030)، وتُعدَّل من صفحة الإعدادات
+    addons: [],
   },
 };
 
