@@ -1,0 +1,5 @@
+-- pv_0055 + pv_0056: حفظ إعدادات المواعيد والحجوزات يتطلب إضافة «المواعيد والحجوزات» في الاشتراك (طُبّقت عبر Supabase).
+-- أُضيف في بداية جسم الدوال: schedule_save, schedule_settings_save, schedule_block_add, schedule_reserve_save, table_res_set
+--   if private.member_role(p_cafe) is not null and not private.booking_on(p_cafe) then
+--     raise exception 'المواعيد والحجوزات غير مفعّلة في اشتراكك'; end if;
+-- فحص العضوية أولاً حتى لا تُكشف حالة اشتراك نشاط لغير موظفيه. حذف فترة من الدفتر بقي بلا شرط (لا ضرر منه).

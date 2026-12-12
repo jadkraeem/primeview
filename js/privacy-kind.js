@@ -1,5 +1,5 @@
 // سياسة الخصوصية بحسب نوع النشاط: الرابط privacy.html?k=flowers#customers يعرض ما يخص هذا النشاط فقط
-// (بلا طاولات أو واي فاي لمحل الورود مثلاً)، ويبدّل كلمة «المقهى» باسم النشاط. بلا ?k= تُعرض السياسة كاملة.
+// (بلا طاولات أو واي فاي لمحل الورود مثلاً)، ويبدّل كلمة «النشاط» باسم نوعه (المقهى، المطعم…). بلا ?k= تُعرض السياسة كاملة.
 (() => {
   const K = {
     cafe: { bare: 'مقهى', al: 'المقهى', lam: 'للمقهى', pl: 'المقاهي', menu: 'المنيو', title: 'زبائن المقهى' },
@@ -25,9 +25,10 @@
   const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
   nodes.forEach((n) => {
     let t = n.nodeValue;
-    t = t.replace(/زبائن الأنشطة \(المنيو الرقمي\)/g, `${T.title} (${T.menu})`)
-      .replace(/للمقهى/g, T.lam).replace(/المقاهي/g, T.pl).replace(/المقهى/g, T.al).replace(/مقهى/g, T.bare)
-      .replace(/المنيو/g, T.menu);
+    // النص الأصلي محايد («النشاط» و«صفحة الطلب»)، ويُستبدل هنا باسم نوع النشاط
+    t = t.replace(/زبائن الأنشطة \(صفحة الطلب الرقمية\)/g, `${T.title} (${T.menu})`)
+      .replace(/للنشاط/g, T.lam).replace(/الأنشطة/g, T.pl).replace(/النشاط/g, T.al).replace(/لنشاط/g, `ل${T.bare}`).replace(/نشاطك/g, `${T.al} الخاص بك`).replace(/نشاط/g, T.bare)
+      .replace(/صفحة الطلب الرقمية/g, T.menu).replace(/صفحة الطلب/g, T.menu);
     if (t !== n.nodeValue) n.nodeValue = t;
   });
   // إعادة ترقيم العناوين الظاهرة
