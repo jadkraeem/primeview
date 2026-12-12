@@ -61,6 +61,17 @@ Object.assign(ART, {
   shirt: L('<path d="M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z"/>'),
   book: L('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>'),
   pen: L('<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/>'),
+  // الصيدلية
+  pill: L('<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>'),
+  medbottle: L('<path d="M18 11h-4a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h4"/><path d="M6 7v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7"/><rect width="16" height="5" x="4" y="2" rx="1"/>'),
+  bandage: L('<path d="M10 10.01h.01"/><path d="M10 14.01h.01"/><path d="M14 10.01h.01"/><path d="M14 14.01h.01"/><path d="M18 6v12"/><path d="M6 6v12"/><rect x="2" y="6" width="20" height="12" rx="2"/>'),
+  thermo: L('<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>'),
+  syringe: L('<path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/>'),
+  // المكتبة والقرطاسية
+  notebook: L('<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M16 2v20"/>'),
+  backpack: L('<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'),
+  ruler: L('<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>'),
+  printer: L('<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>'),
   phone: L('<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>'),
   headphones: L('<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>'),
   watch: L('<circle cx="12" cy="12" r="6"/><path d="M12 10v2l1 1"/><path d="m16.1 7.7-.8-4a2 2 0 0 0-2-1.7h-2.6a2 2 0 0 0-2 1.7l-.8 4"/><path d="m7.9 16.3.8 4a2 2 0 0 0 2 1.7h2.6a2 2 0 0 0 2-1.7l.8-4"/>'),
@@ -95,6 +106,18 @@ const W_FLOWERS = [
   [/^(شريط|ربطه|فيونكه|تغليف|ribbon)/, 'ribbon'], [/^(هديه|هدايا|صندوق|علبه|بوكس|gift|box)/, 'giftbox'], [/^(قلب|حب|قلوب|heart)/, 'heart'],
   [/^(سله|سلات|سلتي|basket)/, 'basket'], [/^(خاتم|خواتم|دبله|ring)/, 'ring'], [/^(ساعه|ساعات|watch)/, 'watch'], [/^(نظاره|نظارات|glasses)/, 'glasses'],
   [/^(ميداليه|سلسال|سوار|اسوره|عقد)/, 'ring'], [/^(كوب|فنجان|مج|mug)/, 'mug'],
+];
+// الصيدلية: الدواء حبة، والشراب علبة، والباقي حسب الكلمة
+const W_PHARMACY = [
+  [/^(شراب|دواء شراب|سيروب|معلق|قطره|قطرات|بخاخ|syrup|drops|spray)/, 'medbottle'], [/^(لصق|لصاق|ضماد|شاش|قطن|bandage|plaster)/, 'bandage'],
+  [/^(ميزان حراره|ميزان|ترمومتر|thermometer)/, 'thermo'], [/^(سيرنج|ابره|حقنه|syringe)/, 'syringe'],
+  [/^(عطر|كولونيا|perfume)/, 'perfume'], [/^(كريم|مرهم|غسول|شامبو|صابون|cream|lotion|shampoo)/, 'medbottle'],
+];
+// المكتبة: كتاب ودفتر وقلم وحقيبة ومسطرة وتصوير
+const W_LIBRARY = [
+  [/^(دفتر|دفاتر|كشكول|مفكره|notebook)/, 'notebook'], [/^(كتاب|كتب|روايه|قصه|قصص|مجله|معجم|قاموس|book|novel)/, 'book'],
+  [/^(قلم|اقلام|الوان|ألوان|pen|pencil)/, 'pen'], [/^(حقيبه|شنطه|حقائب|backpack|bag)/, 'backpack'],
+  [/^(مسطره|مساطر|فرجار|هندسه|ruler)/, 'ruler'], [/^(تصوير|طباعه|نسخ|print|copy)/, 'printer'], [/^(هديه|هدايا|gift)/, 'giftbox'],
 ];
 const W_SHOP = [
   [/^(قميص|تيشرت|تي|بلوزه|فستان|جاكيت|بنطلون|بنطال|كنزه|معطف|shirt|dress|jacket)/, 'shirt'], [/^(كتاب|دفتر|مجله|مفكره|رواي|book|notebook)/, 'book'],
@@ -315,15 +338,18 @@ const GARNISH = {
 };
 
 /** الرسمة كاملة: النكهة ملفوفة على المنتج متل الزينة (نفس اللون، أفتح، بلا دواير)، والمنتج قدّام بحجمه الكامل */
-/** biz = نوع النشاط: محل الورد دائماً زهرة، والمتجر كيس لما لا نعرفه (لا نجمة ولا فنجان) */
+/** biz = نوع النشاط: محل الورد دائماً زهرة، والصيدلية حبة دواء، والمكتبة كتاب، والمتجر كيس لما لا نعرفه */
 export function artSvg(code, item, biz) {
   let kind = artFor(code, item);
-  if (biz === 'flowers' || biz === 'shop') {
-    const hit = pickArt(biz === 'flowers' ? W_FLOWERS : W_SHOP, item);
-    kind = hit ? hit : biz === 'flowers' ? 'flower' : (['star', 'cup', 'plate'].includes(kind) ? 'bag' : kind);
+  const retail = ['flowers', 'shop', 'pharmacy', 'library'].includes(biz);
+  if (retail) {
+    const words = biz === 'flowers' ? W_FLOWERS : biz === 'pharmacy' ? W_PHARMACY : biz === 'library' ? W_LIBRARY : W_SHOP;
+    const hit = pickArt(words, item) || (biz === 'pharmacy' || biz === 'library' ? pickArt(W_SHOP, item) : null);
+    const fallback = biz === 'flowers' ? 'flower' : biz === 'pharmacy' ? 'pill' : biz === 'library' ? 'book' : null;
+    kind = hit ? hit : fallback || (['star', 'cup', 'plate'].includes(kind) ? 'bag' : kind);
   }
   const base = ART[kind] || ART.star;
-  const fl = (biz === 'flowers' || biz === 'shop' || ['fruitbowl', 'flower', 'bag'].includes(kind)) ? [] : flavorsOf(item);
+  const fl = (retail || ['fruitbowl', 'flower', 'bag'].includes(kind)) ? [] : flavorsOf(item);
   if (!fl.length) return base;
   const spots = GARNISH[kind] || [[34, 0, 0.44], [0, 32, 0.42]];
   const back = fl.map((f, i) => { const [x, y, k] = spots[i]; return `<g transform="translate(${x} ${y}) scale(${k})">${FLAVORS[f]}</g>`; }).join('');

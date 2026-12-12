@@ -341,66 +341,66 @@ body[data-kind="restaurant"] .item .foot { grid-area: foot; margin-top: 4px; pad
 body[data-kind="restaurant"] .rc-stamps i { border-radius: 14px; }
 
 /* ---------- المتجر والورد: واجهة فاتحة ---------- */
-body:is([data-kind="shop"], [data-kind="flowers"]) { --white: #fff; --green: var(--acc); --green-2: var(--acc-2); --gold: var(--acc); --gold-2: var(--acc-2); --line-d: var(--line-l); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .nav { color: var(--text); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .nav .logo { color: var(--green); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .logo small, body:is([data-kind="shop"], [data-kind="flowers"]) .nav ul a { color: var(--muted); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .hero { color: var(--text); position: relative; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .hero h1 span, body:is([data-kind="shop"], [data-kind="flowers"]) .hand { color: var(--green-2); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .btn-gold { background: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .btn-gold:hover { background: var(--green-2); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .chip { color: var(--text); border-color: var(--green); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .chip .n, body:is([data-kind="shop"], [data-kind="flowers"]) .chip.track-chip, body:is([data-kind="shop"], [data-kind="flowers"]) .chip.ready { background: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .chip.track-chip .n, body:is([data-kind="shop"], [data-kind="flowers"]) .chip.ready .n { background: #fff; color: var(--green); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .tape-wrap { background: var(--cream); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .tabs { background: var(--cream); border-bottom: 0; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .tabs-in { gap: 8px; padding-block: 8px; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .tabs a { min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--white); border: 1px solid var(--line-l); font-size: 14.5px; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .tabs a[aria-current="true"] { background: var(--green); border-color: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .tabs .bar { display: none; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .search-wrap { background: var(--cream); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .cat:nth-of-type(even) { background: transparent; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .cat .en { display: none; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .label::before { content: ""; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .idx { display: none; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .top { position: absolute; top: 10px; inset-inline: 10px; z-index: 2; justify-content: flex-end; min-height: 0; pointer-events: none; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .tag { background: var(--white); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .tag.deal { background: var(--green); border-color: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .ph { margin: 0; width: 100%; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .ph.art { display: flex; align-items: center; justify-content: center; background: var(--paper); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item .ph.art svg.ic { width: 60%; height: auto; aspect-ratio: 1; flex: none; max-width: none; margin: 0; stroke: var(--green); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .add { background: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .add:hover { background: var(--green-2); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .add[disabled] { background: var(--beige); color: var(--muted); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .cartbar { background: var(--white); border-top: 1px solid var(--line-l); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .cartbar button { background: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .cartbar .n { background: #fff; color: var(--green); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .toast, body:is([data-kind="shop"], [data-kind="flowers"]) .sheet .close { background: var(--green); color: #fff; }
-body:is([data-kind="shop"], [data-kind="flowers"]) footer { background: var(--paper); color: var(--text); }
-body:is([data-kind="shop"], [data-kind="flowers"]) footer .logo { color: var(--green); }
-body:is([data-kind="shop"], [data-kind="flowers"]) footer .pv-credit, body:is([data-kind="shop"], [data-kind="flowers"]) .social a { color: var(--text); }
-body:is([data-kind="shop"], [data-kind="flowers"]) .sheet-bg { background: rgba(20, 24, 32, .45); }
+body:is([data-retail], [data-kind="flowers"]) { --white: #fff; --green: var(--acc); --green-2: var(--acc-2); --gold: var(--acc); --gold-2: var(--acc-2); --line-d: var(--line-l); }
+body:is([data-retail], [data-kind="flowers"]) .nav { color: var(--text); }
+body:is([data-retail], [data-kind="flowers"]) .nav .logo { color: var(--green); }
+body:is([data-retail], [data-kind="flowers"]) .logo small, body:is([data-retail], [data-kind="flowers"]) .nav ul a { color: var(--muted); }
+body:is([data-retail], [data-kind="flowers"]) .hero { color: var(--text); position: relative; }
+body:is([data-retail], [data-kind="flowers"]) .hero h1 span, body:is([data-retail], [data-kind="flowers"]) .hand { color: var(--green-2); }
+body:is([data-retail], [data-kind="flowers"]) .btn-gold { background: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .btn-gold:hover { background: var(--green-2); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .chip { color: var(--text); border-color: var(--green); }
+body:is([data-retail], [data-kind="flowers"]) .chip .n, body:is([data-retail], [data-kind="flowers"]) .chip.track-chip, body:is([data-retail], [data-kind="flowers"]) .chip.ready { background: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .chip.track-chip .n, body:is([data-retail], [data-kind="flowers"]) .chip.ready .n { background: #fff; color: var(--green); }
+body:is([data-retail], [data-kind="flowers"]) .tape-wrap { background: var(--cream); }
+body:is([data-retail], [data-kind="flowers"]) .tabs { background: var(--cream); border-bottom: 0; }
+body:is([data-retail], [data-kind="flowers"]) .tabs-in { gap: 8px; padding-block: 8px; }
+body:is([data-retail], [data-kind="flowers"]) .tabs a { min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--white); border: 1px solid var(--line-l); font-size: 14.5px; }
+body:is([data-retail], [data-kind="flowers"]) .tabs a[aria-current="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .tabs .bar { display: none; }
+body:is([data-retail], [data-kind="flowers"]) .search-wrap { background: var(--cream); }
+body:is([data-retail], [data-kind="flowers"]) .cat:nth-of-type(even) { background: transparent; }
+body:is([data-retail], [data-kind="flowers"]) .cat .en { display: none; }
+body:is([data-retail], [data-kind="flowers"]) .label::before { content: ""; }
+body:is([data-retail], [data-kind="flowers"]) .item .idx { display: none; }
+body:is([data-retail], [data-kind="flowers"]) .item .top { position: absolute; top: 10px; inset-inline: 10px; z-index: 2; justify-content: flex-end; min-height: 0; pointer-events: none; }
+body:is([data-retail], [data-kind="flowers"]) .item .tag { background: var(--white); }
+body:is([data-retail], [data-kind="flowers"]) .item .tag.deal { background: var(--green); border-color: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .item .ph { margin: 0; width: 100%; }
+body:is([data-retail], [data-kind="flowers"]) .item .ph.art { display: flex; align-items: center; justify-content: center; background: var(--paper); }
+body:is([data-retail], [data-kind="flowers"]) .item .ph.art svg.ic { width: 60%; height: auto; aspect-ratio: 1; flex: none; max-width: none; margin: 0; stroke: var(--green); }
+body:is([data-retail], [data-kind="flowers"]) .add { background: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .add:hover { background: var(--green-2); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .add[disabled] { background: var(--beige); color: var(--muted); }
+body:is([data-retail], [data-kind="flowers"]) .cartbar { background: var(--white); border-top: 1px solid var(--line-l); }
+body:is([data-retail], [data-kind="flowers"]) .cartbar button { background: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) .cartbar .n { background: #fff; color: var(--green); }
+body:is([data-retail], [data-kind="flowers"]) .toast, body:is([data-retail], [data-kind="flowers"]) .sheet .close { background: var(--green); color: #fff; }
+body:is([data-retail], [data-kind="flowers"]) footer { background: var(--paper); color: var(--text); }
+body:is([data-retail], [data-kind="flowers"]) footer .logo { color: var(--green); }
+body:is([data-retail], [data-kind="flowers"]) footer .pv-credit, body:is([data-retail], [data-kind="flowers"]) .social a { color: var(--text); }
+body:is([data-retail], [data-kind="flowers"]) .sheet-bg { background: rgba(20, 24, 32, .45); }
 
 /* المتجر: شبكة منتجات نظيفة، بطاقة سعر واضحة */
-body[data-kind="shop"] { --bar: #fff; --cream: #f5f6f8; --paper: #eceff3; --beige: #e2e6ec; --muted: #5f6b7a; --line-l: rgba(15, 23, 42, .1); }
-body[data-kind="shop"] .nav.scrolled { background: #fff; }
-body[data-kind="shop"] .hero { background: #fff; border-bottom: 1px solid var(--line-l); padding-bottom: 0; }
-body[data-kind="shop"] .hero h1 { font: 900 clamp(34px, 7vw, 72px)/1.2 var(--head); }
-body[data-kind="shop"] .hand { clip-path: none; animation: none; font: 700 clamp(18px, 2.4vw, 26px)/1.4 var(--head); }
-body[data-kind="shop"] .infobar { margin-top: 30px; }
-body[data-kind="shop"] .cat { padding: 34px var(--pad) 10px; }
-body[data-kind="shop"] .cat h2 { font: 800 clamp(24px, 4vw, 34px)/1.3 var(--head); }
-body[data-kind="shop"] .items { margin-top: 14px; gap: 12px; }
-body[data-kind="shop"] .item { padding: 0; min-height: 0; gap: 0; overflow: hidden; border-radius: 16px; background: var(--white); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
-body[data-kind="shop"] .item:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(15, 23, 42, .25); }
-body[data-kind="shop"] .item .ph { border-radius: 0; aspect-ratio: 1; }
-body[data-kind="shop"] .item h3 { padding: 10px 12px 0; font-size: 15.5px; }
-body[data-kind="shop"] .item .sub { padding: 0 12px; }
-body[data-kind="shop"] .item .foot { padding: 8px 12px 12px; }
-body[data-kind="shop"] .item .price { font: 800 16px var(--head); color: var(--green); }
-body[data-kind="shop"] .item .add { border-radius: 12px; }
-body[data-kind="shop"] .rc-stamps i { border-radius: 12px; }
-body[data-kind="shop"] .rc-stamps i.on { background: var(--tint, #eef); transform: none; }
+body[data-retail] { --bar: #fff; --cream: #f5f6f8; --paper: #eceff3; --beige: #e2e6ec; --muted: #5f6b7a; --line-l: rgba(15, 23, 42, .1); }
+body[data-retail] .nav.scrolled { background: #fff; }
+body[data-retail] .hero { background: #fff; border-bottom: 1px solid var(--line-l); padding-bottom: 0; }
+body[data-retail] .hero h1 { font: 900 clamp(34px, 7vw, 72px)/1.2 var(--head); }
+body[data-retail] .hand { clip-path: none; animation: none; font: 700 clamp(18px, 2.4vw, 26px)/1.4 var(--head); }
+body[data-retail] .infobar { margin-top: 30px; }
+body[data-retail] .cat { padding: 34px var(--pad) 10px; }
+body[data-retail] .cat h2 { font: 800 clamp(24px, 4vw, 34px)/1.3 var(--head); }
+body[data-retail] .items { margin-top: 14px; gap: 12px; }
+body[data-retail] .item { padding: 0; min-height: 0; gap: 0; overflow: hidden; border-radius: 16px; background: var(--white); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
+body[data-retail] .item:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(15, 23, 42, .25); }
+body[data-retail] .item .ph { border-radius: 0; aspect-ratio: 1; }
+body[data-retail] .item h3 { padding: 10px 12px 0; font-size: 15.5px; }
+body[data-retail] .item .sub { padding: 0 12px; }
+body[data-retail] .item .foot { padding: 8px 12px 12px; }
+body[data-retail] .item .price { font: 800 16px var(--head); color: var(--green); }
+body[data-retail] .item .add { border-radius: 12px; }
+body[data-retail] .rc-stamps i { border-radius: 12px; }
+body[data-retail] .rc-stamps i.on { background: var(--tint, #eef); transform: none; }
 
 /* محل الورد: معرض هادئ، صور بأقواس، خط يدوي، بتلات */
 body[data-kind="flowers"] { --bar: var(--tint); --cream: var(--tint); --paper: var(--tint-2); --beige: var(--tint-line); --line-l: var(--tint-line); --muted: color-mix(in srgb, var(--text) 62%, #fff); }
@@ -441,7 +441,7 @@ body[data-kind="flowers"] .rc-stamps i.on .gl { animation: bloom .6s var(--ease)
 
 /* الشاشات الواسعة: بطاقات بعرض معقول وتتوسط الصفحة بدل التمدد */
 @media (min-width: 761px) {
-  body:is([data-kind="shop"], [data-kind="flowers"]) .items { grid-template-columns: repeat(auto-fill, minmax(200px, 250px)); justify-content: center; gap: 20px; }
+  body:is([data-retail], [data-kind="flowers"]) .items { grid-template-columns: repeat(auto-fill, minmax(200px, 250px)); justify-content: center; gap: 20px; }
 }
 
 /* ===== محل الورد: الشريط بشكل ربطة ورد (ساتان) تتحرك بشكل مائل ===== */
@@ -464,7 +464,7 @@ body[data-kind="flowers"] .tape-track span::after { width: 20px; height: 20px;
 .item h3 { letter-spacing: 0; text-wrap: balance; }
 .item .price { font-variant-numeric: tabular-nums; }
 .item .sub { line-height: 1.75; }
-body:is([data-kind="shop"], [data-kind="flowers"]) .item h3 { font-size: 17.5px; font-weight: 800; }
+body:is([data-retail], [data-kind="flowers"]) .item h3 { font-size: 17.5px; font-weight: 800; }
 body[data-kind="flowers"] .item h3 { font-family: var(--head); font-weight: 800; }
 .ph.art svg.ic { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .item:hover .ph.art svg.ic { transform: scale(1.08) rotate(-3deg); }
@@ -520,3 +520,18 @@ body[data-kind="flowers"] .item h3 { font-family: var(--head); font-weight: 800;
 .loc-btn:disabled { opacity: .6; cursor: progress; }
 .loc-box small { font-size: 12px; opacity: .7; line-height: 1.6; }
 a.loc-btn { text-decoration: none; }
+
+/* ===== الصيدلية: أبيض نظيف ولمسة صليب خفيفة، والأسعار واضحة ===== */
+body[data-kind="pharmacy"] .hero { background: linear-gradient(180deg, var(--tint) 0, #fff 70%); }
+body[data-kind="pharmacy"] .hero::before { content: ""; position: absolute; inset-inline-end: 6%; top: 110px; width: 120px; height: 120px; opacity: .08; pointer-events: none;
+  background: linear-gradient(var(--green), var(--green)) center / 34% 100% no-repeat, linear-gradient(var(--green), var(--green)) center / 100% 34% no-repeat; border-radius: 18px; }
+body[data-kind="pharmacy"] .item .ph.art { background: var(--tint); }
+body[data-kind="pharmacy"] .rc-stamps i { border-radius: 999px; }
+
+/* ===== المكتبة: ورق دافئ وخط عناوين أعرض، والكتب بطاقات طولية ===== */
+body[data-kind="library"] { --cream: #faf6ee; --paper: #f2ebdd; --beige: #e8dfcc; }
+body[data-kind="library"] .hero { background: #faf6ee; }
+body[data-kind="library"] .cat h2 { font-weight: 900; letter-spacing: -.01em; }
+body[data-kind="library"] .item .ph { aspect-ratio: 3 / 4; }
+body[data-kind="library"] .item .ph.art { background: var(--paper); }
+body[data-kind="library"] .rc-stamps i { border-radius: 6px; }

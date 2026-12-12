@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { errText, sb } from './supabase';
 import { daysLeft } from './format';
 
-export const KINDS: Record<string, string> = { cafe: 'مقهى', restaurant: 'مطعم', shop: 'محل تجاري', flowers: 'محل ورود وهدايا', warehouse: 'مستودع', school: 'مدرسة أو معهد' };
+export const KINDS: Record<string, string> = { cafe: 'مقهى', restaurant: 'مطعم', shop: 'محل تجاري', flowers: 'محل ورود وهدايا', pharmacy: 'صيدلية', library: 'مكتبة وقرطاسية', warehouse: 'مستودع', school: 'مدرسة أو معهد' };
 export const STATUS: Record<string, string> = { new: 'جديد', contacted: 'تم التواصل', won: 'تم الاتفاق', lost: 'لم يكتمل' };
 
 export interface Order {

@@ -10,7 +10,7 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js?v=2';
 import { ic } from '../js/icons.js?v=5';
-import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=3';
+import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=4';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
 // كلمات كل نوع نشاط في صفحته العامة (المقهى والمطعم منيو بطاولات، والمتجر ومحل الورد صفحة منتجات للاستلام).
@@ -19,6 +19,8 @@ const KT = {
   cafe: { en: 'CAFE & MORE', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية' },
   restaurant: { en: 'RESTAURANT', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية' },
   shop: { en: 'SHOP', upd: 'محدّثة', label: 'PRODUCTS', noun: 'المنتجات', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. شكراً لتسوّقك معنا' },
+  pharmacy: { en: 'PHARMACY', upd: 'محدّثة', label: 'PRODUCTS', noun: 'المنتجات', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك الصحة والعافية' },
+  library: { en: 'BOOKSHOP', upd: 'محدّثة', label: 'BOOKS', noun: 'الكتب والقرطاسية', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك قراءة ممتعة' },
   flowers: { en: 'FLOWERS & GIFTS', upd: 'محدّث', label: 'GALLERY', noun: 'المعرض', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك مناسبة سعيدة' },
 };
 // مسار الطلب وبطاقة الولاء: لكل نشاط كلماته ورمز ختمه (المقهى فنجان، المطعم شوكة، المتجر بطاقة سعر، محل الورد وردة)
@@ -32,9 +34,16 @@ const KF = {
   flowers: { notePh: 'ملاحظة: نص البطاقة، لون الشريط، موعد التسليم…', pick: 'نتواصل معك لتأكيد موعد الاستلام أو التوصيل', lead: '', hand: 'بكل حب', steps: ['وصل', 'قيد التنسيق', 'جاهز'], staff: 'الموظف', glyph: 'flower', card: 'بطاقة الورد', one: 'وردة', many: 'ورود', rule: 'كل طلب مدفوع = وردة تُضاف إلى بطاقتك',
     m: { new: 'وصل طلبك، بانتظار تأكيد المحل', preparing: 'نُنسّق طلبك بعناية الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز! تفضّل باستلامه، أو سنتواصل معك للتوصيل' } },
 };
+// الصيدلية والمكتبة: مسار المتجر نفسه بكلماتهما
+KF.pharmacy = { ...KF.shop, notePh: 'ملاحظة: اسم الدواء كما في الوصفة، العيار، أو الكمية…', pick: 'استلمه من الصيدلية', hand: 'صحتك تهمّنا', staff: 'الصيدلاني', glyph: 'pill',
+  m: { new: 'وصل طلبك، بانتظار تأكيد الصيدلية', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } };
+KF.library = { ...KF.shop, notePh: 'ملاحظة: الطبعة، اسم المؤلف، أو قائمة المدرسة…', pick: 'استلمه من المكتبة', hand: 'أهلاً بالقرّاء', glyph: 'book',
+  m: { new: 'وصل طلبك، بانتظار تأكيد المكتبة', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } };
 const KFx = () => KF[KIND] || KF.cafe;
 // رسوم خطية 24×24 (Lucide) للأختام
 const GLYPH = {
+  pill: "<path d='m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z'/><path d='m8.5 8.5 7 7'/>",
+  book: "<path d='M12 7v14'/><path d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/>",
   bean: "<path d='M10 2v2'/><path d='M14 2v2'/><path d='M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1'/><path d='M6 2v2'/>",
   fork: "<path d='M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2'/><path d='M7 2v20'/><path d='M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7'/>",
   tag: "<path d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z'/><circle cx='7.5' cy='7.5' r='.5' fill='currentColor'/>",
@@ -131,6 +140,8 @@ function render() {
   KIND = KT[cafe.kind] ? cafe.kind : 'cafe';
   { const pl = document.querySelector('a.legal-link[href*="privacy.html"]'); if (pl) pl.href = `../privacy.html?k=${KIND}#customers`; }
   document.body.dataset.kind = KIND;
+  // الصيدلية والمكتبة ترثان تصميم المتجر النظيف، مع لمسات خاصة بكل منهما في menu.css
+  if (['shop', 'pharmacy', 'library'].includes(KIND)) document.body.dataset.retail = ''; else delete document.body.dataset.retail;
   const kt = K();
   document.title = `${cafe.name} | ${kt.noun}`;
   $('.hero .label').textContent = kt.label;

@@ -1,0 +1,18 @@
+-- pv_0065: نوعا مشروع جديدان: صيدلية (pharmacy) ومكتبة وقرطاسية (library)
+-- طُبّقت مباشرة على قاعدة البيانات عبر MCP بتاريخ 2026-12-12. هذا الملف للتوثيق.
+--
+-- ما تغيّر:
+-- 1) pv_set_cafe_kind و trial_provision: قبول النوعين pharmacy و library.
+-- 2) item_limit: 3000 صنف لكل منهما (مثل المتجر).
+-- 3) place_word: «الصيدلية» / «المكتبة».
+-- 4) push_place: السفري «استلام أو توصيل»، والكاونتر «في الصيدلية» / «في المكتبة».
+-- 5) loy_cfg: مكافآت بطاقة الأختام للنوعين.
+-- 6) pv_content.data.primecash:
+--    - kinds: أُضيف pharmacy و library (مخفيان حتى نشر الواجهة، ثم يُفعَّلان).
+--    - addons: كل إضافة تشمل shop (عدا الحجز) صارت تشمل pharmacy و library.
+--
+-- التفعيل بعد النشر:
+-- update public.pv_content
+--    set data = jsonb_set(data, '{primecash,kinds}',
+--                         data#>'{primecash,kinds}' || '{"pharmacy":true,"library":true}')
+--  where id = 1;
