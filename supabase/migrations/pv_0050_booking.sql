@@ -1,0 +1,9 @@
+-- pv_0050: دفتر حجز الطلبات (طُبّق على القاعدة عبر عدة دفعات متتالية بالأسماء pv_0050_*)
+-- biz_hours: + prep_minutes (وقت التجهيز) + capacity (عدد الطلبات معاً) + always_book
+-- orders: + book_at (موعد الحجز) مع فهرس
+-- private.book_free(cafe, at, exclude): يعيد سبب الرفض أو null (الدوام، الفترات المحجوزة، السعة)
+-- public.public_day_book(slug, day): ساعات اليوم والفترات المقفلة والحجوزات (فترات فقط بلا بيانات شخصية)
+-- public.public_order_book(token, at): يحجز بقفل استشاري ويكتب book_at والملاحظة
+-- public.schedule_settings_save(cafe, prep, capacity, always) + schedule_get يعيد الإعدادات وحجوزات الزبائن
+-- public.public_place_order: يقبل الطلب خارج الدوام (أو عند always_book) مع علامة after_hours
+-- المصدر الكامل لكل دالة موجود في تاريخ هجرات المشروع على Supabase.
