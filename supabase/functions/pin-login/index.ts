@@ -1,5 +1,6 @@
 // PrimeView — الدخول برمز PIN لعمّال المطبخ والصالة
 // action = "login": رابط المقهى + الرمز ← رمز دخول لمرة واحدة (token_hash) يُستعمل في verifyOtp داخل المتصفح.
+// action = "claim": من دخل برمز يسجّل بريده وكلمة مروره (حسابه نفسه، والصلاحيات لا تتغير).
 // action = "set":   المالك فقط (من الـ JWT) يعيّن رمزاً لموظف في «الرواتب». إن احتاج الموظف حساباً
 //                   ننشئ حساباً بلا بريد حقيقي ولا كلمة مرور معروفة، ونحذفه إذا فشل الربط.
 // لا نلمس حسابات المالك والمدير والكاشير أبداً: هذا محصور في الدالة pin_provision.
@@ -89,5 +90,28 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // ---------- تسجيل البريد وكلمة المرور (من دخل برمز فقط) ----------
+  // حساب الرمز مخفي ببريد داخلي؛ هنا يضع الموظف بريده وكلمة مروره ليدخل بهما أيضاً. صلاحياته لا تتغير
+  // لأنها مربوطة بمعرّف الحساب نفسه في مشروعه (hall_staff أو cafe_members)، والرمز يبقى يعمل.
+  if (body?.action === "claim") {
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: who } = jwt ? await admin.auth.getUser(jwt) : { data: null };
+    const user = who?.user;
+    if (!user) return json({ error: "سجّل الدخول أولاً." }, 401);
+    if (!user.email?.endsWith("@pin.primeview.app") || user.user_metadata?.pin_account !== true) {
+      return json({ error: "حسابك مسجّل ببريد من قبل." }, 400);
+    }
+    const email = str(body.email).toLowerCase(), password = typeof body.password === "string" ? body.password : "";
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.endsWith("@pin.primeview.app")) {
+      return json({ error: "اكتب بريدك الإلكتروني بشكل صحيح." }, 400);
+    }
+    if (password.length < 8 || password.length > 72) return json({ error: "كلمة المرور من 8 إلى 72 حرفاً." }, 400);
+    const { error } = await admin.auth.admin.updateUserById(user.id, { email, password, email_confirm: true });
+    if (error) {
+      const taken = /already|exists|registered|duplicate/i.test(error.message);
+      return json({ error: taken ? "هذا البريد مستخدم لحساب آخر. استعمل بريداً غيره." : (/password|weak/i.test(error.message) ? "كلمة المرور ضعيفة. اختر كلمة أقوى." : "تعذّر حفظ الحساب. حاول بعد قليل.") }, 400);
+    }
+    return json({ ok: true });
+  }
   return json({ error: "طلب غير معروف." }, 400);
 });

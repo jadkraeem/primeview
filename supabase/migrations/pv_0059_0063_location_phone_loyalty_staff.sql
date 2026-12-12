@@ -10,3 +10,5 @@
 alter table public.orders add column if not exists location jsonb;
 alter table public.biz_hours add column if not exists reserve_phone text;
 -- تعريفات الدوال الكاملة محفوظة في قاعدة البيانات؛ استخرجها بـ pg_get_functiondef عند الحاجة.
+-- pv_0063: public.public_staff_project(p_code): «رمز المشروع» (آخر 6 خانات من الرابط) ← اسم المشروع وشعاره ولونه،
+--          لتطبيق الموظفين الواحد. الدالة الطرفية pin-login أضيف لها action = 'claim' (تسجيل البريد وكلمة المرور لحساب الرمز).
