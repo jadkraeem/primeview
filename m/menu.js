@@ -9,7 +9,7 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js?v=2';
-import { ic } from '../js/icons.js?v=4';
+import { ic } from '../js/icons.js?v=5';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=3';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
@@ -382,6 +382,12 @@ function paintSched() {
     bar.className = 'sched-bar on';
     bar.innerHTML = `${ic('clock')}<span>مفتوح اليوم من ${esc(sched.today.open)} إلى ${esc(sched.today.close)}</span>`;
   } else { bar.className = 'sched-bar hidden'; bar.innerHTML = ''; }
+  // زر «احجز طاولة» للمقهى والمطعم عند تفعيل الحجز
+  let rb = $('#resBtn');
+  if (sched?.reserve && K().dine) {
+    if (!rb) { rb = document.createElement('button'); rb.type = 'button'; rb.id = 'resBtn'; rb.className = 'btn btn-ghost res-btn'; rb.dataset.reserve = ''; $('.hero .row')?.append(rb); }
+    rb.innerHTML = `${ic('clock')} احجز طاولة`;
+  } else if (rb) rb.remove();
 }
 // ---------- دفتر المواعيد: الأوقات المحجوزة «متحجرة» والمتاحة قابلة للضغط ----------
 const DAMASCUS = 'Asia/Damascus';
@@ -389,7 +395,7 @@ const dKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: DAMASCUS, year:
 const dLabel = (d, i) => i === 0 ? 'اليوم' : i === 1 ? 'غداً' : new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: DAMASCUS, weekday: 'short', day: 'numeric' }).format(d);
 const tLabel = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: DAMASCUS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 const hLabel = (ms) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: DAMASCUS, hour: 'numeric', hour12: true }).format(new Date(ms));
-let bk = { day: null, data: null, sel: null, err: '' };
+let bk = { day: null, data: null, sel: null, err: '', mode: 'order' };
 let pendingBook = null;
 const ms = (x) => new Date(x).getTime();
 // حالة بداية موعد t (بالملّي ثانية): free أو سبب القفل
@@ -405,11 +411,11 @@ function slotState(t) {
 const WHY = { past: 'هذا الوقت مضى', closed: 'خارج ساعات الدوام أو لا يكفي وقت التجهيز قبل الإغلاق', shop: 'محجوز من المحل', taken: 'محجوز بطلب آخر' };
 async function loadBookDay(key) {
   bk.day = key; bk.sel = null; bk.err = '';
-  try { bk.data = await rpc('public_day_book', { p_slug: slug, p_day: key }); } catch (e) { bk.data = null; bk.err = e.message; }
+  try { bk.data = await rpc(bk.mode === 'reserve' ? 'public_table_day' : 'public_day_book', { p_slug: slug, p_day: key }); if (!bk.data) bk.err = 'الحجز غير متاح حالياً'; } catch (e) { bk.data = null; bk.err = e.message; }
   paintBook();
 }
 function paintBook() {
-  const o = pendingBook; if (!o) return;
+  const o = pendingBook; const R = bk.mode === 'reserve'; if (!o && !R) return;
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400e3));
   const d = bk.data;
   let grid = '';
@@ -434,20 +440,47 @@ function paintBook() {
   }
   const sel = bk.sel;
   const html = `${rcHead()}
-    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>تم الاستلام</span></div>
+    ${R ? `<div class="rc-row" style="margin-top:10px"><span>حجز طاولة</span><span>${d ? `المدة ${fmtNum(d.prep)} دقيقة` : ''}</span></div>
     <div class="rc-sep"></div>
-    <p class="track-msg">${esc(sched?.enabled && !sched.open ? `${sched.message}. ` : '')}اختر موعد استلام طلبك من الدفتر. الأوقات المتحجرة محجوزة.</p>
+    <div class="tw"><input type="text" id="rs-name" maxlength="60" placeholder="الاسم" autocomplete="name" value="${esc(bk.name || '')}">
+      <input type="tel" id="rs-phone" maxlength="14" placeholder="رقم الجوال 09xxxxxxxx" inputmode="tel" dir="ltr" value="${esc(bk.phone || '')}"></div>
+    <div class="rs-party"><span>عدد الأشخاص</span><button type="button" class="qb" data-rs-party="-1" aria-label="أقل">${ic('minus')}</button><b class="num">${fmtNum(bk.party || 2)}</b><button type="button" class="qb" data-rs-party="1" aria-label="أكثر">${ic('plus')}</button></div>
+    <p class="track-msg">اختر الموعد من الدفتر. الأوقات المتحجرة لا توجد فيها طاولة شاغرة.</p>`
+    : `<div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>تم الاستلام</span></div>
+    <div class="rc-sep"></div>
+    <p class="track-msg">${esc(sched?.enabled && !sched.open ? `${sched.message}. ` : '')}اختر موعد استلام طلبك من الدفتر. الأوقات المتحجرة محجوزة.</p>`}
     <div class="bk-days" role="tablist">${days.map((x, i) => { const k = dKey(x); return `<button type="button" role="tab" class="bk-day${k === bk.day ? ' on' : ''}" data-bk-day="${k}" aria-selected="${k === bk.day}">${esc(dLabel(x, i))}</button>`; }).join('')}</div>
-    <div class="bk-legend"><span><i class="bk-dot free"></i> متاح</span><span><i class="bk-dot locked"></i> محجوز</span>${d ? `<span>التجهيز: ${fmtNum(d.prep)} دقيقة</span>` : ''}</div>
+    <div class="bk-legend"><span><i class="bk-dot free"></i> متاح</span><span><i class="bk-dot locked"></i> محجوز</span>${d && !R ? `<span>التجهيز: ${fmtNum(d.prep)} دقيقة</span>` : ''}</div>
     <div class="bk-grid">${d ? grid : `<p class="track-msg bad">${esc(bk.err || 'جارٍ تحميل الدفتر…')}</p>`}</div>
     ${d ? `<label class="book-field"><span>أو اكتب الوقت بالدقيقة</span><input type="time" id="bk-exact" step="60" value="${sel ? tLabel(sel) : ''}"></label>` : ''}
-    <p class="track-msg${sel ? '' : ' bad'}" id="bk-err" ${sel || bk.err ? '' : 'hidden'}>${esc(bk.err || (sel ? `موعدك: ${tLabel(sel)}${d ? ` — حتى ${tLabel(sel + d.prep * 60000)} للتجهيز` : ''}` : ''))}</p>
-    <button type="button" class="rc-btn" data-book ${sel ? '' : 'disabled'}><span>تأكيد الموعد</span><span>${ic('check')}</span></button>
-    <button type="button" class="rc-btn ghost" data-book-skip><span>لاحقاً</span><span></span></button>`;
+    <p class="track-msg${sel ? '' : ' bad'}" id="bk-err" ${sel || bk.err ? '' : 'hidden'}>${esc(bk.err || (sel ? `موعدك: ${tLabel(sel)}${d ? ` — حتى ${tLabel(sel + d.prep * 60000)}${R ? '' : ' للتجهيز'}` : ''}` : ''))}</p>
+    <button type="button" class="rc-btn" ${R ? 'data-rs-ok' : 'data-book'} ${sel ? '' : 'disabled'}><span>${R ? 'تأكيد حجز الطاولة' : 'تأكيد الموعد'}</span><span>${ic('check')}</span></button>
+    ${R ? '' : '<button type="button" class="rc-btn ghost" data-book-skip><span>لاحقاً</span><span></span></button>'}`;
   if (sheetView === 'book') paintSheet(html); else openSheet('book', html, true);
 }
+function keepRs() { const n = $('#rs-name'), ph = $('#rs-phone'); if (n) bk.name = n.value; if (ph) bk.phone = ph.value; }
+function showReserve() {
+  pendingBook = null;
+  let c = {}; try { c = JSON.parse(localStorage.getItem(CONTACT_KEY) || '{}'); } catch { /* تجاهل */ }
+  bk = { day: null, data: null, sel: null, err: '', mode: 'reserve', party: 2, name: c.name || '', phone: c.phone || '' };
+  paintBook();
+  loadBookDay(dKey(new Date()));
+}
+async function confirmReserve() {
+  keepRs();
+  const name = (bk.name || '').trim(), phone = (bk.phone || '').replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+  if (name.length < 2) { bk.err = 'اكتب اسمك.'; paintBook(); return; }
+  if (!/^09\d{8}$/.test(phone)) { bk.err = 'يجب أن يبدأ رقم الجوال بـ09 ويتكون من ١٠ أرقام.'; paintBook(); return; }
+  try {
+    const r = await rpc('public_table_reserve', { p_slug: slug, p_name: name, p_phone: phone, p_party: bk.party || 2, p_at: new Date(bk.sel).toISOString() });
+    try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })); } catch { /* تجاهل */ }
+    const when = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'full', timeStyle: 'short', timeZone: DAMASCUS }).format(new Date(r.starts_at));
+    paintSheet(`${rcHead()}<div class="rc-sep"></div><p class="track-msg">وصل طلب حجزك لـ${fmtNum(r.party)} أشخاص، ${esc(when)}. سيتواصل معك ${esc(KFx().staff)} لتأكيده.</p>
+      <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`);
+  } catch (e) { bk.err = e.message; bk.sel = null; await loadBookDay(bk.day); }
+}
 function showBook(o) {
-  pendingBook = o; bk = { day: null, data: null, sel: null, err: '' };
+  pendingBook = o; bk = { day: null, data: null, sel: null, err: '', mode: 'order' };
   paintBook();
   loadBookDay(dKey(new Date()));
 }
@@ -606,8 +639,11 @@ document.addEventListener('click', (e) => {
     if (d.openCard !== undefined) { showCard(true); loadCard(); return; }
     if (d.send !== undefined) { sendOrder(); return; }
     if (d.book !== undefined) { confirmBook(); return; }
-    if (d.bk !== undefined) { bk.sel = Number(d.bk); bk.err = ''; paintBook(); return; }
-    if (d.bkDay !== undefined) { loadBookDay(d.bkDay); return; }
+    if (d.bk !== undefined) { keepRs(); bk.sel = Number(d.bk); bk.err = ''; paintBook(); return; }
+    if (d.bkDay !== undefined) { keepRs(); loadBookDay(d.bkDay); return; }
+    if (d.reserve !== undefined) { showReserve(); return; }
+    if (d.rsOk !== undefined) { confirmReserve(); return; }
+    if (d.rsParty !== undefined) { keepRs(); bk.party = Math.min(30, Math.max(1, (bk.party || 2) + Number(d.rsParty))); paintBook(); return; }
     if (d.bookSkip !== undefined) { const o = pendingBook; pendingBook = null; if (o) showTrack(o, false); return; }
   }
   const card = e.target.closest('[data-item]');
