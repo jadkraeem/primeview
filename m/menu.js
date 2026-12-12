@@ -67,6 +67,9 @@ let mode = null;               // 'table' | 'takeaway' | null (عرض فقط)
 let tableName = '', tableStopped = false, wifiBlocked = false;   // wifiBlocked: القفل مفعّل والجوال خارج شبكة المقهى   // اسم الطاولة من إعدادات المقهى، والطاولة الموقوفة لا تطلب
 let sheetView = null;          // 'item' | 'order' | 'track'
 let errMsg = '', sending = false, lastFocus = null;
+// المنيو العام في المقهى والمطعم: «سفري» (مع موقع اختياري) أو «من الكاونتر» (بلا موقع)
+let pick = 'takeaway', loc = null, locNote = '', locBusy = false;
+const orderKind = () => (mode === 'takeaway' && K().dine ? pick : mode);
 let loyal = null;              // بطاقة الولاء المحفوظة على هذا الجوال (من public_loyalty_card)
 
 // ---------- الاتصال ----------
@@ -339,7 +342,7 @@ function closeSheet() {
 const rcHead = (sub) => `<div class="rc-head"><span class="logo">${logoHTML(data.cafe, false)}</span>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
 const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus' });
 const tableTxt = () => `طاولة ${fmtNum(tableParam)}${tableName ? ` — ${tableName}` : ''}`;
-const placeLabel = () => (mode === 'table' ? tableTxt() : K().takeShort);
+const placeLabel = () => (mode === 'table' ? tableTxt() : orderKind() === 'counter' ? 'من الكاونتر' : K().takeShort);
 
 function openItem(id) {
   const it = findItem(id);
@@ -366,9 +369,17 @@ function drawOrder(animate = false) {
   if (mode === 'takeaway' && cart.length) {
     let c = {}; try { c = JSON.parse(localStorage.getItem(CONTACT_KEY) || '{}'); } catch { /* تجاهل */ }
     const nm = $('#tw-name')?.value ?? c.name ?? '', ph = $('#tw-phone')?.value ?? c.phone ?? '';
-    contact = `<div class="tw-contact"><b>لاستلام طلبك</b>
+    const ok = orderKind();
+    const choose = K().dine ? `<div class="pick-seg" role="radiogroup" aria-label="طريقة الاستلام">
+        <button type="button" role="radio" aria-checked="${ok === 'takeaway'}" class="${ok === 'takeaway' ? 'on' : ''}" data-pick="takeaway">${ic('shopping-bag')} سفري</button>
+        <button type="button" role="radio" aria-checked="${ok === 'counter'}" class="${ok === 'counter' ? 'on' : ''}" data-pick="counter">${ic('store')} من الكاونتر</button></div>` : '';
+    const where = ok === 'takeaway' ? `<div class="loc-box">
+        <button type="button" class="loc-btn${loc ? ' on' : ''}" data-loc ${locBusy ? 'disabled' : ''}>${ic(loc ? 'check' : 'send')} ${locBusy ? 'جارٍ تحديد موقعك…' : loc ? 'أُرفق موقعك (اضغط لإزالته)' : 'أرسل موقعي (اختياري)'}</button>
+        <input type="text" id="tw-loc-note" maxlength="200" placeholder="ملاحظة للعنوان: الحي، أقرب علامة… (اختياري)" value="${esc($('#tw-loc-note')?.value ?? locNote)}" aria-label="ملاحظة للعنوان">
+        <small>الموقع اختياري، ويساعد ${esc(K().dine ? 'المكان' : 'المحل')} على إيصال طلبك إليك. لا يُستعمل لغير هذا الطلب.</small></div>` : '';
+    contact = `<div class="tw-contact"><b>لاستلام طلبك</b>${choose}
       <input type="text" id="tw-name" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(nm)}" aria-label="اسمك">
-      <input type="tel" id="tw-phone" maxlength="14" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="09xxxxxxxx" value="${esc(ph)}" aria-label="رقم الجوال"></div>`;
+      <input type="tel" id="tw-phone" maxlength="14" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="09xxxxxxxx" value="${esc(ph)}" aria-label="رقم الجوال">${where}</div>`;
   }
   const html = `${rcHead()}
     <div class="rc-row" style="margin-top:10px"><span>طلب جديد</span><span dir="ltr">${now()}</span></div>
@@ -398,7 +409,7 @@ function paintSched() {
   // زر «احجز طاولة» للمقهى والمطعم عند تفعيل الحجز
   let rb = $('#resBtn');
   if (sched?.reserve && K().dine) {
-    if (!rb) { rb = document.createElement('button'); rb.type = 'button'; rb.id = 'resBtn'; rb.className = 'btn btn-ghost res-btn'; rb.dataset.reserve = ''; $('.hero .row')?.append(rb); }
+    if (!rb) { rb = document.createElement('button'); rb.type = 'button'; rb.id = 'resBtn'; rb.className = 'btn btn-line res-btn'; rb.dataset.reserve = ''; $('.hero .row')?.append(rb); }
     rb.innerHTML = `${ic('clock')} احجز طاولة`;
   } else if (rb) rb.remove();
 }
@@ -489,8 +500,18 @@ async function confirmReserve() {
     try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })); } catch { /* تجاهل */ }
     const when = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'full', timeStyle: 'short', timeZone: DAMASCUS }).format(new Date(r.starts_at));
     paintSheet(`${rcHead()}<div class="rc-sep"></div><p class="track-msg">وصل طلب حجزك (${people(r.party)})، ${esc(when)}. سيتواصل معك ${esc(KFx().staff)} لتأكيده.</p>
+      ${resContact()}
       <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`);
   } catch (e) { bk.err = e.message; bk.sel = null; await loadBookDay(bk.day); }
+}
+// رقم الإدارة لتثبيت الحجز (إن أضافه صاحب النشاط): اتصال مباشر أو واتساب
+function resContact() {
+  const raw = String(sched?.reserve_phone || '').replace(/[^\d+]/g, '');
+  if (!/^\+?\d{7,15}$/.test(raw)) return '';
+  const wa = raw.replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '963');
+  const msg = encodeURIComponent(`مرحباً، أرسلت طلب حجز طاولة من صفحة ${data?.cafe?.name || ''} وأريد تثبيته.`);
+  return `<p style="text-align:center;opacity:.8;margin-top:10px">لتثبيت الحجز تواصل مع الإدارة</p>
+      <div class="pick-seg"><a class="loc-btn" href="tel:${esc(raw)}">${ic('phone')} اتصال</a><a class="loc-btn" href="https://wa.me/${esc(wa)}?text=${msg}" target="_blank" rel="noopener">${ic('message-circle')} واتساب</a></div>`;
 }
 function showBook(o) {
   pendingBook = o; bk = { day: null, data: null, sel: null, err: '', mode: 'order' };
@@ -514,6 +535,18 @@ async function confirmBook() {
   } catch (e) { bk.err = e.message; bk.sel = null; await loadBookDay(bk.day); }
 }
 
+// الموقع من الجوال بإذن الزبون فقط؛ رفضه أو فشله لا يمنع الطلب
+function askLocation() {
+  locNote = $('#tw-loc-note')?.value ?? locNote;
+  if (loc) { loc = null; drawOrder(); return; }
+  if (!navigator.geolocation) { toast('جوالك لا يدعم تحديد الموقع. اكتب العنوان في الملاحظة'); return; }
+  locBusy = true; drawOrder();
+  navigator.geolocation.getCurrentPosition(
+    (p) => { locBusy = false; loc = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; drawOrder(); },
+    () => { locBusy = false; drawOrder(); toast('لم نتمكن من تحديد موقعك. اكتب العنوان في الملاحظة'); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+
 async function sendOrder() {
   if (!cart.length || sending) return;
   let name = '', phone = '';
@@ -528,9 +561,15 @@ async function sendOrder() {
   try {
     // السعر بيتحسب بالسيرفر: منبعت رقم الصنف والكمية والملاحظة بس
     const o = await rpc('public_place_order', {
-      p_slug: slug, p_kind: mode, p_table: mode === 'table' ? tableParam : null, p_name: name, p_phone: phone,
+      p_slug: slug, p_kind: orderKind(), p_table: mode === 'table' ? tableParam : null, p_name: name, p_phone: phone,
       p_lines: cart.map((l) => ({ id: l.id, qty: l.qty, note: (l.note || '').trim() })),
     });
+    const kindSent = orderKind(), note = ($('#tw-loc-note')?.value || locNote || '').trim();
+    if (kindSent === 'takeaway' && (loc || note)) {
+      rpc('public_order_location', { p_token: o.token, p_lat: loc?.lat ?? null, p_lng: loc?.lng ?? null, p_acc: loc?.acc ?? null, p_note: note })
+        .catch(() => toast('وصل طلبك، لكن تعذّر إرفاق الموقع. أخبر الموظف بعنوانك'));
+    }
+    loc = null; locNote = '';
     cart = []; saveCart();
     track(o);
     attachCard(o.token);
@@ -548,9 +587,41 @@ async function loadCard() {
   const t = cardToken(); if (!t) return;
   try {
     const c = await rpc('public_loyalty_card', { p_token: t });
+    const before = loyal?.stamps;
     loyal = c.found && c.cafe.slug === slug ? c : null;
+    if (loyal) { listenCard(t); if (before !== undefined && loyal.stamps > before) toast(`أُضيف ${KFx().one} إلى بطاقتك`); }
   } catch { /* نحاول لاحقاً */ }
   if (data) { paintNav(); if (sheetView === 'card') showCard(); }
+}
+// تحديث لحظي: كل ختم أو مكافأة يُبث على قناة البطاقة السرية فتتحدث البطاقة فوراً
+let cardCh = null, cardChTok = null;
+function listenCard(token) {
+  const c = live(); if (!c || cardChTok === token) return;
+  if (cardCh) c.removeChannel(cardCh);
+  cardChTok = token;
+  cardCh = c.channel(`card:${token}`).on('broadcast', { event: 'changed' }, () => loadCard()).subscribe();
+}
+// تسجيل الزبون بنفسه من صفحة الطلب: تُحفظ البطاقة على هذا المتصفح، والأختام تُضاف عند دفع الفاتورة فقط
+let joinErr = '', joinBusy = false;
+async function joinCard() {
+  if (joinBusy) return;
+  const name = ($('#lc-name')?.value || '').trim(), phone = ($('#lc-phone')?.value || '').trim();
+  if (!phone) { joinErr = 'اكتب رقم جوالك.'; showCardIntro(); return; }
+  joinBusy = true; joinErr = ''; showCardIntro();
+  try {
+    const r = await rpc('public_loyalty_join', { p_slug: slug, p_phone: phone, p_name: name });
+    if (r.status === 'created' && UUID.test(r.token)) {
+      try { localStorage.setItem(CARD_KEY, r.token); } catch { /* تجاهل */ }
+      try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })); } catch { /* تجاهل */ }
+      joinBusy = false;
+      await loadCard();
+      toast('أُنشئت بطاقتك وحُفظت على هذا الجهاز');
+      showCard();
+      return;
+    }
+    joinErr = `هذا الرقم لديه بطاقة مسجّلة. اطلب رابطها من ${KFx().staff} ليصلك على واتساب، فتُحفظ هنا.`;
+  } catch (e) { joinErr = e.message; }
+  joinBusy = false; showCardIntro();
 }
 // طلب من هالجوال = بينربط بالبطاقة (والختم بينحط لما ينقبض)
 async function attachCard(orderToken) {
@@ -560,13 +631,18 @@ async function attachCard(orderToken) {
 // بطاقة فارغة لمن ليس لديه بطاقة بعد: كيف يجمع الأختام وكيف يحصل على بطاقته (دون ذكر المكافأة)
 function showCardIntro(animate) {
   const n = data.loyalty.needed, F = KFx();
+  let ct = {}; try { ct = JSON.parse(localStorage.getItem(CONTACT_KEY) || '{}'); } catch { /* تجاهل */ }
   const html = `${rcHead(F.card)}
     <div class="rc-sep"></div>
     <div class="rc-stamps" style="grid-template-columns:repeat(${Math.ceil(n / Math.ceil(n / 5))},1fr)" role="img" aria-label="بطاقة فارغة: ${fmtNum(n)} ${F.many}">${Array.from({ length: n }, (_, i) => `<i>${fmtNum(i + 1)}</i>`).join('')}</div>
     <div class="rc-sep"></div>
     <p class="track-msg">اجمع ${fmtNum(n)} ${F.many} واحصل على مكافأة. ${F.rule}.</p>
-    <p style="text-align:center;opacity:.75">اطلب بطاقتك من ${F.staff} برقم جوالك، فيصلك رابطها على واتساب. افتح الرابط مرة واحدة فتُحفظ البطاقة على هذا الجوال وتظهر هنا.</p>
-    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`;
+    <p style="text-align:center;opacity:.75">سجّل الآن برقم جوالك وتُحفظ بطاقتك على هذا الجهاز. يُضاف ${F.one} عند دفع الفاتورة فقط.</p>
+    <div class="tw-contact"><input type="text" id="lc-name" maxlength="40" placeholder="الاسم (اختياري)" aria-label="الاسم (اختياري)" autocomplete="name" value="${esc(ct.name || '')}">
+      <input type="tel" id="lc-phone" maxlength="16" placeholder="رقم الجوال 09xxxxxxxx" aria-label="رقم الجوال" inputmode="tel" autocomplete="tel" value="${esc(ct.phone || '')}"></div>
+    ${joinErr ? `<p class="err" role="alert">${esc(joinErr)}</p>` : ''}
+    <button type="button" class="rc-btn" data-join-card ${joinBusy ? 'disabled' : ''}><span>${joinBusy ? 'جارٍ إنشاء بطاقتك…' : 'أنشئ بطاقتي'}</span><span>${ic('check')}</span></button>
+    <button type="button" class="rc-btn ghost" data-close style="justify-content:center"><span>لاحقاً</span></button>`;
   if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
 }
 function showCard(animate = false) {
@@ -612,7 +688,7 @@ function showTrack(o, animate = false) {
     cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
   const html = `${rcHead()}
-    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `${K().takeShort}${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
+    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `${o.kind === 'counter' ? 'من الكاونتر' : K().takeShort}${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
     <div class="rc-sep"></div>
     <div class="track" aria-live="polite">
       ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS().map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
@@ -662,8 +738,11 @@ document.addEventListener('click', (e) => {
     if (d.close !== undefined) { closeSheet(); return; }
     if (d.openOrder !== undefined || b.id === 'cartBtn') { errMsg = ''; drawOrder(true); return; }
     if (d.openTrack !== undefined) { refreshTrack(true); return; }
-    if (d.openCard !== undefined) { showCard(true); loadCard(); return; }
+    if (d.openCard !== undefined) { joinErr = ''; showCard(true); loadCard(); return; }
+    if (d.joinCard !== undefined) { joinCard(); return; }
     if (d.send !== undefined) { sendOrder(); return; }
+    if (d.pick) { locNote = $('#tw-loc-note')?.value ?? locNote; pick = d.pick; drawOrder(); return; }
+    if (d.loc !== undefined) { askLocation(); return; }
     if (d.book !== undefined) { confirmBook(); return; }
     if (d.bk !== undefined) { keepRs(); bk.sel = Number(d.bk); bk.err = ''; paintBook(); return; }
     if (d.bkDay !== undefined) { keepRs(); loadBookDay(d.bkDay); return; }

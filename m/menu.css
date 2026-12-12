@@ -507,3 +507,16 @@ body[data-kind="flowers"] .item h3 { font-family: var(--head); font-weight: 800;
 .rs-party .qb { width: 40px; height: 40px; border-radius: 50%; border: 1px solid currentColor; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; }
 .rs-party .qb svg.ic { width: 16px; height: 16px; }
 .res-btn svg.ic { width: 18px; height: 18px; }
+
+/* المنيو العام: سفري أو من الكاونتر، والموقع الاختياري للسفري */
+.pick-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pick-seg button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px dashed var(--text); border-radius: 10px; background: transparent; color: inherit; font: 700 14px var(--body); cursor: pointer; }
+.pick-seg button svg.ic { width: 17px; height: 17px; }
+.pick-seg button.on { border-style: solid; background: var(--text); color: var(--paper); }
+.loc-box { display: grid; gap: 6px; padding-top: 4px; }
+.loc-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px dashed var(--text); border-radius: 10px; background: transparent; color: inherit; font: 700 14px var(--body); cursor: pointer; }
+.loc-btn svg.ic { width: 17px; height: 17px; }
+.loc-btn.on { border-style: solid; }
+.loc-btn:disabled { opacity: .6; cursor: progress; }
+.loc-box small { font-size: 12px; opacity: .7; line-height: 1.6; }
+a.loc-btn { text-decoration: none; }
