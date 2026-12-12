@@ -114,6 +114,7 @@ function appIdentity(name) {
 function render() {
   const cafe = data.cafe, ord = data.ordering || { on: false };
   KIND = KT[cafe.kind] ? cafe.kind : 'cafe';
+  { const pl = document.querySelector('a.legal-link[href*="privacy.html"]'); if (pl) pl.href = `../privacy.html?k=${KIND}#customers`; }
   document.body.dataset.kind = KIND;
   const kt = K();
   document.title = `${cafe.name} | ${kt.noun}`;
