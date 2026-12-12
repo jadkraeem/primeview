@@ -45,6 +45,43 @@ export const ART = {
 };
 
 const has = (re, s) => re.test(String(s || ''));
+// رسومات محل الورد والمتجر: خطّية بنفس سماكة بقية الرسمات (أيقونات Lucide ISC وبعضها مرسوم لنا)، تُختار من اسم المنتج
+const L = (p) => `<g transform="translate(8 8) scale(2)" stroke-width="1.1">${p}</g>`;
+Object.assign(ART, {
+  bouquet: L('<circle cx="8" cy="7" r="2.6"/><circle cx="12" cy="5" r="2.6"/><circle cx="16" cy="7" r="2.6"/><path d="M12 7.6v4M8.6 9.4l3.2 3.4M15.4 9.4l-3.2 3.4"/><path d="M5.5 12.5 12 22l6.5-9.5z"/><path d="M9 17h6"/>'),
+  rose: L('<path d="M12 2.5c-3 0-4.6 2.2-4.6 4.6 0 2.7 2.1 4.6 4.6 4.6s4.6-1.9 4.6-4.6c0-2.4-1.6-4.6-4.6-4.6z"/><path d="M9.4 6c1.5 1 3.7 1 5.2 0"/><path d="M12 11.7V22"/><path d="M12 17c-2.2 0-4.2-1-4.8-3.2 2.2 0 4.3 1 4.8 3.2z"/><path d="M12 19c2-.2 3.6-1.2 4.4-3-2 0-3.8.9-4.4 3z"/>'),
+  tulip: L('<path d="M7.5 3.5v6.2a4.5 4.5 0 0 0 9 0V3.5L14 6l-2-2.5L10 6z"/><path d="M12 14.2V22"/><path d="M12 19c-2.4 0-4.4-1.2-5.4-3.4"/><path d="M12 18c2 0 3.8-1 4.8-3"/>'),
+  balloon: L('<path d="M12 2.2c-3.4 0-6 2.8-6 6.3 0 3.8 3 6.7 6 7.8 3-1.1 6-4 6-7.8 0-3.5-2.6-6.3-6-6.3z"/><path d="m10.6 17.6 1.4-1.3 1.4 1.3z"/><path d="M12 17.6c0 1.6 1.6 2 1.6 3.4s-1 1.5-1.6 1.2"/><path d="M8.7 6.2c.5-1 1.3-1.6 2.3-1.8"/>'),
+  teddy: L('<circle cx="12" cy="8.6" r="4.8"/><circle cx="7.4" cy="4.6" r="1.9"/><circle cx="16.6" cy="4.6" r="1.9"/><path d="M10.2 8.2h.01M13.8 8.2h.01"/><path d="M11 10.4h2"/><path d="M8.2 13.4c-2.2 1-3.4 3.2-3.4 6.6h14.4c0-3.4-1.2-5.6-3.4-6.6"/><path d="M12 14v6"/>'),
+  candle: L('<path d="M12 1.8c1.2 1.6 1.6 2.8.1 4.2-1.6-1.4-1.3-2.6-.1-4.2z"/><path d="M12 6v2.4"/><rect x="7.5" y="8.4" width="9" height="13" rx="1.2"/><path d="M7.5 13.4h9"/><path d="M10 17h4"/>'),
+  perfume: L('<rect x="9" y="2.5" width="6" height="3.4" rx=".8"/><path d="M10.5 5.9v2.3h3V5.9"/><rect x="5.5" y="8.2" width="13" height="13.3" rx="3.2"/><path d="M12 12.4v5.4"/><path d="M9.4 15.1h5.2"/>'),
+  envelope: L('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>'),
+  basket: L('<path d="M3.5 10h17l-1.9 10.4a1 1 0 0 1-1 .8H6.4a1 1 0 0 1-1-.8z"/><path d="M7.5 10 12 3.5 16.5 10"/><path d="M9.2 14v3.6M14.8 14v3.6"/>'),
+  giftbox: L('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>'),
+  shirt: L('<path d="M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z"/>'),
+  book: L('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>'),
+  pen: L('<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/>'),
+  phone: L('<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>'),
+  headphones: L('<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>'),
+  watch: L('<circle cx="12" cy="12" r="6"/><path d="M12 10v2l1 1"/><path d="m16.1 7.7-.8-4a2 2 0 0 0-2-1.7h-2.6a2 2 0 0 0-2 1.7l-.8 4"/><path d="m7.9 16.3.8 4a2 2 0 0 0 2 1.7h2.6a2 2 0 0 0 2-1.7l.8-4"/>'),
+  choc: L('<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 8.8h14M5 15.2h14M12 2.5v19"/>'),
+  glasses: L('<circle cx="6" cy="15" r="4"/><circle cx="18" cy="15" r="4"/><path d="M14 15a2 2 0 0 0-4 0"/><path d="M2.5 13 5 7c.7-1.3 1.4-2 3-2"/><path d="M21.5 13 19 7c-.7-1.3-1.5-2-3-2"/>'),
+});
+/** اسم المنتج ← رسمة (محل الورد والمتجر). «دب» تُطابق كلمة كاملة فقط حتى لا تُصيب «أدب» */
+const W_FLOWERS = [
+  [/باقة|باقات|بوكيه|بوكية|bouquet/i, 'bouquet'], [/جوري|وردة|ورود|ورد\b|rose/i, 'rose'], [/توليب|زنبق|لالة|tulip/i, 'tulip'],
+  [/بالون|بالونات|balloon/i, 'balloon'], [/(^|\s)(دب|دببة|دمية|دمى)(\s|$)|teddy|plush/i, 'teddy'], [/شمع|شموع|candle/i, 'candle'],
+  [/عطر|عطور|perfume/i, 'perfume'], [/بطاقة|بطاقات|كرت|رسالة|card/i, 'envelope'], [/شوكولا|شوكولاته|chocolate/i, 'choc'],
+  [/كيك|كعك|تورتة|تورتا|cake/i, 'cake'], [/هدية|هدايا|صندوق|علبة|gift|box/i, 'giftbox'], [/قلب|حب|heart/i, 'heart'],
+  [/سلة|سلّة|basket/i, 'basket'], [/خاتم|ring/i, 'ring'], [/ساعة|watch/i, 'watch'], [/نظارة|نظارات|glasses/i, 'glasses'],
+];
+const W_SHOP = [
+  [/قميص|تيشرت|تي شيرت|بلوزة|فستان|shirt|dress/i, 'shirt'], [/كتاب|دفتر|مجلة|book|notebook/i, 'book'], [/قلم|أقلام|اقلام|pen/i, 'pen'],
+  [/جوال|هاتف|موبايل|phone/i, 'phone'], [/سماع|headphone|earbud/i, 'headphones'], [/ساعة|watch/i, 'watch'], [/نظارة|نظارات|glasses/i, 'glasses'],
+  [/عطر|عطور|perfume/i, 'perfume'], [/هدية|هدايا|gift/i, 'giftbox'], [/شوكولا|شوكولاته|chocolate/i, 'choc'], [/كيك|تورتة|cake/i, 'cake'],
+  [/شمع|شموع|candle/i, 'candle'], [/خاتم|ring/i, 'ring'], [/سلة|سلّة|basket/i, 'basket'], [/حقيبة|شنطة|bag/i, 'bag'],
+];
+
 
 /** نوع القسم من اسمه (للعنوان الإنكليزي والرسمة الافتراضية) */
 export function catCode(name) {
@@ -250,9 +287,12 @@ const GARNISH = {
 /** biz = نوع النشاط: محل الورد دائماً زهرة، والمتجر كيس لما لا نعرفه (لا نجمة ولا فنجان) */
 export function artSvg(code, item, biz) {
   let kind = artFor(code, item);
-  if (biz === 'flowers') kind = 'flower'; else if (biz === 'shop' && kind === 'star') kind = 'bag';
+  if (biz === 'flowers' || biz === 'shop') {
+    const hit = (biz === 'flowers' ? W_FLOWERS : W_SHOP).find(([re]) => has(re, item));
+    kind = hit ? hit[1] : biz === 'flowers' ? 'flower' : (['star', 'cup', 'plate'].includes(kind) ? 'bag' : kind);
+  }
   const base = ART[kind] || ART.star;
-  const fl = ['fruitbowl', 'flower', 'bag'].includes(kind) ? [] : flavorsOf(item);
+  const fl = (biz === 'flowers' || biz === 'shop' || ['fruitbowl', 'flower', 'bag'].includes(kind)) ? [] : flavorsOf(item);
   if (!fl.length) return base;
   const spots = GARNISH[kind] || [[34, 0, 0.44], [0, 32, 0.42]];
   const back = fl.map((f, i) => { const [x, y, k] = spots[i]; return `<g transform="translate(${x} ${y}) scale(${k})">${FLAVORS[f]}</g>`; }).join('');

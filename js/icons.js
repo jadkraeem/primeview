@@ -91,6 +91,14 @@ const P = {
   'log-out': '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
 };
 /** إيموجي ← أيقونة (الأطول أولاً حتى 👨‍🍳 يسبق 🍳) */
+// أسهم وإشارات بدل الرموز النصية (تظهر على الآيفون كإيموجي ملوّنة)
+Object.assign(P, {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'arrow-down-left': '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
+  'arrow-up-left': '<path d="M7 17V7h10"/><path d="M17 17 7 7"/>',
+});
+
 const E = {
   '👨‍🍳': 'chef-hat',
   '🧾': 'receipt',

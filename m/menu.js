@@ -8,29 +8,29 @@
 // بطاقة الولاء: رابط البطاقة بيحفظها على الجوال، فبتطلع «بطاقتي» فوق، وكل طلب من هالجوال بينربط فيها (والختم مع الدفع).
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
-import { menuVars } from '../js/brand-palette.js';
-import '../js/icons.js';
-import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js';
+import { menuVars } from '../js/brand-palette.js?v=2';
+import { ic } from '../js/icons.js?v=2';
+import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=2';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
 // كلمات كل نوع نشاط في صفحته العامة (المقهى والمطعم منيو بطاولات، والمتجر ومحل الورد صفحة منتجات للاستلام).
 // المستودع والمدرسة بلا صفحة عامة. القيمة الأولى لأي نوع غير معروف: المقهى.
 const KT = {
-  cafe: { en: 'CAFE & MORE', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية', stamp: '☕' },
-  restaurant: { en: 'RESTAURANT', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية', stamp: '★' },
-  shop: { en: 'SHOP', upd: 'محدّثة', label: 'PRODUCTS', noun: 'المنتجات', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. شكراً لتسوّقك معنا', stamp: '★' },
-  flowers: { en: 'FLOWERS & GIFTS', upd: 'محدّث', label: 'GALLERY', noun: 'المعرض', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك مناسبة سعيدة', stamp: '★' },
+  cafe: { en: 'CAFE & MORE', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية' },
+  restaurant: { en: 'RESTAURANT', upd: 'محدّث', label: 'MENU', noun: 'المنيو', item: 'صنف', sec: 'قسم', secs: 'أقسام', dine: true, take: 'طلب سفري', takeShort: 'سفري', takeVerb: 'سفرياً', done: 'تم تسليم طلبك. بالهناء والعافية' },
+  shop: { en: 'SHOP', upd: 'محدّثة', label: 'PRODUCTS', noun: 'المنتجات', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. شكراً لتسوّقك معنا' },
+  flowers: { en: 'FLOWERS & GIFTS', upd: 'محدّث', label: 'GALLERY', noun: 'المعرض', item: 'منتج', sec: 'فئة', secs: 'فئات', dine: false, take: 'طلب للاستلام', takeShort: 'استلام', takeVerb: 'للاستلام', done: 'تم تسليم طلبك. نتمنى لك مناسبة سعيدة' },
 };
 // مسار الطلب وبطاقة الولاء: لكل نشاط كلماته ورمز ختمه (المقهى فنجان، المطعم شوكة، المتجر بطاقة سعر، محل الورد وردة)
 const KF = {
   cafe: { hand: 'أهلاً وسهلاً', steps: ['وصل', 'قيد التحضير', 'جاهز'], staff: 'الكاشير', glyph: 'bean', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
-    m: { new: 'وصل طلبك ✓ بانتظار استلام المطبخ له', preparing: 'طلبك قيد التحضير', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
+    m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد التحضير', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
   restaurant: { hand: 'تفضّلوا', steps: ['وصل', 'قيد الطهي', 'جاهز'], staff: 'الكاشير', glyph: 'fork', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
-    m: { new: 'وصل طلبك ✓ بانتظار استلام المطبخ له', preparing: 'طلبك قيد الطهي الآن', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
+    m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد الطهي الآن', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
   shop: { hand: 'أهلاً بك', steps: ['وصل', 'قيد التجهيز', 'جاهز للاستلام'], staff: 'الموظف', glyph: 'tag', card: 'بطاقة المشتريات', one: 'ختم', many: 'أختام', rule: 'كل عملية شراء = ختم',
-    m: { new: 'وصل طلبك ✓ بانتظار تأكيد المحل', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } },
+    m: { new: 'وصل طلبك، بانتظار تأكيد المحل', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } },
   flowers: { hand: 'بكل حب', steps: ['وصل', 'قيد التنسيق', 'جاهز'], staff: 'الموظف', glyph: 'flower', card: 'بطاقة الورد', one: 'وردة', many: 'ورود', rule: 'كل طلب مدفوع = وردة تُضاف إلى بطاقتك',
-    m: { new: 'وصل طلبك ✓ بانتظار تأكيد المحل', preparing: 'نُنسّق طلبك بعناية الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز! تفضّل باستلامه، أو سنتواصل معك للتوصيل' } },
+    m: { new: 'وصل طلبك، بانتظار تأكيد المحل', preparing: 'نُنسّق طلبك بعناية الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز! تفضّل باستلامه، أو سنتواصل معك للتوصيل' } },
 };
 const KFx = () => KF[KIND] || KF.cafe;
 // رسوم خطية 24×24 (Lucide) للأختام
@@ -119,7 +119,7 @@ function render() {
   document.title = `${cafe.name} | ${kt.noun}`;
   $('.hero .label').textContent = kt.label;
   $('.hand').textContent = KFx().hand;
-  $('.hero .btn-gold').textContent = `تصفّح ${kt.noun} ↙`;
+  $('.hero .btn-gold').innerHTML = `تصفّح ${esc(kt.noun)} ${ic('arrow-down-left')}`;
   $('#search').placeholder = `ابحث في ${kt.noun}…`; $('#search').setAttribute('aria-label', `ابحث في ${kt.noun}`);
   $('.tabs').setAttribute('aria-label', `أقسام ${kt.noun}`);
   $('footer .hours').textContent = `${kt.noun} ${kt.upd} لحظة بلحظة`;
@@ -300,7 +300,7 @@ function openSheet(view, html, animate = true) {
 }
 function paintSheet(inner) {
   const focusId = document.activeElement?.id;
-  $('#sheet').innerHTML = `<button type="button" class="close" data-close aria-label="إغلاق">✕</button>
+  $('#sheet').innerHTML = `<button type="button" class="close" data-close aria-label="إغلاق">${ic('x')}</button>
     <div class="rc-printer" style="--p:1"><div class="rc-slot"><article class="rc">${inner}
       <div class="rc-barcode" aria-hidden="true"></div><p class="rc-foot">شكراً لزيارتك · ${esc(data.cafe.name)}</p></article></div></div>`;
   if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus({ preventScroll: true });
@@ -354,7 +354,7 @@ function drawOrder(animate = false) {
     <div class="totalbox"><div class="rc-big">${fmtNum(s.t)}</div></div>
     <div class="rc-sep"></div>${contact}
     ${errMsg ? `<p class="err" role="alert">${esc(errMsg)}</p>` : ''}
-    <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'جارٍ إرسال الطلب…' : 'أرسل الطلب'}</span><span>↖</span></button>`;
+    <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'جارٍ إرسال الطلب…' : 'أرسل الطلب'}</span><span>${ic('arrow-up-left')}</span></button>`;
   if (sheetView === 'order') paintSheet(html); else openSheet('order', html, animate);
 }
 
@@ -415,7 +415,7 @@ function showCard(animate = false) {
     ${c.rewards ? `<div class="rc-row"><span>مكافآت حصلت عليها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
     <div class="rc-sep"></div>
     <p style="text-align:center;opacity:.75">${F.rule}. اطلب من هذا الجوال، أو أعطِ رقمك لـ${F.staff}.</p>
-    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>✓</span></button>`;
+    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`;
   if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
 }
 
@@ -454,7 +454,7 @@ function showTrack(o, animate = false) {
     <div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
     <div class="totalbox"><div class="rc-big">${fmtNum(o.total)}</div>${st === 'new' || st === 'preparing' ? '<span class="rc-stamp">تم الإرسال</span>' : ''}</div>
-    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>✓</span></button>`;
+    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`;
   if (sheetView === 'track') paintSheet(html); else openSheet('track', html, animate);
   if (st === 'done' || st === 'cancelled') untrack(); else startTrackPoll();
 }
@@ -561,7 +561,7 @@ function paintCalls() {
   top.hidden = !kinds.length;
   top.innerHTML = kinds.map((k) => {
     const sent = callsOpen.includes(k);
-    return `<button type="button" data-call="${k}" class="${sent ? 'sent' : ''}" ${sent ? 'disabled' : ''}><span aria-hidden="true">${sent ? '✓' : CALLS[k].icon}</span>${esc(sent ? 'وصل نداؤك' : CALLS[k].label)}</button>`;
+    return `<button type="button" data-call="${k}" class="${sent ? 'sent' : ''}" ${sent ? 'disabled' : ''}><span aria-hidden="true">${sent ? ic('check') : CALLS[k].icon}</span>${esc(sent ? 'وصل نداؤك' : CALLS[k].label)}</button>`;
   }).join('');
   if (!top.dataset.on) {
     top.dataset.on = '1';
@@ -584,7 +584,7 @@ function paintCalls() {
     ${kinds.map((k) => {
       const sent = callsOpen.includes(k);
       return `<button class="call-btn${sent ? ' sent' : ''}" type="button" data-call="${k}" ${sent ? 'disabled' : ''}>
-        <span class="ci" aria-hidden="true">${sent ? '✓' : CALLS[k].icon}</span><span>${sent ? esc(CALLS[k].sent) : esc(CALLS[k].label)}</span></button>`;
+        <span class="ci" aria-hidden="true">${sent ? ic('check') : CALLS[k].icon}</span><span>${sent ? esc(CALLS[k].sent) : esc(CALLS[k].label)}</span></button>`;
     }).join('')}`;
 }
 function toggleCalls(open) {
@@ -601,7 +601,7 @@ async function sendCall(b) {
     await rpc('public_call', { p_slug: slug, p_table: tableParam, p_kind: k });
     if (!callsOpen.includes(k)) callsOpen.push(k);
     paintCalls();
-    toast(`✓ ${CALLS[k].sent}`);
+    toast(CALLS[k].sent);
     if (!$('#callPop').hidden) setTimeout(() => toggleCalls(false), 1200);
   } catch (e) { b.disabled = false; toast(e.message); }
 }
