@@ -67,20 +67,51 @@ Object.assign(ART, {
   choc: L('<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 8.8h14M5 15.2h14M12 2.5v19"/>'),
   glasses: L('<circle cx="6" cy="15" r="4"/><circle cx="18" cy="15" r="4"/><path d="M14 15a2 2 0 0 0-4 0"/><path d="M2.5 13 5 7c.7-1.3 1.4-2 3-2"/><path d="M21.5 13 19 7c-.7-1.3-1.5-2-3-2"/>'),
 });
-/** اسم المنتج ← رسمة (محل الورد والمتجر). «دب» تُطابق كلمة كاملة فقط حتى لا تُصيب «أدب» */
+Object.assign(ART, {
+  heart: L('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+  ring: L('<circle cx="12" cy="15" r="6"/><path d="M9 3.5 7.5 7h9L15 3.5z"/><path d="M7.5 7 12 9.5 16.5 7"/>'),
+  plant: L('<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>'),
+  vase: L('<path d="M9 3h6"/><path d="M10 3v3c0 2-3 3-3 7a5 5 0 0 0 10 0c0-4-3-5-3-7V3"/><path d="M10 21h4"/>'),
+  sunflower: L('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>'),
+  ribbon: L('<path d="M12 12C9 8 5 7 4 10s2 5 8 2z"/><path d="M12 12c3-4 7-5 8-2s-2 5-8 2z"/><path d="m12 12-3 8M12 12l3 8"/>'),
+  wallet: L('<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'),
+  shoe: L('<path d="M2 17v-3.5l4.5-1.5L10 15h4l3-2c3 0 5 2 5 4v2H2z"/><path d="M7 12V8"/>'),
+  hat: L('<path d="M3 17h18"/><path d="M5 17c0-5 3-9 7-9s7 4 7 9"/><path d="M12 8V6"/>'),
+  mug: L('<path d="M5 8h11v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 10h2a2 2 0 0 1 0 5h-2"/><path d="M9 3v2M12 3v2"/>'),
+  scarf: L('<path d="M5 4h14v6c0 2-2 3-4 3H9c-2 0-4-1-4-3z"/><path d="M9 13v7M13 13v7M17 13v5"/>'),
+  toy: L('<rect x="3" y="11" width="18" height="8" rx="2"/><path d="M6 11 8 6h8l2 5"/><circle cx="7.5" cy="19" r="1.8"/><circle cx="16.5" cy="19" r="1.8"/>'),
+  lamp: L('<path d="M8 3h8l3 9H5z"/><path d="M12 12v8M9 21h6"/>'),
+  bag2: L('<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'),
+});
+/** تطبيع عربي: إزالة التشكيل وتوحيد الألف والتاء المربوطة والياء */
+const norm = (t) => String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+/** اسم المنتج ← رسمة (محل الورد والمتجر). تُقرأ الكلمات بالترتيب: أول كلمة تدل على نوع المنتج هي الأقوى (باقة جوري = باقة، وردة في صندوق = وردة) */
 const W_FLOWERS = [
-  [/باقة|باقات|بوكيه|بوكية|bouquet/i, 'bouquet'], [/جوري|وردة|ورود|ورد\b|rose/i, 'rose'], [/توليب|زنبق|لالة|tulip/i, 'tulip'],
-  [/بالون|بالونات|balloon/i, 'balloon'], [/(^|\s)(دب|دببة|دمية|دمى)(\s|$)|teddy|plush/i, 'teddy'], [/شمع|شموع|candle/i, 'candle'],
-  [/عطر|عطور|perfume/i, 'perfume'], [/بطاقة|بطاقات|كرت|رسالة|card/i, 'envelope'], [/شوكولا|شوكولاته|chocolate/i, 'choc'],
-  [/كيك|كعك|تورتة|تورتا|cake/i, 'cake'], [/هدية|هدايا|صندوق|علبة|gift|box/i, 'giftbox'], [/قلب|حب|heart/i, 'heart'],
-  [/سلة|سلّة|basket/i, 'basket'], [/خاتم|ring/i, 'ring'], [/ساعة|watch/i, 'watch'], [/نظارة|نظارات|glasses/i, 'glasses'],
+  [/^(باقه|باقات|بوكيه|بوكيت|bouquet)/, 'bouquet'], [/^(جوري|ورده|ورود|ورد|rose|روز)/, 'rose'], [/^(توليب|زنبق|لاله|tulip|ليلي|سوسن|اوركيد|orchid)/, 'tulip'],
+  [/^(عباد|دوار الشمس|sunflower)/, 'sunflower'], [/^(نبته|نباتات|نبات|كاكتوس|صبار|زرع|plant|cactus)/, 'plant'], [/^(مزهريه|فازه|vase)/, 'vase'],
+  [/^(بالون|بالونات|balloon)/, 'balloon'], [/^(دب|دببه|دبدوب|دبدوبه|دميه|دمي|teddy|plush)$/, 'teddy'], [/^(شمع|شموع|شمعه|candle)/, 'candle'],
+  [/^(عطر|عطور|perfume)/, 'perfume'], [/^(بطاقه|بطاقات|كرت|كروت|رساله|تهنئه|card)/, 'envelope'],
+  [/^(شوكولا|شوكولاته|شوكلا|شوكلاته|chocolate)/, 'choc'], [/^(كيك|كيكه|كعك|تورته|تورتا|cake)/, 'cake'],
+  [/^(شريط|ربطه|فيونكه|تغليف|ribbon)/, 'ribbon'], [/^(هديه|هدايا|صندوق|علبه|بوكس|gift|box)/, 'giftbox'], [/^(قلب|حب|قلوب|heart)/, 'heart'],
+  [/^(سله|سلات|سلتي|basket)/, 'basket'], [/^(خاتم|خواتم|دبله|ring)/, 'ring'], [/^(ساعه|ساعات|watch)/, 'watch'], [/^(نظاره|نظارات|glasses)/, 'glasses'],
+  [/^(ميداليه|سلسال|سوار|اسوره|عقد)/, 'ring'], [/^(كوب|فنجان|مج|mug)/, 'mug'],
 ];
 const W_SHOP = [
-  [/قميص|تيشرت|تي شيرت|بلوزة|فستان|shirt|dress/i, 'shirt'], [/كتاب|دفتر|مجلة|book|notebook/i, 'book'], [/قلم|أقلام|اقلام|pen/i, 'pen'],
-  [/جوال|هاتف|موبايل|phone/i, 'phone'], [/سماع|headphone|earbud/i, 'headphones'], [/ساعة|watch/i, 'watch'], [/نظارة|نظارات|glasses/i, 'glasses'],
-  [/عطر|عطور|perfume/i, 'perfume'], [/هدية|هدايا|gift/i, 'giftbox'], [/شوكولا|شوكولاته|chocolate/i, 'choc'], [/كيك|تورتة|cake/i, 'cake'],
-  [/شمع|شموع|candle/i, 'candle'], [/خاتم|ring/i, 'ring'], [/سلة|سلّة|basket/i, 'basket'], [/حقيبة|شنطة|bag/i, 'bag'],
+  [/^(قميص|تيشرت|تي|بلوزه|فستان|جاكيت|بنطلون|بنطال|كنزه|معطف|shirt|dress|jacket)/, 'shirt'], [/^(كتاب|دفتر|مجله|مفكره|رواي|book|notebook)/, 'book'],
+  [/^(قلم|اقلام|pen)/, 'pen'], [/^(جوال|هاتف|موبايل|تلفون|phone)/, 'phone'], [/^(سماع|سماعه|سماعات|headphone|earbud)/, 'headphones'],
+  [/^(ساعه|ساعات|watch)/, 'watch'], [/^(نظاره|نظارات|glasses)/, 'glasses'], [/^(عطر|عطور|perfume)/, 'perfume'],
+  [/^(هديه|هدايا|gift)/, 'giftbox'], [/^(شوكولا|شوكولاته|شوكلا|chocolate)/, 'choc'], [/^(كيك|تورته|cake)/, 'cake'],
+  [/^(شمع|شموع|شمعه|candle)/, 'candle'], [/^(خاتم|ring)/, 'ring'], [/^(سله|سلات|basket)/, 'basket'], [/^(حقيبه|شنطه|حقائب|bag)/, 'bag2'],
+  [/^(حذاء|احذيه|جزمه|صندل|بوت|shoe|sneaker)/, 'shoe'], [/^(محفظه|جزدان|wallet)/, 'wallet'], [/^(قبعه|كاب|طاقيه|hat|cap)/, 'hat'],
+  [/^(كوب|فنجان|مج|mug|ابريق)/, 'mug'], [/^(وشاح|شال|كوفيه|ايشارب|scarf)/, 'scarf'], [/^(لعبه|العاب|toy)/, 'toy'],
+  [/^(مصباح|اباجوره|لمبه|lamp)/, 'lamp'], [/^(سلسال|سوار|اسوره|عقد)/, 'ring'],
 ];
+/** يمرّ على كلمات الاسم بالترتيب ويأخذ أول كلمة تُطابق نوعاً معروفاً؛ وإلا يجرّب الاسم كاملاً */
+function pickArt(list, name) {
+  const words = norm(name).split(/[\s\-–—،,:/()]+/).filter(Boolean).map((w) => w.replace(/^(ال|لل|وال)/, ''));
+  for (const w of words) { const hit = list.find(([re]) => re.test(w)); if (hit) return hit[1]; }
+  return null;
+}
 
 
 /** نوع القسم من اسمه (للعنوان الإنكليزي والرسمة الافتراضية) */
@@ -288,8 +319,8 @@ const GARNISH = {
 export function artSvg(code, item, biz) {
   let kind = artFor(code, item);
   if (biz === 'flowers' || biz === 'shop') {
-    const hit = (biz === 'flowers' ? W_FLOWERS : W_SHOP).find(([re]) => has(re, item));
-    kind = hit ? hit[1] : biz === 'flowers' ? 'flower' : (['star', 'cup', 'plate'].includes(kind) ? 'bag' : kind);
+    const hit = pickArt(biz === 'flowers' ? W_FLOWERS : W_SHOP, item);
+    kind = hit ? hit : biz === 'flowers' ? 'flower' : (['star', 'cup', 'plate'].includes(kind) ? 'bag' : kind);
   }
   const base = ART[kind] || ART.star;
   const fl = (biz === 'flowers' || biz === 'shop' || ['fruitbowl', 'flower', 'bag'].includes(kind)) ? [] : flavorsOf(item);

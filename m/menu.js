@@ -10,7 +10,7 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js?v=2';
 import { ic } from '../js/icons.js?v=2';
-import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=2';
+import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=3';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
 // كلمات كل نوع نشاط في صفحته العامة (المقهى والمطعم منيو بطاولات، والمتجر ومحل الورد صفحة منتجات للاستلام).
