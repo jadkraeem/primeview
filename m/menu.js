@@ -25,10 +25,10 @@ const KT = {
 };
 // مسار الطلب وبطاقة الولاء: لكل نشاط كلماته ورمز ختمه (المقهى فنجان، المطعم شوكة، المتجر بطاقة سعر، محل الورد وردة)
 const KF = {
-  cafe: { notePh: 'ملاحظة: سكر زيادة، دون ثلج…', pick: 'استلمه من الكاشير', lead: '', hand: 'أهلاً وسهلاً', steps: ['وصل', 'قيد التحضير', 'جاهز'], staff: 'الكاشير', glyph: 'bean', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
-    m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد التحضير', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
-  restaurant: { notePh: 'ملاحظة: بدون بصل، حار، نصف استواء…', pick: 'استلمه من الكاشير', lead: 'اختر أطباقك، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.', hand: 'تفضّلوا', steps: ['وصل', 'قيد الطهي', 'جاهز'], staff: 'الكاشير', glyph: 'fork', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
-    m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد الطهي الآن', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
+  cafe: { notePh: 'ملاحظة: سكر زيادة، دون ثلج…', pick: 'يصلك الطلب إلى موقعك', pickCounter: 'استلمه من الكاونتر', lead: '', hand: 'أهلاً وسهلاً', steps: ['وصل', 'قيد التحضير', 'جاهز'], staff: 'الكاشير', glyph: 'bean', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
+    m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد التحضير', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز وفي طريقه إلى موقعك', readyCounter: 'طلبك جاهز! استلمه من الكاونتر برقم الطلب' } },
+  restaurant: { notePh: 'ملاحظة: بدون بصل، حار، نصف استواء…', pick: 'يصلك الطلب إلى موقعك', pickCounter: 'استلمه من الكاونتر', lead: 'اختر أطباقك، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.', hand: 'تفضّلوا', steps: ['وصل', 'قيد الطهي', 'جاهز'], staff: 'الكاشير', glyph: 'fork', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
+    m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد الطهي الآن', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز وفي طريقه إلى موقعك', readyCounter: 'طلبك جاهز! استلمه من الكاونتر برقم الطلب' } },
   shop: { notePh: 'ملاحظة: المقاس، اللون، أي تفصيل تريده…', pick: 'استلمه من المحل', lead: '', hand: 'أهلاً بك', steps: ['وصل', 'قيد التجهيز', 'جاهز للاستلام'], staff: 'الموظف', glyph: 'tag', card: 'بطاقة المشتريات', one: 'ختم', many: 'أختام', rule: 'كل عملية شراء = ختم',
     m: { new: 'وصل طلبك، بانتظار تأكيد المحل', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } },
   flowers: { notePh: 'ملاحظة: نص البطاقة، لون الشريط، موعد التسليم…', pick: 'نتواصل معك لتأكيد موعد الاستلام أو التوصيل', lead: '', hand: 'بكل حب', steps: ['وصل', 'قيد التنسيق', 'جاهز'], staff: 'الموظف', glyph: 'flower', card: 'بطاقة الورد', one: 'وردة', many: 'ورود', rule: 'كل طلب مدفوع = وردة تُضاف إلى بطاقتك',
@@ -393,13 +393,13 @@ function drawOrder(animate = false) {
         <button type="button" class="loc-btn${loc ? ' on' : ''}" data-loc ${locBusy ? 'disabled' : ''}>${ic(loc ? 'check' : 'send')} ${locBusy ? 'جارٍ تحديد موقعك…' : loc ? 'أُرفق موقعك (اضغط لإزالته)' : 'أرسل موقعي (اختياري)'}</button>
         <input type="text" id="tw-loc-note" maxlength="200" placeholder="ملاحظة للعنوان: الحي، أقرب علامة… (اختياري)" value="${esc($('#tw-loc-note')?.value ?? locNote)}" aria-label="ملاحظة للعنوان">
         <small>الموقع اختياري، ويساعد ${esc(K().dine ? 'المكان' : 'المحل')} على إيصال طلبك إليك. لا يُستعمل لغير هذا الطلب.</small></div>` : '';
-    contact = `<div class="tw-contact"><b>لاستلام طلبك</b>${choose}
+    contact = `<div class="tw-contact"><b>${K().dine && ok === 'takeaway' ? 'لإيصال طلبك' : 'لاستلام طلبك'}</b>${choose}
       <input type="text" id="tw-name" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(nm)}" aria-label="اسمك">
       <input type="tel" id="tw-phone" maxlength="14" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="09xxxxxxxx" value="${esc(ph)}" aria-label="رقم الجوال">${where}</div>`;
   }
   const html = `${rcHead()}
     <div class="rc-row" style="margin-top:10px"><span>طلب جديد</span><span dir="ltr">${now()}</span></div>
-    <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'يُقدَّم لك على الطاولة' : KFx().pick}</span></div>
+    <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'يُقدَّم لك على الطاولة' : orderKind() === 'counter' ? (KFx().pickCounter || KFx().pick) : KFx().pick}</span></div>
     <div class="rc-sep"></div>${lines}<div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
     <div class="totalbox"><div class="rc-big">${fmtNum(s.t)}</div></div>
@@ -699,7 +699,7 @@ function showTrack(o, animate = false) {
   const msg = {
     new: F.m.new,
     preparing: F.m.preparing,
-    ready: o.kind === 'table' ? F.m.readyTable : F.m.ready,
+    ready: o.kind === 'table' ? F.m.readyTable : o.kind === 'counter' ? (F.m.readyCounter || F.m.ready) : F.m.ready,
     done: `${K().done}`,
     cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
