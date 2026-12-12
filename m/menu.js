@@ -23,13 +23,13 @@ const KT = {
 };
 // مسار الطلب وبطاقة الولاء: لكل نشاط كلماته ورمز ختمه (المقهى فنجان، المطعم شوكة، المتجر بطاقة سعر، محل الورد وردة)
 const KF = {
-  cafe: { hand: 'أهلاً وسهلاً', steps: ['وصل', 'قيد التحضير', 'جاهز'], staff: 'الكاشير', glyph: 'bean', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
+  cafe: { notePh: 'ملاحظة: سكر زيادة، دون ثلج…', pick: 'استلمه من الكاشير', lead: KFx().lead, hand: 'أهلاً وسهلاً', steps: ['وصل', 'قيد التحضير', 'جاهز'], staff: 'الكاشير', glyph: 'bean', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
     m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد التحضير', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
-  restaurant: { hand: 'تفضّلوا', steps: ['وصل', 'قيد الطهي', 'جاهز'], staff: 'الكاشير', glyph: 'fork', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
+  restaurant: { notePh: 'ملاحظة: بدون بصل، حار، نصف استواء…', pick: 'استلمه من الكاشير', lead: 'اختر أطباقك، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.', hand: 'تفضّلوا', steps: ['وصل', 'قيد الطهي', 'جاهز'], staff: 'الكاشير', glyph: 'fork', card: 'بطاقة الولاء', one: 'ختم', many: 'أختام', rule: 'كل طلب مدفوع = ختم',
     m: { new: 'وصل طلبك، بانتظار استلام المطبخ له', preparing: 'طلبك قيد الطهي الآن', readyTable: 'طلبك جاهز وفي طريقه إلى طاولتك', ready: 'طلبك جاهز! استلمه من الكاشير برقم الطلب' } },
-  shop: { hand: 'أهلاً بك', steps: ['وصل', 'قيد التجهيز', 'جاهز للاستلام'], staff: 'الموظف', glyph: 'tag', card: 'بطاقة المشتريات', one: 'ختم', many: 'أختام', rule: 'كل عملية شراء = ختم',
+  shop: { notePh: 'ملاحظة: المقاس، اللون، أي تفصيل تريده…', pick: 'استلمه من المحل', lead: '', hand: 'أهلاً بك', steps: ['وصل', 'قيد التجهيز', 'جاهز للاستلام'], staff: 'الموظف', glyph: 'tag', card: 'بطاقة المشتريات', one: 'ختم', many: 'أختام', rule: 'كل عملية شراء = ختم',
     m: { new: 'وصل طلبك، بانتظار تأكيد المحل', preparing: 'نجهّز طلبك الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز للاستلام. اذكر رقم الطلب عند الوصول' } },
-  flowers: { hand: 'بكل حب', steps: ['وصل', 'قيد التنسيق', 'جاهز'], staff: 'الموظف', glyph: 'flower', card: 'بطاقة الورد', one: 'وردة', many: 'ورود', rule: 'كل طلب مدفوع = وردة تُضاف إلى بطاقتك',
+  flowers: { notePh: 'ملاحظة: نص البطاقة، لون الشريط، موعد التسليم…', pick: 'نتواصل معك لتأكيد موعد الاستلام أو التوصيل', lead: '', hand: 'بكل حب', steps: ['وصل', 'قيد التنسيق', 'جاهز'], staff: 'الموظف', glyph: 'flower', card: 'بطاقة الورد', one: 'وردة', many: 'ورود', rule: 'كل طلب مدفوع = وردة تُضاف إلى بطاقتك',
     m: { new: 'وصل طلبك، بانتظار تأكيد المحل', preparing: 'نُنسّق طلبك بعناية الآن', readyTable: 'طلبك جاهز', ready: 'طلبك جاهز! تفضّل باستلامه، أو سنتواصل معك للتوصيل' } },
 };
 const KFx = () => KF[KIND] || KF.cafe;
@@ -259,7 +259,7 @@ function loadCart() { try { cart = JSON.parse(sessionStorage.getItem(CART_KEY) |
 function reconcileCart() {
   const before = cart.length;
   cart = cart.filter((l) => { const it = findItem(l.id); if (!it || !it.available) return false; l.price = it.price; l.name = it.name; return true; });
-  if (cart.length < before) toast('نفد صنف من طلبك، فحذفناه');
+  if (cart.length < before) toast(`نفد ${K().item} من طلبك، فحذفناه`);
   saveCart();
 }
 function add(id) {
@@ -336,8 +336,8 @@ function drawOrder(animate = false) {
       <div class="rc-row"><b>${esc(l.name)}</b><span>${fmtNum(l.qty * l.price)}</span></div>
       <div class="ctl"><span>${fmtNum(l.price)} × ${fmtNum(l.qty)}</span>
         <span class="qty"><button type="button" data-add="${l.id}" aria-label="زد ${esc(l.name)}">${icon('plus')}</button><output>${fmtNum(l.qty)}</output><button type="button" data-dec="${l.id}" aria-label="أنقص ${esc(l.name)}">${icon('minus')}</button></span></div>
-      <input type="text" id="note-${l.id}" data-note="${l.id}" maxlength="200" placeholder="ملاحظة: سكر زيادة، دون ثلج…" value="${esc(l.note)}" aria-label="ملاحظة على ${esc(l.name)}">
-    </div>`).join('') : '<p style="text-align:center;opacity:.6;margin:6px 0">الطلب فارغ. اختر من المنيو.</p>';
+      <input type="text" id="note-${l.id}" data-note="${l.id}" maxlength="200" placeholder="${esc(KFx().notePh)}" value="${esc(l.note)}" aria-label="ملاحظة على ${esc(l.name)}">
+    </div>`).join('') : `<p style="text-align:center;opacity:.6;margin:6px 0">الطلب فارغ. اختر من ${K().noun}.</p>`;
   let contact = '';
   if (mode === 'takeaway' && cart.length) {
     let c = {}; try { c = JSON.parse(localStorage.getItem(CONTACT_KEY) || '{}'); } catch { /* تجاهل */ }
@@ -348,7 +348,7 @@ function drawOrder(animate = false) {
   }
   const html = `${rcHead()}
     <div class="rc-row" style="margin-top:10px"><span>طلب جديد</span><span dir="ltr">${now()}</span></div>
-    <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'يُقدَّم لك على الطاولة' : 'استلمه من الكاشير'}</span></div>
+    <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'يُقدَّم لك على الطاولة' : KFx().pick}</span></div>
     <div class="rc-sep"></div>${lines}<div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
     <div class="totalbox"><div class="rc-big">${fmtNum(s.t)}</div></div>
