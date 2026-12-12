@@ -91,6 +91,10 @@ async function rpc(fn, body) {
 }
 const live = () => (client ||= window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }));
 
+// «لـ» مع كلمة معرّفة تصير «لل»: للكاشير، للمحل
+const lam = (w) => (w.startsWith('ال') ? `لل${w.slice(2)}` : `لـ${w}`);
+// عدد الأشخاص بصيغة عربية صحيحة
+const people = (n) => (n === 1 ? 'شخص واحد' : n === 2 ? 'شخصان' : n <= 10 ? `${fmtNum(n)} أشخاص` : `${fmtNum(n)} شخصاً`);
 function stateMsg(ico, title, text, retry = false) {
   $('#state').innerHTML = `${ico ? `<span class="msg-ico" aria-hidden="true">${ico}</span>` : ''}<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}${retry ? '<button type="button" class="btn btn-gold" data-retry>إعادة المحاولة</button>' : ''}`;
   const rb = $('#state [data-retry]');
@@ -483,7 +487,7 @@ async function confirmReserve() {
     const r = await rpc('public_table_reserve', { p_slug: slug, p_name: name, p_phone: phone, p_party: bk.party || 2, p_at: new Date(bk.sel).toISOString() });
     try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })); } catch { /* تجاهل */ }
     const when = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'full', timeStyle: 'short', timeZone: DAMASCUS }).format(new Date(r.starts_at));
-    paintSheet(`${rcHead()}<div class="rc-sep"></div><p class="track-msg">وصل طلب حجزك لـ${fmtNum(r.party)} أشخاص، ${esc(when)}. سيتواصل معك ${esc(KFx().staff)} لتأكيده.</p>
+    paintSheet(`${rcHead()}<div class="rc-sep"></div><p class="track-msg">وصل طلب حجزك (${people(r.party)})، ${esc(when)}. سيتواصل معك ${esc(KFx().staff)} لتأكيده.</p>
       <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`);
   } catch (e) { bk.err = e.message; bk.sel = null; await loadBookDay(bk.day); }
 }
@@ -565,7 +569,7 @@ function showCard(animate = false) {
       : `<div class="rc-row"><span>المتبقي</span><b>${fmtNum(left)} ${left === 1 ? F.one : F.many}</b></div>`}
     ${c.rewards ? `<div class="rc-row"><span>مكافآت حصلت عليها</span><b>${fmtNum(c.rewards)}</b></div>` : ''}
     <div class="rc-sep"></div>
-    <p style="text-align:center;opacity:.75">${F.rule}. اطلب من هذا الجوال، أو أعطِ رقمك لـ${F.staff}.</p>
+    <p style="text-align:center;opacity:.75">${F.rule}. اطلب من هذا الجوال، أو أعطِ رقمك ${lam(F.staff)}.</p>
     <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`;
   if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
 }
