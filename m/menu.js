@@ -442,7 +442,7 @@ function paintBook() {
   const html = `${rcHead()}
     ${R ? `<div class="rc-row" style="margin-top:10px"><span>حجز طاولة</span><span>${d ? `المدة ${fmtNum(d.prep)} دقيقة` : ''}</span></div>
     <div class="rc-sep"></div>
-    <div class="tw"><input type="text" id="rs-name" maxlength="60" placeholder="الاسم" autocomplete="name" value="${esc(bk.name || '')}">
+    <div class="tw-contact"><input type="text" id="rs-name" maxlength="60" placeholder="الاسم" autocomplete="name" value="${esc(bk.name || '')}">
       <input type="tel" id="rs-phone" maxlength="14" placeholder="رقم الجوال 09xxxxxxxx" inputmode="tel" dir="ltr" value="${esc(bk.phone || '')}"></div>
     <div class="rs-party"><span>عدد الأشخاص</span><button type="button" class="qb" data-rs-party="-1" aria-label="أقل">${ic('minus')}</button><b class="num">${fmtNum(bk.party || 2)}</b><button type="button" class="qb" data-rs-party="1" aria-label="أكثر">${ic('plus')}</button></div>
     <p class="track-msg">اختر الموعد من الدفتر. الأوقات المتحجرة لا توجد فيها طاولة شاغرة.</p>`
