@@ -97,6 +97,7 @@ Object.assign(P, {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   'arrow-down-left': '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
   'arrow-up-left': '<path d="M7 17V7h10"/><path d="M17 17 7 7"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 });
 

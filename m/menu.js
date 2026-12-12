@@ -9,7 +9,7 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js?v=2';
-import { ic } from '../js/icons.js?v=3';
+import { ic } from '../js/icons.js?v=4';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=3';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
@@ -383,30 +383,88 @@ function paintSched() {
     bar.innerHTML = `${ic('clock')}<span>مفتوح اليوم من ${esc(sched.today.open)} إلى ${esc(sched.today.close)}</span>`;
   } else { bar.className = 'sched-bar hidden'; bar.innerHTML = ''; }
 }
-const toLocalInput = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
-function showBook(o) {
-  const start = sched && (sched.next_open || sched.until) && new Date(sched.next_open || sched.until) > new Date() ? new Date(sched.next_open || sched.until) : new Date(Date.now() + 3600e3);
+// ---------- دفتر المواعيد: الأوقات المحجوزة «متحجرة» والمتاحة قابلة للضغط ----------
+const DAMASCUS = 'Asia/Damascus';
+const dKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: DAMASCUS, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const dLabel = (d, i) => i === 0 ? 'اليوم' : i === 1 ? 'غداً' : new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: DAMASCUS, weekday: 'short', day: 'numeric' }).format(d);
+const tLabel = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: DAMASCUS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+const hLabel = (ms) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: DAMASCUS, hour: 'numeric', hour12: true }).format(new Date(ms));
+let bk = { day: null, data: null, sel: null, err: '' };
+let pendingBook = null;
+const ms = (x) => new Date(x).getTime();
+// حالة بداية موعد t (بالملّي ثانية): free أو سبب القفل
+function slotState(t) {
+  const d = bk.data, end = t + Math.max(d.prep, 1) * 60000;
+  if (t < Date.now() - 120000) return 'past';
+  if (!d.hours.some((h) => ms(h.from) <= t && end <= ms(h.to))) return 'closed';
+  if (d.blocks.some((x) => ms(x.from) < end && ms(x.to) > t)) return 'shop';
+  const n = d.orders.filter((x) => ms(x.from) < end && ms(x.to) > t).length;
+  if (n >= d.capacity) return 'taken';
+  return 'free';
+}
+const WHY = { past: 'هذا الوقت مضى', closed: 'خارج ساعات الدوام أو لا يكفي وقت التجهيز قبل الإغلاق', shop: 'محجوز من المحل', taken: 'محجوز بطلب آخر' };
+async function loadBookDay(key) {
+  bk.day = key; bk.sel = null; bk.err = '';
+  try { bk.data = await rpc('public_day_book', { p_slug: slug, p_day: key }); } catch (e) { bk.data = null; bk.err = e.message; }
+  paintBook();
+}
+function paintBook() {
+  const o = pendingBook; if (!o) return;
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400e3));
+  const d = bk.data;
+  let grid = '';
+  if (d) {
+    const ds = ms(d.day_start), de = ms(d.day_end);
+    let from = ds, to = de;
+    if (d.hours.length && d.hours.length < 3) { from = Math.max(ds, Math.floor(Math.min(...d.hours.map((h) => ms(h.from))) / 3600e3) * 3600e3); to = Math.min(de, Math.ceil(Math.max(...d.hours.map((h) => ms(h.to))) / 3600e3) * 3600e3); }
+    // الساعة تبدأ على حدود ساعة دمشق
+    const rows = [];
+    for (let h = from; h < to; h += 3600e3) {
+      if (h + 3600e3 <= Date.now()) continue;
+      const cells = [0, 15, 30, 45].map((m) => {
+        const t = h + m * 60000, st = t < to ? slotState(t) : 'closed', on = bk.sel === t;
+        return st === 'free'
+          ? `<button type="button" class="bk-cell free${on ? ' on' : ''}" data-bk="${t}" aria-pressed="${on}">${tLabel(t)}</button>`
+          : `<span class="bk-cell locked" title="${esc(WHY[st])}" aria-label="${tLabel(t)} ${esc(WHY[st])}">${ic('lock')}<i>${tLabel(t)}</i></span>`;
+      }).join('');
+      rows.push(`<div class="bk-row"><b>${hLabel(h)}</b><div class="bk-cells">${cells}</div></div>`);
+    }
+    grid = rows.join('');
+  }
+  const sel = bk.sel;
   const html = `${rcHead()}
     <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>تم الاستلام</span></div>
     <div class="rc-sep"></div>
-    <p class="track-msg">وصل طلبك، لكن ${esc(sched?.message || 'النشاط خارج الدوام حالياً')}. اختر موعد الحجز ليُجهَّز لك.</p>
-    <label class="book-field"><span>موعد الحجز</span><input type="datetime-local" id="bk-at" value="${toLocalInput(start)}" min="${toLocalInput(new Date())}"></label>
-    <p class="track-msg bad" id="bk-err" hidden></p>
-    <button type="button" class="rc-btn" data-book><span>تأكيد الموعد</span><span>${ic('check')}</span></button>
+    <p class="track-msg">${esc(sched?.enabled && !sched.open ? `${sched.message}. ` : '')}اختر موعد استلام طلبك من الدفتر. الأوقات المتحجرة محجوزة.</p>
+    <div class="bk-days" role="tablist">${days.map((x, i) => { const k = dKey(x); return `<button type="button" role="tab" class="bk-day${k === bk.day ? ' on' : ''}" data-bk-day="${k}" aria-selected="${k === bk.day}">${esc(dLabel(x, i))}</button>`; }).join('')}</div>
+    <div class="bk-legend"><span><i class="bk-dot free"></i> متاح</span><span><i class="bk-dot locked"></i> محجوز</span>${d ? `<span>التجهيز: ${fmtNum(d.prep)} دقيقة</span>` : ''}</div>
+    <div class="bk-grid">${d ? grid : `<p class="track-msg bad">${esc(bk.err || 'جارٍ تحميل الدفتر…')}</p>`}</div>
+    ${d ? `<label class="book-field"><span>أو اكتب الوقت بالدقيقة</span><input type="time" id="bk-exact" step="60" value="${sel ? tLabel(sel) : ''}"></label>` : ''}
+    <p class="track-msg${sel ? '' : ' bad'}" id="bk-err" ${sel || bk.err ? '' : 'hidden'}>${esc(bk.err || (sel ? `موعدك: ${tLabel(sel)}${d ? ` — حتى ${tLabel(sel + d.prep * 60000)} للتجهيز` : ''}` : ''))}</p>
+    <button type="button" class="rc-btn" data-book ${sel ? '' : 'disabled'}><span>تأكيد الموعد</span><span>${ic('check')}</span></button>
     <button type="button" class="rc-btn ghost" data-book-skip><span>لاحقاً</span><span></span></button>`;
-  openSheet('book', html, true);
-  pendingBook = o;
+  if (sheetView === 'book') paintSheet(html); else openSheet('book', html, true);
 }
-let pendingBook = null;
+function showBook(o) {
+  pendingBook = o; bk = { day: null, data: null, sel: null, err: '' };
+  paintBook();
+  loadBookDay(dKey(new Date()));
+}
+function pickExact(v) {
+  const m = /^(\d{2}):(\d{2})$/.exec(v || ''); if (!m || !bk.data) return;
+  const t = ms(bk.data.day_start) + (Number(m[1]) * 60 + Number(m[2])) * 60000;
+  const st = slotState(t);
+  if (st === 'free') { bk.sel = t; bk.err = ''; } else { bk.sel = null; bk.err = `${tLabel(t)}: ${WHY[st]}`; }
+  paintBook();
+}
 async function confirmBook() {
-  const v = $('#bk-at')?.value; const er = $('#bk-err');
-  if (!v) { er.textContent = 'اختر اليوم والوقت.'; er.hidden = false; return; }
+  if (!bk.sel || !pendingBook) return;
   try {
-    await rpc('public_order_book', { p_token: pendingBook.token, p_at: new Date(v).toISOString() });
-    const o = pendingBook; o.booked = new Date(v).toISOString(); pendingBook = null;
-    toast('تم تحديد موعد الحجز');
+    await rpc('public_order_book', { p_token: pendingBook.token, p_at: new Date(bk.sel).toISOString() });
+    const o = pendingBook; o.booked = new Date(bk.sel).toISOString(); pendingBook = null;
+    toast('تم حجز موعدك');
     showTrack(o, false);
-  } catch (e) { er.textContent = e.message; er.hidden = false; }
+  } catch (e) { bk.err = e.message; bk.sel = null; await loadBookDay(bk.day); }
 }
 
 async function sendOrder() {
@@ -532,6 +590,7 @@ function listenOrder(token) {
 }
 
 // ---------- الأحداث ----------
+document.addEventListener('change', (e) => { if (e.target.id === 'bk-exact') pickExact(e.target.value); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) {
@@ -546,6 +605,8 @@ document.addEventListener('click', (e) => {
     if (d.openCard !== undefined) { showCard(true); loadCard(); return; }
     if (d.send !== undefined) { sendOrder(); return; }
     if (d.book !== undefined) { confirmBook(); return; }
+    if (d.bk !== undefined) { bk.sel = Number(d.bk); bk.err = ''; paintBook(); return; }
+    if (d.bkDay !== undefined) { loadBookDay(d.bkDay); return; }
     if (d.bookSkip !== undefined) { const o = pendingBook; pendingBook = null; if (o) showTrack(o, false); return; }
   }
   const card = e.target.closest('[data-item]');

@@ -474,3 +474,25 @@ body[data-kind="flowers"] .item h3 { font-family: var(--head); font-weight: 800;
 .book-field { display: grid; gap: 6px; margin-top: 12px; font: 700 14px var(--body); }
 .book-field input { min-height: 48px; border-radius: 12px; border: 1px solid var(--line-l); background: var(--white); color: var(--text); padding: 0 12px; font: 600 16px var(--body); }
 .rc-btn.ghost { background: transparent; border: 1px solid currentColor; color: inherit; margin-top: 8px; }
+
+/* ===== دفتر المواعيد ===== */
+.bk-days { display: flex; gap: 6px; overflow-x: auto; padding-block: 4px 8px; scrollbar-width: none; }
+.bk-days::-webkit-scrollbar { display: none; }
+.bk-day { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-l); background: transparent; color: inherit; font: 700 13.5px var(--body); }
+.bk-day.on { background: var(--green); border-color: var(--green); color: var(--cream); }
+.bk-legend { display: flex; gap: 14px; flex-wrap: wrap; font: 600 12px var(--body); opacity: .8; margin-block: 4px 8px; align-items: center; }
+.bk-dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-inline-end: 4px; }
+.bk-dot.free { background: transparent; border: 1.5px solid var(--green); }
+.bk-dot.locked { background: repeating-linear-gradient(135deg, rgba(128,128,128,.55) 0 3px, rgba(128,128,128,.2) 3px 6px); }
+.bk-grid { max-height: 44vh; overflow-y: auto; display: grid; gap: 6px; padding-inline-end: 2px; }
+.bk-row { display: grid; grid-template-columns: 54px 1fr; gap: 8px; align-items: center; }
+.bk-row > b { font: 800 12.5px var(--body); opacity: .75; }
+.bk-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bk-cell { min-height: 42px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 700 13px var(--body); direction: ltr; }
+.bk-cell.free { border: 1.5px solid var(--green); background: transparent; color: inherit; cursor: pointer; transition: background .15s, color .15s; }
+.bk-cell.free:hover { background: color-mix(in srgb, var(--green) 14%, transparent); }
+.bk-cell.free.on { background: var(--green); color: var(--cream); }
+.bk-cell.locked { border: 1px solid transparent; background: repeating-linear-gradient(135deg, rgba(128,128,128,.34) 0 5px, rgba(128,128,128,.14) 5px 10px); color: rgba(110,110,110,.95); cursor: not-allowed; }
+.bk-cell.locked i { font-style: normal; font-size: 11.5px; text-decoration: line-through; opacity: .8; }
+.bk-cell svg.ic { width: 12px; height: 12px; }
+.rc-btn[disabled] { opacity: .45; cursor: not-allowed; }
