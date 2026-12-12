@@ -387,7 +387,7 @@ const toLocalInput = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffs
 function showBook(o) {
   const start = sched && (sched.next_open || sched.until) && new Date(sched.next_open || sched.until) > new Date() ? new Date(sched.next_open || sched.until) : new Date(Date.now() + 3600e3);
   const html = `${rcHead()}
-    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>وصل ${esc(K().noun === 'المنيو' ? 'المحل' : 'النشاط')}</span></div>
+    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>تم الاستلام</span></div>
     <div class="rc-sep"></div>
     <p class="track-msg">وصل طلبك، لكن ${esc(sched?.message || 'النشاط خارج الدوام حالياً')}. اختر موعد الحجز ليُجهَّز لك.</p>
     <label class="book-field"><span>موعد الحجز</span><input type="datetime-local" id="bk-at" value="${toLocalInput(start)}" min="${toLocalInput(new Date())}"></label>
