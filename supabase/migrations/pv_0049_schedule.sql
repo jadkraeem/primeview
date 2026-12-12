@@ -2,7 +2,7 @@
 -- مواعيد الفتح والإغلاق + دفتر «مشغول / محجوز»
 --  • biz_hours : ساعات الدوام الأسبوعية (اختيارية؛ بلا تفعيل يبقى المحل مفتوحاً دائماً)
 --  • biz_blocks: فترات «مشغول» أو «موعد محجوز» يضيفها المالك أو المدير
---  • عند إغلاق المحل أو وجود فترة مشغول/محجوز يرفض public_place_order الطلب برسالة واضحة
+--  • عند إغلاق المحل أو وجود فترة مشغول/محجوز يُقبل الطلب مع علامة «خارج الدوام»، ثم يحدد الزبون موعد حجز عبر public_order_book
 -- المنطقة الزمنية: Asia/Damascus
 -- =========================================================
 
@@ -21,6 +21,7 @@ create table if not exists public.biz_blocks (
   note        text not null default '' check (char_length(note) <= 120),
   created_by  uuid default auth.uid(),
   created_at  timestamptz not null default now(),
+  removed     boolean not null default false,   -- إلغاء ناعم (لا حذف من القاعدة)
   check (ends_at > starts_at)
 );
 create index if not exists biz_blocks_cafe_time on public.biz_blocks (cafe_id, ends_at);
@@ -31,17 +32,17 @@ revoke all on public.biz_hours, public.biz_blocks from anon, authenticated;
 revoke all on sequence public.biz_blocks_id_seq from anon, authenticated;
 
 -- حالة المحل الآن
-create or replace function private.sched_state(p_cafe uuid) returns jsonb
+create or replace function private.sched_state(p_cafe uuid, p_at timestamptz default now()) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   h public.biz_hours; b public.biz_blocks;
-  ln timestamp := now() at time zone 'Asia/Damascus';
+  ln timestamp := p_at at time zone 'Asia/Damascus';
   k int; w jsonb; o time; c time; s timestamp; e timestamp;
   inside boolean := false; v_next timestamp; v_today jsonb;
   v_open boolean := true; v_reason text; v_until timestamptz; v_note text := ''; v_msg text; v_next_tz timestamptz;
 begin
   select * into h from public.biz_hours where cafe_id = p_cafe;
-  select * into b from public.biz_blocks where cafe_id = p_cafe and starts_at <= now() and ends_at > now()
+  select * into b from public.biz_blocks where cafe_id = p_cafe and not removed and starts_at <= p_at and ends_at > p_at
     order by ends_at desc limit 1;
   if found then v_open := false; v_reason := b.kind; v_until := b.ends_at; v_note := b.note; end if;
 
@@ -103,7 +104,7 @@ begin
     'can_edit', coalesce(private.member_role(p_cafe) in ('owner', 'manager'), false),
     'blocks', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'starts_at', x.starts_at,
         'ends_at', x.ends_at, 'note', x.note) order by x.starts_at)
-      from public.biz_blocks x where x.cafe_id = p_cafe and x.ends_at > now() - interval '1 day'), '[]'::jsonb));
+      from public.biz_blocks x where x.cafe_id = p_cafe and not x.removed and x.ends_at > now() - interval '1 day'), '[]'::jsonb));
 end;
 $$;
 
@@ -138,8 +139,8 @@ begin
   if p_kind not in ('busy', 'booked') then raise exception 'نوع الفترة غير صالح'; end if;
   if p_starts is null or p_ends is null or p_ends <= p_starts then raise exception 'وقت النهاية يجب أن يكون بعد البداية'; end if;
   if p_ends - p_starts > interval '31 days' then raise exception 'الفترة أطول من المسموح (٣١ يوماً)'; end if;
-  if (select count(*) from public.biz_blocks where cafe_id = p_cafe and ends_at > now()) >= 300 then
-    raise exception 'عدد الفترات القادمة كبير. احذف القديم أولاً';
+  if (select count(*) from public.biz_blocks where cafe_id = p_cafe and ends_at > now() and not removed) >= 300 then
+    raise exception 'عدد الفترات القادمة كبير. ألغِ القديم أولاً';
   end if;
   insert into public.biz_blocks (cafe_id, kind, starts_at, ends_at, note)
   values (p_cafe, p_kind, p_starts, p_ends, left(btrim(coalesce(p_note, '')), 120)) returning id into v_id;
@@ -153,11 +154,11 @@ begin
   if not coalesce(private.member_role(p_cafe) in ('owner', 'manager'), false) then
     raise exception 'تعديل المواعيد للمالك أو المدير فقط';
   end if;
-  delete from public.biz_blocks where id = p_id and cafe_id = p_cafe;
+  update public.biz_blocks set removed = true where id = p_id and cafe_id = p_cafe;
 end;
 $$;
 
-revoke all on function private.sched_state(uuid) from public, anon, authenticated;
+revoke all on function private.sched_state(uuid, timestamptz) from public, anon, authenticated;
 revoke all on function public.public_schedule(text), public.schedule_get(uuid), public.schedule_save(uuid, boolean, jsonb),
   public.schedule_block_add(uuid, text, timestamptz, timestamptz, text), public.schedule_block_delete(uuid, bigint) from public, anon, authenticated;
 grant execute on function public.public_schedule(text) to anon, authenticated;
@@ -167,7 +168,7 @@ grant execute on function public.schedule_get(uuid), public.schedule_save(uuid, 
 -- رفض الطلب من المنيو عند الإغلاق أو الانشغال
 create or replace function public.public_place_order(p_slug text, p_kind text, p_table integer, p_name text, p_phone text, p_lines jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_cafe uuid; v_cfg public.order_settings; v_phone text := ''; v_o public.orders; v_s jsonb;
+declare v_cafe uuid; v_cfg public.order_settings; v_phone text := ''; v_o public.orders; v_s jsonb; v_note text := '';
 begin
   select id into v_cafe from public.cafes where slug = lower(btrim(coalesce(p_slug, '')));
   if v_cafe is null or not private.orders_on(v_cafe) or not private.has_menu_public(v_cafe) then
@@ -177,7 +178,7 @@ begin
   if not v_cfg.accepting then raise exception 'أوقف المقهى استقبال الطلبات من المنيو حالياً. اطلب من الموظف'; end if;
 
   v_s := private.sched_state(v_cafe);
-  if not (v_s ->> 'open')::boolean then raise exception '%', v_s ->> 'message'; end if;
+  if not (v_s ->> 'open')::boolean then v_note := 'طلب خارج الدوام (' || (v_s ->> 'message') || ') - بانتظار موعد الحجز'; end if;
 
   if p_kind = 'table' then
     if p_table is null or p_table not between 1 and v_cfg.tables then
@@ -207,7 +208,31 @@ begin
 
   if not private.wifi_ok(v_cafe) then raise exception '%', private.wifi_msg(v_cafe); end if;
   v_o := private.create_order(v_cafe, p_kind, p_table, case when p_kind = 'takeaway' then p_name else '' end,
-                              v_phone, '', p_lines, 'customer');
-  return private.order_json(v_o.id, false) || jsonb_build_object('token', v_o.token);
+                              v_phone, v_note, p_lines, 'customer');
+  return private.order_json(v_o.id, false) || jsonb_build_object('token', v_o.token, 'after_hours', v_note <> '');
 end;
 $$;
+
+-- يحدد الزبون موعد حجز لطلبه المرسل خارج الدوام (بالرمز السري للطلب)
+create or replace function public.public_order_book(p_token uuid, p_at timestamptz) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_o public.orders; v_s jsonb; v_txt text;
+begin
+  select * into v_o from public.orders where token = p_token and source = 'customer';
+  if not found or v_o.created_at < now() - interval '1 hour' or v_o.status <> 'new' then
+    raise exception 'لا يمكن تحديد موعد لهذا الطلب';
+  end if;
+  if p_at is null or p_at < now() - interval '5 minutes' or p_at > now() + interval '14 days' then
+    raise exception 'اختر موعداً خلال الأيام الأربعة عشر القادمة';
+  end if;
+  v_s := private.sched_state(v_o.cafe_id, p_at);
+  if not (v_s ->> 'open')::boolean then
+    raise exception 'هذا الموعد غير متاح (%). اختر وقتاً آخر', v_s ->> 'message';
+  end if;
+  v_txt := 'موعد الحجز: ' || to_char(p_at at time zone 'Asia/Damascus', 'YYYY-MM-DD HH24:MI');
+  update public.orders set note = v_txt where id = v_o.id;
+  return jsonb_build_object('book_at', p_at, 'note', v_txt);
+end;
+$$;
+revoke all on function public.public_order_book(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.public_order_book(uuid, timestamptz) to anon, authenticated;

@@ -9,7 +9,7 @@
 // =========================================================
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../js/config.js';
 import { menuVars } from '../js/brand-palette.js?v=2';
-import { ic } from '../js/icons.js?v=2';
+import { ic } from '../js/icons.js?v=3';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=3';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
 
@@ -369,6 +369,46 @@ function drawOrder(animate = false) {
   if (sheetView === 'order') paintSheet(html); else openSheet('order', html, animate);
 }
 
+// ---------- مواعيد الدوام وحجز الطلب خارج الدوام ----------
+let sched = null;
+const hmLocal = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+function paintSched() {
+  let bar = $('#schedBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'schedBar'; bar.className = 'sched-bar'; bar.setAttribute('role', 'status'); $('#nav').after(bar); }
+  if (sched && sched.enabled && !sched.open) {
+    bar.className = 'sched-bar off';
+    bar.innerHTML = `${ic('clock')}<span>${esc(sched.message)}. يمكنك إرسال طلبك الآن وتحديد موعد الحجز.</span>`;
+  } else if (sched && sched.enabled && sched.today) {
+    bar.className = 'sched-bar on';
+    bar.innerHTML = `${ic('clock')}<span>مفتوح اليوم من ${esc(sched.today.open)} إلى ${esc(sched.today.close)}</span>`;
+  } else { bar.className = 'sched-bar hidden'; bar.innerHTML = ''; }
+}
+const toLocalInput = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
+function showBook(o) {
+  const start = sched && (sched.next_open || sched.until) && new Date(sched.next_open || sched.until) > new Date() ? new Date(sched.next_open || sched.until) : new Date(Date.now() + 3600e3);
+  const html = `${rcHead()}
+    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>وصل ${esc(K().noun === 'المنيو' ? 'المحل' : 'النشاط')}</span></div>
+    <div class="rc-sep"></div>
+    <p class="track-msg">وصل طلبك، لكن ${esc(sched?.message || 'النشاط خارج الدوام حالياً')}. اختر موعد الحجز ليُجهَّز لك.</p>
+    <label class="book-field"><span>موعد الحجز</span><input type="datetime-local" id="bk-at" value="${toLocalInput(start)}" min="${toLocalInput(new Date())}"></label>
+    <p class="track-msg bad" id="bk-err" hidden></p>
+    <button type="button" class="rc-btn" data-book><span>تأكيد الموعد</span><span>${ic('check')}</span></button>
+    <button type="button" class="rc-btn ghost" data-book-skip><span>لاحقاً</span><span></span></button>`;
+  openSheet('book', html, true);
+  pendingBook = o;
+}
+let pendingBook = null;
+async function confirmBook() {
+  const v = $('#bk-at')?.value; const er = $('#bk-err');
+  if (!v) { er.textContent = 'اختر اليوم والوقت.'; er.hidden = false; return; }
+  try {
+    await rpc('public_order_book', { p_token: pendingBook.token, p_at: new Date(v).toISOString() });
+    const o = pendingBook; o.booked = new Date(v).toISOString(); pendingBook = null;
+    toast('تم تحديد موعد الحجز');
+    showTrack(o, false);
+  } catch (e) { er.textContent = e.message; er.hidden = false; }
+}
+
 async function sendOrder() {
   if (!cart.length || sending) return;
   let name = '', phone = '';
@@ -391,7 +431,7 @@ async function sendOrder() {
     attachCard(o.token);
     sending = false;
     sync();
-    showTrack(o, true);
+    if (o.after_hours) showBook(o); else showTrack(o, true);
   } catch (e) {
     sending = false; errMsg = e.message; drawOrder();
   }
@@ -458,7 +498,7 @@ function showTrack(o, animate = false) {
     <div class="rc-sep"></div>
     <div class="track" aria-live="polite">
       ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS().map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
-      <p class="track-msg${st === 'cancelled' ? ' bad' : ''}">${esc(msg)}</p>
+      <p class="track-msg${st === 'cancelled' ? ' bad' : ''}">${esc(msg)}</p>${o.booked ? `<p class="track-msg">موعد الحجز: ${esc(new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Damascus' }).format(new Date(o.booked)))}</p>` : ''}
     </div>
     <div class="rc-sep"></div>
     ${o.lines.map((l) => `<div class="line"><div class="rc-row"><span>${fmtNum(l.qty)}× ${esc(l.name)}</span><span>${fmtNum(l.price * l.qty)}</span></div>${l.note ? `<div style="opacity:.7">— ${esc(l.note)}</div>` : ''}</div>`).join('')}
@@ -505,6 +545,8 @@ document.addEventListener('click', (e) => {
     if (d.openTrack !== undefined) { refreshTrack(true); return; }
     if (d.openCard !== undefined) { showCard(true); loadCard(); return; }
     if (d.send !== undefined) { sendOrder(); return; }
+    if (d.book !== undefined) { confirmBook(); return; }
+    if (d.bookSkip !== undefined) { const o = pendingBook; pendingBook = null; if (o) showTrack(o, false); return; }
   }
   const card = e.target.closest('[data-item]');
   if (card) { openItem(card.dataset.item); return; }
@@ -535,7 +577,9 @@ async function load(silent = false) {
     const y = scrollY;
     data = r;
     reconcileCart();
+    try { sched = await rpc('public_schedule', { p_slug: slug }); } catch { sched = null; }
     render();
+    paintSched();
     $('#state').classList.add('hidden'); $('#page').classList.remove('hidden');
     if (silent) scrollTo({ top: y }); else moveBar();
     if (sheetView === 'order') drawOrder();

@@ -465,3 +465,12 @@ body[data-kind="flowers"] .item h3 { font-family: var(--head); font-weight: 800;
 .ph.art svg.ic { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .item:hover .ph.art svg.ic { transform: scale(1.08) rotate(-3deg); }
 @media (prefers-reduced-motion: reduce) { .item:hover .ph.art svg.ic { transform: none; } }
+
+/* ===== شريط الدوام وحجز الموعد ===== */
+.sched-bar { display: flex; align-items: center; gap: 10px; padding: 10px var(--pad); font: 700 13.5px/1.6 var(--body); background: var(--beige); color: var(--text); border-bottom: 1px solid var(--line-l); }
+.sched-bar svg.ic { width: 18px; height: 18px; flex: none; }
+.sched-bar.off { background: var(--green); color: var(--cream); }
+.sched-bar.on { font-weight: 600; color: var(--muted); }
+.book-field { display: grid; gap: 6px; margin-top: 12px; font: 700 14px var(--body); }
+.book-field input { min-height: 48px; border-radius: 12px; border: 1px solid var(--line-l); background: var(--white); color: var(--text); padding: 0 12px; font: 600 16px var(--body); }
+.rc-btn.ghost { background: transparent; border: 1px solid currentColor; color: inherit; margin-top: 8px; }
