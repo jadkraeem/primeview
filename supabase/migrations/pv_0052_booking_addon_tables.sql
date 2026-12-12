@@ -1,0 +1,6 @@
+-- pv_0051/pv_0052: طُبّقت على القاعدة على دفعات بالأسماء pv_0051_* و pv_0052_*
+-- pv_0051: always_book يقبل null: لمحل الورود مفعّل افتراضياً (private.always_book) حتى يحفظ المالك قيمة
+-- pv_0052: إضافة booking في pv_content.primecash.addons (تأسيس 20، شهري 4)، private.booking_on (يُغلق كل منطق المواعيد بلا الإضافة)،
+--   biz_hours.reserve_enabled/reserve_minutes، جدول table_reservations (الحالة pending/confirmed/cancelled، بلا حذف)،
+--   private.reserve_free، public_table_day، public_table_reserve (قفل استشاري + حد 3 بالساعة لكل جوال)،
+--   schedule_reserve_save، table_res_list، table_res_set، وpublic_schedule يعيد reserve.
