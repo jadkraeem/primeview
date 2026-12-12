@@ -701,9 +701,9 @@ async function load(silent = false) {
 }
 // ---------- نداءات الطاولة: الكرسون، الفحم، الحساب ----------
 const CALLS = {
-  waiter: { icon: ic('hand'), label: 'نادِ الكرسون', sent: 'الكرسون في الطريق إليك' },
-  charcoal: { icon: ic('flame'), label: 'غيّر الفحم', sent: 'سيأتي من يغيّر الفحم' },
-  bill: { icon: ic('receipt'), label: 'اطلب الحساب', sent: 'سيصلك الحساب قريباً' },
+  waiter: { icon: ic('hand'), done: 'الكرسون قادم', label: 'نادِ الكرسون', sent: 'الكرسون في الطريق إليك' },
+  charcoal: { icon: ic('flame'), done: 'الفحم قادم', label: 'غيّر الفحم', sent: 'سيأتي من يغيّر الفحم' },
+  bill: { icon: ic('receipt'), done: 'الحساب قادم', label: 'اطلب الحساب', sent: 'سيصلك الحساب قريباً' },
 };
 let callsOn = null, callsOpen = [], callsTimer = null;
 async function initCalls() {
@@ -726,7 +726,7 @@ function paintCalls() {
   top.hidden = !kinds.length;
   top.innerHTML = kinds.map((k) => {
     const sent = callsOpen.includes(k);
-    return `<button type="button" data-call="${k}" class="${sent ? 'sent' : ''}" ${sent ? 'disabled' : ''}><span aria-hidden="true">${sent ? ic('check') : CALLS[k].icon}</span>${esc(sent ? 'وصل نداؤك' : CALLS[k].label)}</button>`;
+    return `<button type="button" data-call="${k}" class="${sent ? 'sent' : ''}" ${sent ? 'disabled' : ''}><span aria-hidden="true">${sent ? ic('check') : CALLS[k].icon}</span>${esc(sent ? CALLS[k].done : CALLS[k].label)}</button>`;
   }).join('');
   if (!top.dataset.on) {
     top.dataset.on = '1';
