@@ -197,9 +197,14 @@ function render() {
   spy();
 }
 
+// لون الشريط الافتراضي = لون هوية النشاط. المتغير --green يُحسب بصيغة hsl()، والشريط يحتاج #rrggbb،
+// فنحوّله عبر لوحة رسم صغيرة (المتصفح يعيد اللون بصيغة سداسية)
+function cssHex(color) {
+  try { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#064e3b'; x.fillStyle = color; return /^#[0-9a-f]{6}$/i.test(x.fillStyle) ? x.fillStyle : null; } catch { return null; }
+}
 function paintTape() {
-  const base = getComputedStyle(document.documentElement).getPropertyValue('--green').trim() || '#064e3b';
-  tapeApply($('.tape'), $('#tape'), data?.tape_style, /^#[0-9a-f]{6}$/i.test(base) ? base : '#064e3b');
+  const base = cssHex(getComputedStyle(document.documentElement).getPropertyValue('--green').trim()) || '#064e3b';
+  tapeApply($('.tape'), $('#tape'), data?.tape_style, base);
 }
 // حالة الصنف غير المتوفر: «نفد» أو «قريباً» أو ما كتبه المقهى
 const offText = (it) => it.label || 'نفد';
