@@ -416,7 +416,8 @@ function paintBook() {
   if (d) {
     const ds = ms(d.day_start), de = ms(d.day_end);
     let from = ds, to = de;
-    if (d.hours.length && d.hours.length < 3) { from = Math.max(ds, Math.floor(Math.min(...d.hours.map((h) => ms(h.from))) / 3600e3) * 3600e3); to = Math.min(de, Math.ceil(Math.max(...d.hours.map((h) => ms(h.to))) / 3600e3) * 3600e3); }
+    const hh = d.hours.filter((h) => ms(h.to) > ds && ms(h.from) < de);
+    if (hh.length) { from = Math.max(ds, Math.floor(Math.min(...hh.map((h) => ms(h.from))) / 3600e3) * 3600e3); to = Math.min(de, Math.ceil(Math.max(...hh.map((h) => ms(h.to))) / 3600e3) * 3600e3); }
     // الساعة تبدأ على حدود ساعة دمشق
     const rows = [];
     for (let h = from; h < to; h += 3600e3) {
