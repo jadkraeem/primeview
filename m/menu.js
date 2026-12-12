@@ -70,12 +70,18 @@ let errMsg = '', sending = false, lastFocus = null;
 let loyal = null;              // بطاقة الولاء المحفوظة على هذا الجوال (من public_loyalty_card)
 
 // ---------- الاتصال ----------
+// مهلة 15 ثانية: مع اتصال بطيء تظهر رسالة واضحة بدل انتظار بلا نهاية
 async function rpc(fn, body) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 15000);
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+  } finally { clearTimeout(timer); }
   const out = await res.json().catch(() => null);
   if (!res.ok) {
     const m = out?.message || '';
@@ -85,8 +91,10 @@ async function rpc(fn, body) {
 }
 const live = () => (client ||= window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }));
 
-function stateMsg(ico, title, text) {
-  $('#state').innerHTML = `<span class="msg-ico" aria-hidden="true">${ico}</span><h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}`;
+function stateMsg(ico, title, text, retry = false) {
+  $('#state').innerHTML = `${ico ? `<span class="msg-ico" aria-hidden="true">${ico}</span>` : ''}<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}${retry ? '<button type="button" class="btn btn-gold" data-retry>إعادة المحاولة</button>' : ''}`;
+  const rb = $('#state [data-retry]');
+  if (rb) rb.addEventListener('click', () => { $('#state').innerHTML = '<span class="spin" aria-hidden="true"></span><p>جارٍ التحميل…</p>'; load(); });
   $('#state').classList.remove('hidden'); $('#page').classList.add('hidden');
 }
 function applyColors(hex) {
@@ -144,7 +152,7 @@ function render() {
     : tableStopped ? `هذه الطاولة موقوفة حالياً عن الطلب. تصفّح ${kt.noun}، وللطلب اسأل الموظف.`
     : mode === 'table' ? 'اختر ما تريد، فيصل طلبك إلى المطبخ فوراً ويُقدَّم لك على الطاولة.'
     : mode === 'takeaway' ? `اختر من ${kt.noun} واطلب ${kt.takeVerb}، وتابع طلبك لحظة بلحظة.` : `تصفّح ${kt.noun}، والأسعار محدّثة دائماً.`;
-  $('#where').innerHTML = mode === 'table' ? `🍽️ ${esc(tableTxt())}` : mode === 'takeaway' ? `${kt.dine ? '🥡 ' : ''}${kt.take}` : '';
+  $('#where').innerHTML = mode === 'table' ? `${ic('utensils')} ${esc(tableTxt())}` : mode === 'takeaway' ? `${ic('shopping-bag')} ${kt.take}` : '';
   paintNav();
 
   const cats = data.categories.filter((c) => c.items.length);
@@ -684,14 +692,14 @@ async function load(silent = false) {
     listenMenu(r.cafe.id);
     if (mode === 'table') initCalls(); else if (callsTimer) refreshCalls();   // أُوقفت الطاولة: تختفي الأزرار
   } catch {
-    if (!silent) stateMsg('📶', 'لا يوجد اتصال', 'تأكد من الإنترنت وحاول مرة أخرى.');
+    if (!silent) stateMsg(ic('wifi'), 'تعذّر التحميل', 'الاتصال بطيء أو منقطع. تأكد من الإنترنت ثم أعد المحاولة.', true);
   }
 }
 // ---------- نداءات الطاولة: الكرسون، الفحم، الحساب ----------
 const CALLS = {
-  waiter: { icon: '✋', label: 'نادِ الكرسون', sent: 'الكرسون في الطريق إليك' },
-  charcoal: { icon: '🔥', label: 'غيّر الفحم', sent: 'سيأتي من يغيّر الفحم' },
-  bill: { icon: '🧾', label: 'اطلب الحساب', sent: 'سيصلك الحساب قريباً' },
+  waiter: { icon: ic('hand'), label: 'نادِ الكرسون', sent: 'الكرسون في الطريق إليك' },
+  charcoal: { icon: ic('flame'), label: 'غيّر الفحم', sent: 'سيأتي من يغيّر الفحم' },
+  bill: { icon: ic('receipt'), label: 'اطلب الحساب', sent: 'سيصلك الحساب قريباً' },
 };
 let callsOn = null, callsOpen = [], callsTimer = null;
 async function initCalls() {
@@ -724,7 +732,7 @@ function paintCalls() {
   if (!kinds.length) { fab?.remove(); $('#callPop')?.remove(); return; }
   if (!fab) {
     document.body.insertAdjacentHTML('beforeend', `<button class="call-fab" id="callFab" type="button" aria-expanded="false" aria-controls="callPop">
-      <span aria-hidden="true">🛎️</span><span>خدمة</span></button>
+      <span aria-hidden="true">${ic('bell-ring')}</span><span>خدمة</span></button>
       <div class="call-pop" id="callPop" role="dialog" aria-label="نداء الموظف" hidden></div>`);
     fab = $('#callFab');
     fab.addEventListener('click', () => toggleCalls());

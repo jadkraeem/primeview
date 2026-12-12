@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://wsgpvqwapdpmpqsdjbks.supabase.co; connect-src 'self' https://wsgpvqwapdpmpqsdjbks.supabase.co wss://wsgpvqwapdpmpqsdjbks.supabase.co https://primeview-assistant.dailydosecafe.workers.dev; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self' https://wsgpvqwapdpmpqsdjbks.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>المنيو</title>
+  <title>صفحة الطلب</title>
   <meta name="description" content="الأصناف والأسعار محدّثة دائماً.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" id="favicon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#032e24" id="themeColor">
   <!-- تصميم منيو ديلي دوز، بلون المقهى -->
-  <link rel="stylesheet" href="menu.css?v=12">
+  <link rel="stylesheet" href="menu.css?v=13">
   <script src="../vendor/supabase.js" defer></script>
 </head>
 <body>
@@ -28,20 +28,20 @@
 
     <main id="top">
       <section class="hero">
-        <span class="label">MENU</span>
+        <span class="label"></span>
         <h1 id="cafeName"></h1>
         <span class="hand">أهلاً وسهلاً</span>
         <p class="lead" id="lead"></p>
-        <div class="row"><a class="btn btn-gold" href="#menu">تصفّح المنيو</a><span class="where" id="where"></span></div>
+        <div class="row"><a class="btn btn-gold" href="#menu">تصفّح</a><span class="where" id="where"></span></div>
         <div class="infobar" id="infobar"></div>
       </section>
 
       <div class="tape-wrap" aria-hidden="true"><div class="tape"><div class="tape-track" id="tape"></div></div></div>
       <div class="svc-top" id="svcTop" role="group" aria-label="نداء الخدمة" hidden></div>
 
-      <nav class="tabs" aria-label="أقسام المنيو"><div class="tabs-in" id="tabs"></div></nav>
+      <nav class="tabs" aria-label="الأقسام"><div class="tabs-in" id="tabs"></div></nav>
       <div class="search-wrap" id="searchWrap">
-        <input class="search" id="search" type="search" placeholder="ابحث في المنيو…" aria-label="ابحث في المنيو" autocomplete="off">
+        <input class="search" id="search" type="search" placeholder="ابحث…" aria-label="ابحث" autocomplete="off">
       </div>
       <div id="menu"></div>
       <p class="no-results hidden" id="noResults">لا يوجد شيء بهذا الاسم.</p>
@@ -49,7 +49,7 @@
 
     <footer>
       <span class="logo" id="footLogo"></span>
-      <p class="hours">المنيو محدّث لحظة بلحظة</p>
+      <p class="hours"></p>
       <a class="hours legal-link" href="../privacy.html#customers" target="_blank" rel="noopener">سياسة الخصوصية</a>
       <div data-pv-credit></div>
     </footer>
@@ -61,6 +61,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="../js/pv-credit.js" defer></script>
-  <script type="module" src="menu.js?v=18"></script>
+  <script type="module" src="menu.js?v=19"></script>
 </body>
 </html>
