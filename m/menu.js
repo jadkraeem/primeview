@@ -58,8 +58,11 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 const fmtNum = (n) => new Intl.NumberFormat('en-US').format(n);
-const CUR = 'ل.س';
-const priceHTML = (n) => `${fmtNum(n)}<small>${CUR}</small>`;
+// عملة العرض: الليرة دائماً، أو الدولار إن اختاره المالك (يُحوَّل من سعر الصرف). الطلب والدفع بالليرة
+let CUR = 'ل.س', RATE = 0;
+const pm = (n) => (RATE ? new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(n / RATE * 100) / 100) : fmtNum(n));
+const setMoney = (m) => { RATE = m && m.currency === 'USD' && Number(m.rate) > 0 ? Number(m.rate) : 0; CUR = RATE ? '$' : 'ل.س'; };
+const priceHTML = (n) => `${pm(n)}<small>${CUR}</small>`;
 const img = (path) => (path ? `${SUPABASE_URL}/storage/v1/object/public/cafe-media/${path.split('/').map(encodeURIComponent).join('/')}` : '');
 const params = new URLSearchParams(location.search);
 const slug = (params.get('c') || '').trim().toLowerCase();
@@ -219,7 +222,7 @@ function paintTape() {
 }
 // حالة الصنف غير المتوفر: «نفد» أو «قريباً» أو ما كتبه المقهى
 const offText = (it) => it.label || 'نفد';
-const wasHTML = (it) => (it.was ? ` <s class="was">${fmtNum(it.was)}</s>` : '');
+const wasHTML = (it) => (it.was ? ` <s class="was">${pm(it.was)}</s>` : '');
 
 // زر الإضافة أو عدّاد الكمية على بطاقة الصنف
 function ctl(it) {
@@ -237,7 +240,7 @@ function paintNav() {
     ${t ? `<button class="chip track-chip" type="button" data-open-track>طلبك #${fmtNum(t.no)}</button>` : ''}
     ${mode ? `<button class="chip" type="button" data-open-order aria-label="عرض الطلب">طلبي<span class="n">${fmtNum(s.n)}</span></button>` : ''}`;
   $('#cartN').textContent = fmtNum(s.n);
-  $('#cartT').textContent = `${fmtNum(s.t)} ${CUR}`;
+  $('#cartT').textContent = `${pm(s.t)} ${CUR}`;
   $('#cartbar').classList.toggle('on', !!mode && s.n > 0 && sheetView !== 'order');
   document.body.classList.toggle('bar-on', $('#cartbar').classList.contains('on'));
 }
@@ -369,15 +372,15 @@ function openItem(id) {
     ${it.description ? `<p class="rc-desc">${esc(it.description)}</p>` : ''}
     <div class="rc-sep"></div>
     <div class="rc-row"><span>السعر</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(it.label || 'نفد حالياً')}</span>`}</div>
-    <div class="rc-big">${fmtNum(it.price)} <small style="font-size:16px">${CUR}</small>${it.was ? ` <s class="was" style="font-size:18px;opacity:.5">${fmtNum(it.was)}</s>` : ''}</div>
+    <div class="rc-big">${pm(it.price)} <small style="font-size:16px">${CUR}</small>${it.was ? ` <s class="was" style="font-size:18px;opacity:.5">${pm(it.was)}</s>` : ''}</div>
     ${mode && it.available ? `<button type="button" class="rc-btn" data-add-close="${it.id}"><span>أضف إلى الطلب</span><span>＋</span></button>` : ''}`);
 }
 
 function drawOrder(animate = false) {
   const s = totals();
   const lines = cart.length ? cart.map((l) => `<div class="line">
-      <div class="rc-row"><b>${esc(l.name)}</b><span>${fmtNum(l.qty * l.price)}</span></div>
-      <div class="ctl"><span>${fmtNum(l.price)} × ${fmtNum(l.qty)}</span>
+      <div class="rc-row"><b>${esc(l.name)}</b><span>${pm(l.qty * l.price)}</span></div>
+      <div class="ctl"><span>${pm(l.price)} × ${fmtNum(l.qty)}</span>
         <span class="qty"><button type="button" data-add="${l.id}" aria-label="زد ${esc(l.name)}">${icon('plus')}</button><output>${fmtNum(l.qty)}</output><button type="button" data-dec="${l.id}" aria-label="أنقص ${esc(l.name)}">${icon('minus')}</button></span></div>
       <input type="text" id="note-${l.id}" data-note="${l.id}" maxlength="200" placeholder="${esc(KFx().notePh)}" value="${esc(l.note)}" aria-label="ملاحظة على ${esc(l.name)}">
     </div>`).join('') : `<p style="text-align:center;opacity:.6;margin:6px 0">الطلب فارغ. اختر من ${K().noun}.</p>`;
@@ -402,7 +405,7 @@ function drawOrder(animate = false) {
     <div class="rc-row"><span>${esc(placeLabel())}</span><span>${mode === 'table' ? 'يُقدَّم لك على الطاولة' : orderKind() === 'counter' ? (KFx().pickCounter || KFx().pick) : KFx().pick}</span></div>
     <div class="rc-sep"></div>${lines}<div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
-    <div class="totalbox"><div class="rc-big">${fmtNum(s.t)}</div></div>
+    <div class="totalbox"><div class="rc-big">${pm(s.t)}</div></div>${RATE ? `<p class="track-msg">تُدفع قيمة الطلب بالليرة السورية: ${fmtNum(s.t)} ل.س.</p>` : ''}
     <div class="rc-sep"></div>${contact}
     ${errMsg ? `<p class="err" role="alert">${esc(errMsg)}</p>` : ''}
     <button type="button" class="rc-btn" id="sendBtn" data-send ${!cart.length || sending ? 'disabled' : ''}><span>${sending ? 'جارٍ إرسال الطلب…' : 'أرسل الطلب'}</span><span>${ic('arrow-up-left')}</span></button>`;
@@ -711,10 +714,10 @@ function showTrack(o, animate = false) {
       <p class="track-msg${st === 'cancelled' ? ' bad' : ''}">${esc(msg)}</p>${o.booked ? `<p class="track-msg">موعد الحجز: ${esc(new Intl.DateTimeFormat('ar-SY-u-nu-latn', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Damascus' }).format(new Date(o.booked)))}</p>` : ''}
     </div>
     <div class="rc-sep"></div>
-    ${o.lines.map((l) => `<div class="line"><div class="rc-row"><span>${fmtNum(l.qty)}× ${esc(l.name)}</span><span>${fmtNum(l.price * l.qty)}</span></div>${l.note ? `<div style="opacity:.7">— ${esc(l.note)}</div>` : ''}</div>`).join('')}
+    ${o.lines.map((l) => `<div class="line"><div class="rc-row"><span>${fmtNum(l.qty)}× ${esc(l.name)}</span><span>${pm(l.price * l.qty)}</span></div>${l.note ? `<div style="opacity:.7">— ${esc(l.note)}</div>` : ''}</div>`).join('')}
     <div class="rc-sep"></div>
     <div class="rc-row"><b>المجموع</b><span>${CUR}</span></div>
-    <div class="totalbox"><div class="rc-big">${fmtNum(o.total)}</div>${st === 'new' || st === 'preparing' ? '<span class="rc-stamp">تم الإرسال</span>' : ''}</div>
+    <div class="totalbox"><div class="rc-big">${pm(o.total)}</div>${st === 'new' || st === 'preparing' ? '<span class="rc-stamp">تم الإرسال</span>' : ''}</div>
     <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`;
   if (sheetView === 'track') paintSheet(html); else openSheet('track', html, animate);
   if (st === 'done' || st === 'cancelled') untrack(); else startTrackPoll();
@@ -795,6 +798,7 @@ async function load(silent = false) {
     // تحديث صامت: نحافظ على مكان التمرير والبحث والسلة
     const y = scrollY;
     data = r;
+    setMoney(r.money);
     reconcileCart();
     try { sched = await rpc('public_schedule', { p_slug: slug }); } catch { sched = null; }
     render();

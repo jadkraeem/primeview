@@ -4,7 +4,7 @@
 // =========================================================
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarPlus, CirclePause, CirclePlay, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { CalendarPlus, CirclePause, CirclePlay, Palette, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { errText, sb } from '../lib/supabase';
 import { daysLeft, digits, fmtDay } from '../lib/format';
 import { isSoon, KINDS, SOON_DAYS, useBusinessData, type Client } from '../lib/business';
@@ -82,6 +82,15 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
     if (error) { toast(errText(error), true); return; }
     toast(on ? `أُوقف «${c.name}» ✓` : `استؤنف «${c.name}» ✓`); reload();
   }
+  /** فتح تغيير إضافي للون الهوية قبل انتهاء مدة الـ60 يوماً (خدمة مدفوعة 3$) */
+  async function themeUnlock() {
+    if (!await dialogs.confirm(`فتح تغيير إضافي للون هوية «${c.name}»؟ تأكد من استلام الدفع (3$). يستطيع العميل بعدها تغيير اللون مرة واحدة فوراً.`, { ok: 'فتح التغيير', danger: false })) return;
+    setBusy(true);
+    const { error } = await sb.rpc('pv_theme_unlock', { p_cafe: c.id });
+    setBusy(false);
+    if (error) { toast(errText(error), true); return; }
+    toast(`فُتح تغيير لون إضافي لـ«${c.name}» ✓`);
+  }
   async function kind(k: string) {
     setBusy(true);
     const { error } = await sb.rpc('pv_set_cafe_kind', { p_cafe: c.id, p_kind: k });
@@ -100,6 +109,7 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
         {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(1)}><CalendarPlus size={15} /> شهر</button>}
         {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(12)}><CalendarPlus size={15} /> سنة</button>}
         <button className="btn btn-sm" type="button" onClick={onMods}><SlidersHorizontal size={15} /> الأدوات</button>
+        <button className="btn btn-sm" type="button" disabled={busy} onClick={themeUnlock} title="تغيير إضافي للون الهوية (3$)"><Palette size={15} /> فتح تغيير اللون</button>
         {!parent && (c.state === 'suspended'
           ? <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={() => suspend(false)}><CirclePlay size={15} /> استئناف</button>
           : <button className="btn btn-sm btn-ghost-danger" type="button" disabled={busy} onClick={() => suspend(true)}><CirclePause size={15} /> إيقاف</button>)}
