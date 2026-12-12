@@ -213,7 +213,8 @@ function ctl(it) {
 
 function paintNav() {
   const s = totals(), t = tracked();
-  $('#navActs').innerHTML = `${loyal ? `<button class="chip${loyal.ready ? ' ready' : ''}" type="button" data-open-card aria-label="بطاقتي: ${fmtNum(loyal.stamps)} من ${fmtNum(loyal.needed)} ${KFx().many}">${glyph(loyal.ready ? 'gift' : KFx().glyph, 'gl chip-gl')}<span class="n">${fmtNum(Math.min(loyal.stamps, loyal.needed))}/${fmtNum(loyal.needed)}</span></button>` : ''}
+  const intro = !loyal && data?.loyalty ? `<button class="chip" type="button" data-open-card aria-label="${esc(KFx().card)}: اجمع ${fmtNum(data.loyalty.needed)} ${KFx().many}">${glyph(KFx().glyph, 'gl chip-gl')}<span class="n">0/${fmtNum(data.loyalty.needed)}</span></button>` : '';
+  $('#navActs').innerHTML = `${intro}${loyal ? `<button class="chip${loyal.ready ? ' ready' : ''}" type="button" data-open-card aria-label="بطاقتي: ${fmtNum(loyal.stamps)} من ${fmtNum(loyal.needed)} ${KFx().many}">${glyph(loyal.ready ? 'gift' : KFx().glyph, 'gl chip-gl')}<span class="n">${fmtNum(Math.min(loyal.stamps, loyal.needed))}/${fmtNum(loyal.needed)}</span></button>` : ''}
     ${t ? `<button class="chip track-chip" type="button" data-open-track>طلبك #${fmtNum(t.no)}</button>` : ''}
     ${mode ? `<button class="chip" type="button" data-open-order aria-label="عرض الطلب">طلبي<span class="n">${fmtNum(s.n)}</span></button>` : ''}`;
   $('#cartN').textContent = fmtNum(s.n);
@@ -556,8 +557,21 @@ async function attachCard(orderToken) {
   const t = cardToken(); if (!t || !loyal) return;
   try { if (await rpc('public_loyalty_attach', { p_card: t, p_order: orderToken })) toast('رُبط طلبك ببطاقتك'); } catch { /* غير ضروري */ }
 }
+// بطاقة فارغة لمن ليس لديه بطاقة بعد: كيف يجمع الأختام وكيف يحصل على بطاقته (دون ذكر المكافأة)
+function showCardIntro(animate) {
+  const n = data.loyalty.needed, F = KFx();
+  const html = `${rcHead(F.card)}
+    <div class="rc-sep"></div>
+    <div class="rc-stamps" style="grid-template-columns:repeat(${Math.ceil(n / Math.ceil(n / 5))},1fr)" role="img" aria-label="بطاقة فارغة: ${fmtNum(n)} ${F.many}">${Array.from({ length: n }, (_, i) => `<i>${fmtNum(i + 1)}</i>`).join('')}</div>
+    <div class="rc-sep"></div>
+    <p class="track-msg">اجمع ${fmtNum(n)} ${F.many} واحصل على مكافأة. ${F.rule}.</p>
+    <p style="text-align:center;opacity:.75">اطلب بطاقتك من ${F.staff} برقم جوالك، فيصلك رابطها على واتساب. افتح الرابط مرة واحدة فتُحفظ البطاقة على هذا الجوال وتظهر هنا.</p>
+    <button type="button" class="rc-btn" data-close><span>حسناً</span><span>${ic('check')}</span></button>`;
+  if (sheetView === 'card') paintSheet(html); else openSheet('card', html, animate);
+}
 function showCard(animate = false) {
-  const c = loyal; if (!c) return;
+  const c = loyal;
+  if (!c) { if (data?.loyalty) showCardIntro(animate); return; }
   const have = Math.min(c.stamps, c.needed), left = c.needed - c.stamps;
   const F = KFx();
   const html = `${rcHead(F.card)}

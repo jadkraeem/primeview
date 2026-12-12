@@ -1,0 +1,4 @@
+-- pv_0057: public_menu يعيد 'loyalty': {needed} عند تفعيل بطاقة الأختام (private.loy_on)، وإلا null.
+-- المكافأة لا تُكشف للزبون. طُبّق عبر Supabase باستبدال نصي داخل تعريف الدالة:
+--   'loyalty', case when private.loy_on(v_cafe.id) then jsonb_build_object('needed',
+--       coalesce((select l.needed from public.loyalty_settings l where l.cafe_id = v_cafe.id), 8)) end,
