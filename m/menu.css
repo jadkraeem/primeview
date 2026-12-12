@@ -535,3 +535,6 @@ body[data-kind="library"] .cat h2 { font-weight: 900; letter-spacing: -.01em; }
 body[data-kind="library"] .item .ph { aspect-ratio: 3 / 4; }
 body[data-kind="library"] .item .ph.art { background: var(--paper); }
 body[data-kind="library"] .rc-stamps i { border-radius: 6px; }
+/* سطر حقوق برايم فيو في صفحات التحميل والخطأ: يختفي مع ظهور المنيو */
+.msg-credit { position: fixed; inset-inline: 0; bottom: 14px; display: flex; justify-content: center; color: var(--cream); opacity: .8; }
+#state.hidden + .msg-credit { display: none; }
