@@ -231,6 +231,16 @@ function moveBar() {
   bar.style.transform = `translateX(${r.left - pr.left + box.scrollLeft}px)`;
 }
 let io = null;
+// الانتقال للقسم عند الضغط على التبويب: حساب صريح للإزاحة (لا نعتمد على قفزة الرابط التي تتعثر في بعض الهواتف)
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('#tabs a[data-cat]');
+  if (!a) return;
+  e.preventDefault();
+  const t = document.getElementById(`c${a.dataset.cat}`);
+  if (!t) return;
+  const tabs = $('.tabs'), top = t.getBoundingClientRect().top + window.scrollY - (64 + (tabs ? tabs.offsetHeight : 50)) + 6;
+  window.scrollTo({ top: Math.max(0, top), behavior: reduced() ? 'auto' : 'smooth' });
+});
 function spy() {
   io?.disconnect();
   const seen = new Map();
