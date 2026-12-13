@@ -4,7 +4,7 @@
 // =========================================================
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarPlus, CirclePause, CirclePlay, Palette, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { CalendarPlus, CirclePause, CirclePlay, Palette, Type, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { errText, sb } from '../lib/supabase';
 import { daysLeft, digits, fmtDay } from '../lib/format';
 import { isSoon, KINDS, SOON_DAYS, useBusinessData, type Client } from '../lib/business';
@@ -91,6 +91,15 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
     if (error) { toast(errText(error), true); return; }
     toast(`فُتح تغيير لون إضافي لـ«${c.name}» ✓`);
   }
+  /** فتح تغيير إضافي للاسم أو الشعار (يظهران في صفحة المنيو) قبل انتهاء الـ60 يوماً (3$) */
+  async function identUnlock() {
+    if (!await dialogs.confirm(`فتح تغيير إضافي لاسم «${c.name}» أو شعاره؟ تأكد من استلام الدفع (3$). يستطيع العميل بعدها تغيير الاسم أو الشعار مرة واحدة فوراً.`, { ok: 'فتح التغيير', danger: false })) return;
+    setBusy(true);
+    const { error } = await sb.rpc('pv_ident_unlock', { p_cafe: c.id });
+    setBusy(false);
+    if (error) { toast(errText(error), true); return; }
+    toast(`فُتح تغيير إضافي للاسم أو الشعار لـ«${c.name}» ✓`);
+  }
   async function kind(k: string) {
     setBusy(true);
     const { error } = await sb.rpc('pv_set_cafe_kind', { p_cafe: c.id, p_kind: k });
@@ -110,6 +119,7 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
         {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(12)}><CalendarPlus size={15} /> سنة</button>}
         <button className="btn btn-sm" type="button" onClick={onMods}><SlidersHorizontal size={15} /> الأدوات</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={themeUnlock} title="تغيير إضافي للون الهوية (3$)"><Palette size={15} /> فتح تغيير اللون</button>
+        <button className="btn btn-sm" type="button" disabled={busy} onClick={identUnlock} title="تغيير إضافي للاسم أو الشعار (3$)"><Type size={15} /> فتح تغيير الاسم والشعار</button>
         {!parent && (c.state === 'suspended'
           ? <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={() => suspend(false)}><CirclePlay size={15} /> استئناف</button>
           : <button className="btn btn-sm btn-ghost-danger" type="button" disabled={busy} onClick={() => suspend(true)}><CirclePause size={15} /> إيقاف</button>)}
