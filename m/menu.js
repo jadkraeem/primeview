@@ -360,7 +360,7 @@ function closeSheet() {
 }
 const rcHead = (sub) => `<div class="rc-head"><span class="logo">${logoHTML(data.cafe, false)}</span>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
 const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus' });
-const tableTxt = () => `طاولة ${fmtNum(tableParam)}${tableName ? ` — ${tableName}` : ''}`;
+const tableTxt = () => `طاولة ${tableName || fmtNum(tableParam)}`;   // اسم الطاولة (A1) أو رقمها
 const placeLabel = () => (mode === 'table' ? tableTxt() : orderKind() === 'counter' ? 'من الكاونتر' : K().takeShort);
 
 function openItem(id) {
@@ -707,7 +707,7 @@ function showTrack(o, animate = false) {
     cancelled: `أُلغي الطلب${o.cancel_reason ? `: ${o.cancel_reason}` : ''}. اسأل الموظف.`,
   }[st];
   const html = `${rcHead()}
-    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${fmtNum(o.table)}${o.table_label ? ` — ${o.table_label}` : ''}`) : `${o.kind === 'counter' ? 'من الكاونتر' : K().takeShort}${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
+    <div class="rc-row" style="margin-top:10px"><span>طلب #${fmtNum(o.no)}</span><span>${o.kind === 'table' ? esc(`طاولة ${o.table_label || fmtNum(o.table)}`) : `${o.kind === 'counter' ? 'من الكاونتر' : K().takeShort}${o.name ? ` · ${esc(o.name)}` : ''}`}</span></div>
     <div class="rc-sep"></div>
     <div class="track" aria-live="polite">
       ${st === 'cancelled' || st === 'done' ? '' : `<div class="track-steps">${STEPS().map(([k, l], i) => `<span class="${i <= idx ? 'on' : ''}">${l}</span>`).join('')}</div>`}
