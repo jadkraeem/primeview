@@ -162,6 +162,15 @@ function render() {
   wifiBlocked = !!(ord.on && data.wifi?.locked && !data.wifi.ok);
   mode = !ord.on || tableStopped || wifiBlocked ? null : tableParam && tableParam <= ord.tables ? 'table' : ord.takeaway ? 'takeaway' : null;
   document.body.classList.toggle('can-order', !!mode);
+  // سعر السفري والكاونتر: بلا رقم طاولة يُعرض سعرهما الخاص إن وُجد (الخادم يحسب السعر نفسه عند الطلب)
+  const tablePrice = !!tableParam && mode !== 'takeaway';
+  for (const c of data.categories || []) for (const it of c.items || []) {
+    if (it._p === undefined) { it._p = it.price; it._w = it.was; }
+    const useOut = !tablePrice && it.out != null;
+    it.price = useOut ? it.out : it._p;
+    it.was = useOut ? it.was_out : it._w;
+  }
+  reconcileCart();   // أسعار السلة من السعر المختار أعلاه
 
   $('#navLogo').innerHTML = logoHTML(cafe, true);
   $('#footLogo').innerHTML = logoHTML(cafe, false);
@@ -799,7 +808,6 @@ async function load(silent = false) {
     const y = scrollY;
     data = r;
     setMoney(r.money);
-    reconcileCart();
     try { sched = await rpc('public_schedule', { p_slug: slug }); } catch { sched = null; }
     render();
     paintSched();
