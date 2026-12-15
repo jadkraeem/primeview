@@ -4,7 +4,7 @@
 // =========================================================
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarPlus, CirclePause, CirclePlay, Palette, Type, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { CalendarClock, CalendarPlus, CirclePause, CirclePlay, Palette, Type, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { errText, sb } from '../lib/supabase';
 import { daysLeft, digits, fmtDay, periodLabel } from '../lib/format';
 import { isSoon, KINDS, SOON_DAYS, useBusinessData, type Client } from '../lib/business';
@@ -24,6 +24,7 @@ export default function Clients() {
   const [filter, setFilter] = useState<Filter>(() => (params.get('f') as Filter) || 'all');
   const [q, setQ] = useState('');
   const [mods, setMods] = useState<Client | null>(null);
+  const [endOf, setEndOf] = useState<Client | null>(null);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     const hit = (clients || []).filter((c) => match(c, filter) && (!t || `${c.name} ${c.owner || ''} ${c.order_ref || ''} ${c.slug}`.toLowerCase().includes(t)));
@@ -45,14 +46,15 @@ export default function Clients() {
         </div>
         {!list.length
           ? <div className="state"><span className="state-ico"><Store size={26} /></span><h3>لا يوجد عملاء هنا</h3><p>{clients.length ? 'غيّر البحث أو التصفية.' : 'فعّل طلباً من «طلبات الاشتراك» وأرسل الرمز إلى العميل.'}</p></div>
-          : <div className="cards">{list.map((c) => <ClientCard key={c.id} c={c} parent={clients.find((x) => x.id === c.parent_id)} onMods={() => setMods(c)} />)}</div>}
+          : <div className="cards">{list.map((c) => <ClientCard key={c.id} c={c} parent={clients.find((x) => x.id === c.parent_id)} onMods={() => setMods(c)} onEnd={() => setEndOf(c)} />)}</div>}
       </>}
       {mods && <ModulesModal c={mods} onClose={() => setMods(null)} />}
+      {endOf && <EndModal c={endOf} onClose={() => setEndOf(null)} />}
     </div>
   );
 }
 
-function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods: () => void }) {
+function ClientCard({ c, parent, onMods, onEnd }: { c: Client; parent?: Client; onMods: () => void; onEnd: () => void }) {
   const { patchClient, reload } = useBusinessData();
   const { modules } = useContent();
   const dialogs = useDialogs();
@@ -116,6 +118,7 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
       {!parent && <label className="field"><span>نوع النشاط</span><select className="input input-sm" disabled={busy} value={c.kind || 'cafe'} onChange={(e) => kind(e.target.value)}>{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
       <div className="row row-start">
         {c.state !== 'suspended' && [1, 3, 6, 12].map((m) => <button key={m} className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(m)}><CalendarPlus size={15} /> {periodLabel(m)}</button>)}
+        {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={onEnd} title="تقديم أو تأخير تاريخ الانتهاء بحرية"><CalendarClock size={15} /> تعديل المدة</button>}
         <button className="btn btn-sm" type="button" onClick={onMods}><SlidersHorizontal size={15} /> الأدوات</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={themeUnlock} title="تغيير إضافي للون الهوية (3$)"><Palette size={15} /> فتح تغيير اللون</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={identUnlock} title="تغيير إضافي للاسم أو الشعار (3$)"><Type size={15} /> فتح تغيير الاسم والشعار</button>
@@ -158,6 +161,44 @@ function ModulesModal({ c, onClose }: { c: Client; onClose: () => void }) {
         })}</div>
         {err && <p className="form-error" role="alert">{err}</p>}
         <div className="row row-start"><button className="btn btn-primary" type="button" disabled={busy} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ الأدوات'}</button><button className="btn btn-ghost" type="button" onClick={onClose}>إلغاء</button></div>
+      </div>
+    </Modal>
+  );
+}
+
+/** تعديل تاريخ انتهاء الاشتراك بحرية: تقديماً أو تأخيراً (مثلاً تجديد سنة يُعاد إلى شهر) */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function addMonths(base: string, m: number) { const d = new Date(`${base}T12:00:00`); d.setMonth(d.getMonth() + m); return ymd(d); }
+function EndModal({ c, onClose }: { c: Client; onClose: () => void }) {
+  const { reload } = useBusinessData();
+  const toast = useToast();
+  const cur = c.ends_at ? ymd(new Date(c.ends_at)) : ymd(new Date());
+  const now = ymd(new Date());
+  const [day, setDay] = useState(cur);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    if (!day) { setErr('اختر تاريخاً.'); return; }
+    setBusy(true); setErr('');
+    // نهاية اليوم بتوقيت دمشق
+    const { error } = await sb.rpc('pv_set_cafe_end', { p_cafe: c.id, p_ends: `${day}T23:59:00+03:00` });
+    setBusy(false);
+    if (error) { setErr(errText(error)); return; }
+    toast(`صار انتهاء «${c.name}»: ${fmtDay(`${day}T12:00:00`)} ✓`); reload(); onClose();
+  }
+  const quick: Array<[string, string]> = [
+    ['− شهر', addMonths(cur, -1)], ['+ شهر', addMonths(cur, 1)],
+    ['شهر من اليوم', addMonths(now, 1)], ['3 أشهر من اليوم', addMonths(now, 3)], ['سنة من اليوم', addMonths(now, 12)],
+  ];
+  return (
+    <Modal title={`مدة اشتراك «${c.name}»`} onClose={onClose}>
+      <div className="form">
+        <p className="muted">الانتهاء الحالي: <b>{fmtDay(c.ends_at)}</b>. اختر التاريخ الجديد، أبعد أو أقرب، مثلاً لإعادة تجديد سنة إلى شهر. يصل التغيير إلى العميل فوراً.</p>
+        <div className="row row-start">{quick.map(([l, d]) => <button key={l} className={`btn btn-sm${day === d ? ' btn-primary' : ''}`} type="button" onClick={() => setDay(d)}>{l}</button>)}</div>
+        <label className="field"><span>تاريخ الانتهاء الجديد</span><input className="input" type="date" dir="ltr" value={day} onChange={(e) => setDay(e.target.value)} /></label>
+        {day && day < now && <p className="tone-warn">هذا التاريخ مضى: سيدخل الحساب فترة السماح أو يُقفل.</p>}
+        {err && <p className="form-error" role="alert">{err}</p>}
+        <div className="row row-start"><button className="btn btn-primary" type="button" disabled={busy || day === cur} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ التاريخ'}</button><button className="btn btn-ghost" type="button" onClick={onClose}>إلغاء</button></div>
       </div>
     </Modal>
   );
