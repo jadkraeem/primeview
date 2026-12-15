@@ -12,6 +12,8 @@ export const STATUS: Record<string, string> = { new: 'جديد', contacted: 'ت�
 export interface Order {
   id: number; ref: string; created_at: string; name: string | null; phone: string | null; business: string | null; note: string | null;
   items: Array<{ id?: string; name: string; qty: number }> | null; setup: number; monthly: number; status: string; admin_note: string | null; kind: string | null; trial?: boolean;
+  /** مدة الاشتراك التي اختارها العميل ومجموعها بعد الخصم (pv_0073) */
+  months?: number | null; period_total?: number | null;
 }
 export interface Client {
   id: string; slug: string; name: string; created_at: string; kind: string | null; parent_id: string | null; owner: string | null;

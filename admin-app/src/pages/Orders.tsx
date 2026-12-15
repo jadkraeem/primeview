@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Copy, Inbox, KeyRound, MessageCircle, RefreshCw } from 'lucide-react';
 import { PRIMECASH_URL } from '../lib/config';
 import { errText, sb } from '../lib/supabase';
-import { digits, fmtDateTime } from '../lib/format';
+import { digits, fmtDateTime, periodLabel } from '../lib/format';
 import { KINDS, STATUS, useBusinessData, type Order } from '../lib/business';
 import { getAt, useContent, type Module } from '../lib/content';
 import { Modal } from '../ui/dialog';
@@ -61,7 +61,7 @@ function OrderCard({ o, onActivate }: { o: Order; onActivate?: () => void }) {
       <div className="rec-head"><b>{o.name || <span className="muted">بيانات محذوفة</span>}</b>{o.status === 'new' && <span className="badge is-ok">جديد</span>}<span className="spacer" /><small className="muted num">{o.ref}</small></div>
       <p className="rec-meta">{o.business && <span>{o.business}</span>}{o.kind && <span className="badge">{KINDS[o.kind] || o.kind}</span>}<span className="muted">{fmtDateTime(o.created_at)}</span></p>
       <ul className="tags">{(o.items || []).map((i, n) => <li key={n}>{i.name}{i.qty > 1 ? ` × ${i.qty}` : ''}</li>)}</ul>
-      <p>شهرياً <b className="money">${o.monthly}</b> · تجهيز <b className="money">${o.setup}</b></p>
+      <p>شهرياً <b className="money">${o.monthly}</b> · تجهيز <b className="money">${o.setup}</b>{o.months ? <> · المدة: <b>{periodLabel(o.months)}</b>{o.months > 1 && o.period_total != null && <> بـ<b className="money">${o.period_total}</b></>}</> : null}</p>
       {o.note && <p className="rec-note">«{o.note}»</p>}
       <div className="fields">
         <label className="field"><span>الحالة</span><select className="input input-sm" value={o.status} onChange={(e) => save({ status: e.target.value })}>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -78,7 +78,7 @@ function OrderCard({ o, onActivate }: { o: Order; onActivate?: () => void }) {
 function ActivateModal({ order, onClose }: { order: Order; onClose: () => void }) {
   const { patchOrder } = useBusinessData();
   const toast = useToast();
-  const [months, setMonths] = useState('12');
+  const [months, setMonths] = useState(String(order.months || 12));
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,7 +111,7 @@ function ActivateModal({ order, onClose }: { order: Order; onClose: () => void }
       <div className="form">
         <p className="muted">تأكد من استلام الدفع أولاً. يفتح الرمز: {(order.items || []).map((i) => i.name).join('، ')}.</p>
         <label className="field"><span>مدة الاشتراك</span>
-          <select className="input" value={months} onChange={(e) => setMonths(e.target.value)}><option value="1">شهر</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12">سنة</option></select></label>
+          <select className="input" value={months} onChange={(e) => setMonths(e.target.value)}>{[...new Set([1, 2, 3, 6, 12, 24, order.months || 12])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{periodLabel(m)}{m === order.months ? ' (اختيار العميل)' : ''}</option>)}</select></label>
         {err && <p className="form-error" role="alert">{err}</p>}
         <button className="btn btn-primary" type="button" disabled={busy} onClick={go}><KeyRound size={16} /> {busy ? 'جارٍ الإصدار…' : 'إصدار الرمز'}</button>
       </div>

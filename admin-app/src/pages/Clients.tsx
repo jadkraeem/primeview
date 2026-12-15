@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CalendarPlus, CirclePause, CirclePlay, Palette, Type, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { errText, sb } from '../lib/supabase';
-import { daysLeft, digits, fmtDay } from '../lib/format';
+import { daysLeft, digits, fmtDay, periodLabel } from '../lib/format';
 import { isSoon, KINDS, SOON_DAYS, useBusinessData, type Client } from '../lib/business';
 import { useContent } from '../lib/content';
 import { Modal, useDialogs } from '../ui/dialog';
@@ -62,7 +62,7 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
   const nameOf = (id: string) => modules.find((m) => m.id === id)?.name || id;
 
   async function renew(months: number) {
-    if (!await dialogs.confirm(`تجديد «${c.name}» ${months === 12 ? 'سنة' : 'شهراً واحداً'}؟ تأكد من استلام الدفع. تُضاف المدة إلى تاريخ الانتهاء، أو من اليوم إذا كان منتهياً.`, { ok: 'تجديد', danger: false })) return;
+    if (!await dialogs.confirm(`تجديد «${c.name}» مدة ${periodLabel(months)}؟ تأكد من استلام الدفع. تُضاف المدة إلى تاريخ الانتهاء، أو من اليوم إذا كان منتهياً.`, { ok: 'تجديد', danger: false })) return;
     setBusy(true);
     const { error } = await sb.rpc('pv_renew_cafe', { p_cafe: c.id, p_months: months });
     setBusy(false);
@@ -115,8 +115,7 @@ function ClientCard({ c, parent, onMods }: { c: Client; parent?: Client; onMods:
       <ul className="tags">{Object.entries(c.modules).map(([id, q]) => <li key={id}>{nameOf(id)}{q > 1 ? ` × ${q}` : ''}</li>)}</ul>
       {!parent && <label className="field"><span>نوع النشاط</span><select className="input input-sm" disabled={busy} value={c.kind || 'cafe'} onChange={(e) => kind(e.target.value)}>{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
       <div className="row row-start">
-        {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(1)}><CalendarPlus size={15} /> شهر</button>}
-        {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(12)}><CalendarPlus size={15} /> سنة</button>}
+        {c.state !== 'suspended' && [1, 3, 6, 12].map((m) => <button key={m} className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(m)}><CalendarPlus size={15} /> {periodLabel(m)}</button>)}
         <button className="btn btn-sm" type="button" onClick={onMods}><SlidersHorizontal size={15} /> الأدوات</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={themeUnlock} title="تغيير إضافي للون الهوية (3$)"><Palette size={15} /> فتح تغيير اللون</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={identUnlock} title="تغيير إضافي للاسم أو الشعار (3$)"><Type size={15} /> فتح تغيير الاسم والشعار</button>

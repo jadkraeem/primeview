@@ -40,6 +40,13 @@ const CHECK: Record<string, (v: Json | undefined) => string | null> = {
     const free = list.find((a) => !Array.isArray(a.kinds) || !a.kinds.length);
     const days = Number((((v as Row)?.trial || {}) as Row).days ?? 7);
     if (!Number.isInteger(days) || days < 1 || days > 30) return 'التجربة المجانية: عدد الأيام من 1 إلى 30.';
+    const per = rows((v as Row)?.periods);
+    for (const [i, p] of per.entries()) {
+      const m = Number(p.months), off = Number(p.off ?? 0);
+      if (!Number.isInteger(m) || m < 1 || m > 36) return `مدد الاشتراك: عدد الأشهر في المدة ${i + 1} من 1 إلى 36.`;
+      if (per.findIndex((x) => Number(x.months) === m) !== i) return `مدد الاشتراك: مدة ${m} أشهر مكررة.`;
+      if (!Number.isFinite(off) || off < 0 || off > 90) return `مدد الاشتراك: نسبة الخصم في المدة ${i + 1} من 0 إلى 90.`;
+    }
     const ids = list.map((a) => s(a.id)), plans = rows((v as Row)?.plans);
     for (const [i, p] of plans.entries()) {
       const id = s(p.id), mods = (Array.isArray(p.modules) ? p.modules : []).map(String), name = s(p.name) || `رقم ${i + 1}`;

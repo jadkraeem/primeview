@@ -12,3 +12,6 @@ export function parsePrice(v: string): number | null {
   if (s === '') return 0;
   return /^\d{1,7}(\.\d{1,2})?$/.test(s) ? Number(s) : null;
 }
+
+/** مدة الاشتراك بالأشهر: «شهر»، «3 أشهر»، «سنة»، «سنتان» */
+export const periodLabel = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهران' : m === 12 ? 'سنة' : m === 24 ? 'سنتان' : m <= 10 ? `${m} أشهر` : `${m} شهراً`);

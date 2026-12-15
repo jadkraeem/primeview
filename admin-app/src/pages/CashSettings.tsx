@@ -3,6 +3,7 @@ import { useContent } from '../lib/content';
 import { KINDS } from '../lib/business';
 import { Fields, ListEditor, Panel } from '../ui/editor';
 import { PageHead } from '../ui/kit';
+import { periodLabel } from '../lib/format';
 import { moduleFields, Ready } from './Company';
 
 export function CashSettings() {
@@ -36,6 +37,18 @@ export function CashPlans() {
     <Ready>
       <PageHead title="الباقات" sub="باقات جاهزة في صفحة طلب برايم كاش، ويمكن للعميل أن يضيف فوقها. مستقلة عن باقات الشركة." />
       <Panel><Fields base={['primecash']} fields={[{ k: 'plans_note', label: 'ملاحظة تحت الباقات', type: 'textarea', wide: true }]} /></Panel>
+      <ListEditor path={['primecash', 'periods']} def={{
+        title: 'مدد الاشتراك', add: 'إضافة مدة',
+        label: (i) => periodLabel(Number(i.months) || 1),
+        sub: (i) => `${Number(i.off) > 0 ? `خصم ${i.off}%` : 'دون خصم'}${i.enabled === false ? ' · مخفية' : ''}`,
+        blank: { months: 1, off: 0, enabled: true },
+        fields: [
+          { k: 'months', label: 'عدد الأشهر (1 إلى 36)', type: 'number' },
+          { k: 'off', label: 'نسبة الخصم % على المدة كاملة', type: 'number', hint: 'مثلاً 15 للسنة. 0 = دون خصم' },
+          { k: 'enabled', label: 'تظهر للعميل', type: 'check' },
+        ],
+      }} />
+      <p className="muted small">إن كانت القائمة فارغة تظهر المدد الافتراضية: شهر، 3 أشهر، 6 أشهر بخصم 5%، سنة بخصم 15%. يختار العميل المدة في صفحة الطلب، ويُعاد حساب المجموع في الخادم، ويقترحها التفعيل تلقائياً.</p>
       <ListEditor path={['primecash', 'plans']} def={{
         add: 'إضافة باقة', label: (i) => String(i.name ?? ''),
         sub: (i) => { const a = alone(i.modules); return `${i.monthly ?? 0}$ شهرياً · تجهيز ${i.setup ?? 0}$ (أدواتها منفردة: ${a.m}$ · ${a.s}$)${i.featured ? ' · الأكثر طلباً' : ''}`; },
