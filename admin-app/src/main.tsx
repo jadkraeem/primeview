@@ -13,6 +13,7 @@ import { Builder, Contact, HomeSection, Plans, Services, Texts, Work } from './p
 import Gate from './pages/Gate';
 import Orders from './pages/Orders';
 import Trials from './pages/Trials';
+import Support from './pages/Support';
 import { CashOverview, CompanyOverview } from './pages/Overview';
 import { DialogProvider } from './ui/dialog';
 import { RouteError } from './ui/RouteError';
@@ -40,6 +41,7 @@ const router = createHashRouter([{
     { path: 'primecash', element: <CashOverview /> },
     { path: 'primecash/clients', element: <Clients /> },
     { path: 'primecash/trials', element: <Trials /> },
+    { path: 'primecash/support', element: <Support /> },
     { path: 'primecash/orders', element: <Orders key="primecash" area="primecash" /> },
     { path: 'primecash/plans', element: <CashPlans /> },
     { path: 'primecash/addons', element: <CashAddons /> },

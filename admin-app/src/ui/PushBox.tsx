@@ -1,5 +1,5 @@
 // =========================================================
-// إشعارات المدير على هذا الجهاز: طلب جديد للشركة أو لبرايم كاش، أو تجربة مجانية بدأت (pv_0041).
+// إشعارات المدير على هذا الجهاز: طلب جديد للشركة أو لبرايم كاش، أو تجربة مجانية بدأت (pv_0041)، أو ملخص محادثة خدمة عملاء انتهت (pv_0076).
 // الآيفون يسمح بها بعد تثبيت اللوحة على الشاشة الرئيسية.
 // =========================================================
 import { useEffect, useState } from 'react';
@@ -39,7 +39,7 @@ export function PushBox() {
     if (ok !== 'granted') throw new Error('الإشعارات غير مسموحة لهذا الموقع. اسمح بها من إعدادات المتصفح ثم حاول مرة أخرى.');
     const r = await reg();
     const s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_PUBLIC_KEY) }).catch(() => { throw new Error('تعذّر الاشتراك في الإشعارات. تأكد من الإنترنت وحاول مرة أخرى.'); });
-    const { error } = await sb.rpc('push_on', { p_app: 'admin', p_endpoint: s.endpoint, p_p256dh: b64u(s.getKey('p256dh')), p_auth: b64u(s.getKey('auth')), p_kinds: ['lead'] });
+    const { error } = await sb.rpc('push_on', { p_app: 'admin', p_endpoint: s.endpoint, p_p256dh: b64u(s.getKey('p256dh')), p_auth: b64u(s.getKey('auth')), p_kinds: ['lead', 'support'] });
     if (error) throw new Error(errText(error));
     setOn(true); toast('فُعّلت الإشعارات على هذا الجهاز ✓');
   });
@@ -55,7 +55,7 @@ export function PushBox() {
   return (
     <section className="card push-box">
       <BellRing size={22} aria-hidden />
-      <span><b>إشعارات الطلبات</b><small className="muted">{!supported() ? 'على الآيفون: ثبّت اللوحة على الشاشة الرئيسية من زر المشاركة، ثم افتحها من أيقونتها وفعّل الإشعارات.' : on ? 'يصلك على هذا الجهاز كل طلب جديد وكل تجربة تبدأ، حتى واللوحة مغلقة.' : 'اعرف بكل طلب جديد وكل تجربة تبدأ لحظة وصولها، حتى واللوحة مغلقة.'}</small></span>
+      <span><b>إشعارات الطلبات وخدمة العملاء</b><small className="muted">{!supported() ? 'على الآيفون: ثبّت اللوحة على الشاشة الرئيسية من زر المشاركة، ثم افتحها من أيقونتها وفعّل الإشعارات.' : on ? 'يصلك على هذا الجهاز كل طلب جديد، وكل تجربة تبدأ، وملخص كل محادثة خدمة عملاء فور انتهائها، حتى واللوحة مغلقة.' : 'اعرف بكل طلب جديد، وكل تجربة تبدأ، وملخص كل محادثة خدمة عملاء لحظة وصولها، حتى واللوحة مغلقة.'}</small></span>
       {supported() && on === false && <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={enable}><BellRing size={15} /> تفعيل</button>}
       {on && <><button className="btn btn-sm" type="button" disabled={busy} onClick={test}><Send size={15} /> تجربة</button><button className="btn btn-sm btn-ghost" type="button" disabled={busy} onClick={() => run(async () => { await pushForget(); setOn(false); })}><BellOff size={15} /> إيقاف</button></>}
     </section>

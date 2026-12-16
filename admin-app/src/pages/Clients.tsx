@@ -4,8 +4,9 @@
 // =========================================================
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarClock, CalendarPlus, CirclePause, CirclePlay, Palette, Type, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Copy, Eye, EyeOff, KeyRound, Wand2, CirclePause, CirclePlay, Palette, Type, RefreshCw, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { errText, sb } from '../lib/supabase';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config';
 import { daysLeft, digits, fmtDay, periodLabel } from '../lib/format';
 import { isSoon, KINDS, SOON_DAYS, useBusinessData, type Client } from '../lib/business';
 import { useContent } from '../lib/content';
@@ -25,6 +26,7 @@ export default function Clients() {
   const [q, setQ] = useState('');
   const [mods, setMods] = useState<Client | null>(null);
   const [endOf, setEndOf] = useState<Client | null>(null);
+  const [passOf, setPassOf] = useState<Client | null>(null);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     const hit = (clients || []).filter((c) => match(c, filter) && (!t || `${c.name} ${c.owner || ''} ${c.order_ref || ''} ${c.slug}`.toLowerCase().includes(t)));
@@ -46,15 +48,16 @@ export default function Clients() {
         </div>
         {!list.length
           ? <div className="state"><span className="state-ico"><Store size={26} /></span><h3>لا يوجد عملاء هنا</h3><p>{clients.length ? 'غيّر البحث أو التصفية.' : 'فعّل طلباً من «طلبات الاشتراك» وأرسل الرمز إلى العميل.'}</p></div>
-          : <div className="cards">{list.map((c) => <ClientCard key={c.id} c={c} parent={clients.find((x) => x.id === c.parent_id)} onMods={() => setMods(c)} onEnd={() => setEndOf(c)} />)}</div>}
+          : <div className="cards">{list.map((c) => <ClientCard key={c.id} c={c} parent={clients.find((x) => x.id === c.parent_id)} onMods={() => setMods(c)} onEnd={() => setEndOf(c)} onPass={() => setPassOf(c)} />)}</div>}
       </>}
       {mods && <ModulesModal c={mods} onClose={() => setMods(null)} />}
       {endOf && <EndModal c={endOf} onClose={() => setEndOf(null)} />}
+      {passOf && <PassModal c={passOf} onClose={() => setPassOf(null)} />}
     </div>
   );
 }
 
-function ClientCard({ c, parent, onMods, onEnd }: { c: Client; parent?: Client; onMods: () => void; onEnd: () => void }) {
+function ClientCard({ c, parent, onMods, onEnd, onPass }: { c: Client; parent?: Client; onMods: () => void; onEnd: () => void; onPass: () => void }) {
   const { patchClient, reload } = useBusinessData();
   const { modules } = useContent();
   const dialogs = useDialogs();
@@ -119,6 +122,7 @@ function ClientCard({ c, parent, onMods, onEnd }: { c: Client; parent?: Client; 
       <div className="row row-start">
         {c.state !== 'suspended' && [1, 3, 6, 12].map((m) => <button key={m} className="btn btn-sm" type="button" disabled={busy} onClick={() => renew(m)}><CalendarPlus size={15} /> {periodLabel(m)}</button>)}
         {c.state !== 'suspended' && <button className="btn btn-sm" type="button" disabled={busy} onClick={onEnd} title="تقديم أو تأخير تاريخ الانتهاء بحرية"><CalendarClock size={15} /> تعديل المدة</button>}
+        {!parent && <button className="btn btn-sm" type="button" disabled={busy} onClick={onPass} title="تعيين كلمة سر جديدة لمالك الحساب"><KeyRound size={15} /> كلمة سر جديدة</button>}
         <button className="btn btn-sm" type="button" onClick={onMods}><SlidersHorizontal size={15} /> الأدوات</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={themeUnlock} title="تغيير إضافي للون الهوية (3$)"><Palette size={15} /> فتح تغيير اللون</button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={identUnlock} title="تغيير إضافي للاسم أو الشعار (3$)"><Type size={15} /> فتح تغيير الاسم والشعار</button>
@@ -199,6 +203,63 @@ function EndModal({ c, onClose }: { c: Client; onClose: () => void }) {
         {day && day < now && <p className="tone-warn">هذا التاريخ مضى: سيدخل الحساب فترة السماح أو يُقفل.</p>}
         {err && <p className="form-error" role="alert">{err}</p>}
         <div className="row row-start"><button className="btn btn-primary" type="button" disabled={busy || day === cur} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ التاريخ'}</button><button className="btn btn-ghost" type="button" onClick={onClose}>إلغاء</button></div>
+      </div>
+    </Modal>
+  );
+}
+
+/** كلمة سر جديدة لمالك الحساب: كلمة السر الحالية لا يمكن عرضها لأنها محفوظة مشفّرة، فنعيّن واحدة جديدة تعطيها للعميل */
+const ALPHA = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newPassword(): string {
+  const b = crypto.getRandomValues(new Uint32Array(10));
+  const p = Array.from(b, (n) => ALPHA[n % ALPHA.length]).join('');
+  return /\d/.test(p) && /[a-z]/i.test(p) ? p : newPassword();
+}
+function PassModal({ c, onClose }: { c: Client; onClose: () => void }) {
+  const toast = useToast();
+  const dialogs = useDialogs();
+  const [pw, setPw] = useState(newPassword);
+  const [show, setShow] = useState(true);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  async function save() {
+    if (pw.length < 8 || !/\d/.test(pw) || !/[A-Za-z\u0600-\u06FF]/.test(pw)) { setErr('8 أحرف على الأقل، فيها حروف وأرقام.'); return; }
+    if (!await dialogs.confirm(`تغيير كلمة سر مالك «${c.name}»؟ كلمة السر القديمة تتوقف فوراً، فأرسل الجديدة إلى العميل مباشرة.`, { ok: 'تغيير كلمة السر', danger: true })) return;
+    setBusy(true); setErr('');
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-password`, {
+        method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session?.access_token || ''}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cafe: c.id, password: pw }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) { setErr(out.error || 'تعذّر تغيير كلمة السر. حاول مرة أخرى.'); return; }
+      setDone(out.email || c.owner || ''); toast('تم تعيين كلمة السر ✓');
+    } catch { setErr('تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'); }
+    finally { setBusy(false); }
+  }
+  const copy = async () => { try { await navigator.clipboard.writeText(`البريد: ${done}\nكلمة السر: ${pw}`); toast('نُسخت بيانات الدخول ✓'); } catch { toast('تعذّر النسخ. انسخها يدوياً.', true); } };
+  return (
+    <Modal title={`كلمة سر جديدة — «${c.name}»`} onClose={onClose}>
+      <div className="form">
+        {done !== null ? <>
+          <p>تم. أرسل إلى العميل بيانات الدخول هذه:</p>
+          <p className="rec-note"><span dir="ltr">{done}</span><br /><b dir="ltr" className="num">{pw}</b></p>
+          <p className="muted small">لا تُحفظ كلمة السر في أي مكان بعد إغلاق هذه النافذة. ويستطيع العميل تغييرها لاحقاً من «الإعدادات ← الحساب».</p>
+          <div className="row row-start"><button className="btn btn-primary" type="button" onClick={copy}><Copy size={15} /> نسخ بيانات الدخول</button><button className="btn btn-ghost" type="button" onClick={onClose}>إغلاق</button></div>
+        </> : <>
+          <p className="muted">كلمة السر الحالية لا يمكن عرضها لأحد، لأنها محفوظة مشفّرة. عيّن كلمة سر جديدة لمالك الحساب{c.owner ? <> (<span dir="ltr">{c.owner}</span>)</> : null}، ثم أرسلها إلى العميل.</p>
+          <label className="field"><span>كلمة السر الجديدة</span>
+            <span className="row">
+              <input className="input" dir="ltr" type={show ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={pw} onChange={(e) => setPw(e.target.value)} style={{ flex: 1 }} />
+              <button className="btn btn-sm btn-ghost" type="button" onClick={() => setShow(!show)} aria-label={show ? 'إخفاء' : 'إظهار'}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+              <button className="btn btn-sm" type="button" onClick={() => setPw(newPassword())}><Wand2 size={15} /> اقتراح</button>
+            </span>
+          </label>
+          {err && <p className="form-error" role="alert">{err}</p>}
+          <div className="row row-start"><button className="btn btn-primary" type="button" disabled={busy} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'تعيين كلمة السر'}</button><button className="btn btn-ghost" type="button" onClick={onClose}>إلغاء</button></div>
+        </>}
       </div>
     </Modal>
   );

@@ -1,0 +1,11 @@
+-- pv_0076: خدمة عملاء برايم فيو داخل برايم كاش (Claude) + إشعار فوري بملخص كل محادثة + مالك الحساب لكلمة سر جديدة.
+-- طُبّق عبر MCP في 2026-12-16 (النص الكامل في سجل ترحيلات المشروع). الملخص:
+-- - جدول public.support_chats (RLS مفعّل، بلا صلاحيات مباشرة): cafe_id, user_id, user_name, started_at, last_at, ended_at,
+--   messages jsonb [{r:'u'|'a', t, at}], turns, summary, topic, needs_reply, handled_at.
+-- - support_begin(p_cafe): للمالك والمدير؛ معلومات النشاط والاشتراك + محادثة جارية (آخر 30 دقيقة) + stale + today_turns.
+-- - support_send(p_cafe, p_chat, p_q, p_a): حفظ سؤال وجواب (حد 80 رسالة يومياً و60 في المحادثة).
+-- - support_transcript(p_chat) / support_close(p_chat, p_summary, p_topic, p_needs): لصاحب المحادثة فقط.
+-- - pv_support_list(p_from, p_to) / pv_support_handled(p_chat, p_on): لمدير PrimeView (aal2).
+-- - pv_cafe_owner(p_cafe): لمدير PrimeView، تستعملها دالة الخادم admin-password.
+-- - إشعار 'support': private.push_support، push_message/push_targets (تطبيق admin)، push_on يقبل 'support'،
+--   ومشغّل support_push عند تعبئة ended_at. أجهزة المدير الحالية أُضيف لها 'support'.
