@@ -1,12 +1,11 @@
 // =========================================================
-// «برايم تيم» — تطبيق فريق العمل الموحّد لكل مشاريع برايم فيو (‎/primecash/staff/).
+// «برايم تيم» — تطبيق فريق العمل الموحّد لكل مشاريع برايم فيو (https://jadkraeem.github.io/primeteam/).
 // هنا: بطاقة التطبيق (رابط التنزيل ورمز QR)، والمشاريع الخاصة المربوطة به (مثل ديلي دوز).
 // الربط يتم برمجياً عند بناء كل مشروع، ومدير المشروع يدخل الفريق من زر «فريق العمل» في نظامه — بلا رموز من هنا.
 // =========================================================
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BellRing, Copy, Download, ExternalLink, Smartphone, Users } from 'lucide-react';
 import qrcode from 'qrcode-generator';
-import { PRIMECASH_URL } from '../lib/config';
 import { errText, sb } from '../lib/supabase';
 import { PageHead } from '../ui/kit';
 import { Spinner } from '../ui/states';
@@ -14,7 +13,7 @@ import { useToast } from '../ui/toast';
 
 interface Project { cafe_id: string; name: string; project: string; app_url: string; bridge_url: string; brand_color: string; owners: string[]; staff: number; created_at: string }
 export const TEAM_APP_NAME = 'برايم تيم';
-const STAFF_URL = `${PRIMECASH_URL}staff/`;
+const STAFF_URL = 'https://jadkraeem.github.io/primeteam/';   // تطبيق مستقل (مستودع primeteam)
 
 /** رمز QR كمسار SVG واحد (خلفية بيضاء دائماً كي يُمسح في الوضعين) */
 function QrSvg({ text, label }: { text: string; label: string }) {
