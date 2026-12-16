@@ -13,6 +13,7 @@ import { Builder, Contact, HomeSection, Plans, Services, Texts, Work } from './p
 import Gate from './pages/Gate';
 import Orders from './pages/Orders';
 import Trials from './pages/Trials';
+import Projects from './pages/Projects';
 import Support from './pages/Support';
 import { CashOverview, CompanyOverview } from './pages/Overview';
 import { DialogProvider } from './ui/dialog';
@@ -38,6 +39,7 @@ const router = createHashRouter([{
     { path: 'company/builder', element: <Builder /> },
     { path: 'company/texts', element: <Texts /> },
     { path: 'company/contact', element: <Contact /> },
+    { path: 'company/projects', element: <Projects /> },
     { path: 'primecash', element: <CashOverview /> },
     { path: 'primecash/clients', element: <Clients /> },
     { path: 'primecash/trials', element: <Trials /> },
