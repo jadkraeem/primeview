@@ -1,5 +1,6 @@
 // PrimeView — تطبيق العمال الموحّد: التسجيل برمز الدعوة والدخول بالجوال أو البريد مع الرمز السري (pv_0077)
 // action = "join":  رمز الدعوة + الاسم + الجوال أو البريد + الرمز السري ← حساب جديد، أو إضافة المشروع لحساب موجود (برمزه السري)
+// action = "link_owner": جلسة مدير مشروع خاص ← تحقق عبر جسره ← دعوة مالك لمرة واحدة (pv_0084)
 // action = "login": الجوال أو البريد + الرمز السري ← رمز دخول لمرة واحدة (token_hash) يُستعمل في verifyOtp داخل المتصفح.
 // حساب الموظف ببريد داخلي (@pin.primeview.app) لا يُرسل إليه شيء؛ رقمه أو بريده الحقيقي في team_people للدخول فقط.
 // المفتاح السري يأتي من بيئة Supabase تلقائياً ولا يُكتب في أي ملف.
@@ -56,6 +57,26 @@ Deno.serve(async (req) => {
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
+  // ---------- ربط مدير مشروع خاص (مثل ديلي دوز) بلا رمز يصدره أحد ----------
+  // جسر المشروع المسجّل يؤكد أن صاحب الجلسة مدير فيه، ثم تُنشأ دعوة مالك لمرة واحدة ويُفتح التطبيق بها.
+  if (body.action === "link_owner") {
+    const project = typeof body.project === "string" ? body.project : "";
+    const extToken = typeof body.ext_token === "string" ? body.ext_token : "";
+    if (!/^[a-z0-9-]{2,40}$/.test(project) || extToken.length < 20) return json({ error: "طلب غير صالح." }, 400);
+    const { data: bridge } = await admin.rpc("team_project_bridge", { p_project: project });
+    if (typeof bridge !== "string" || !bridge.startsWith("https://")) return json({ error: "المشروع غير مربوط بتطبيق الفريق." }, 400);
+    let me: { uid?: string; role?: string; name?: string; error?: string } = {};
+    try {
+      const r = await fetch(bridge, { method: "POST", headers: { "Content-Type": "application/json", "Origin": ALLOWED_ORIGINS[0] }, body: JSON.stringify({ action: "whoami", token: extToken }) });
+      me = await r.json();
+    } catch { return json({ error: "تعذّر الاتصال بالمشروع. حاول بعد قليل." }, 502); }
+    if (!me.uid) return json({ error: me.error ?? "انتهت جلستك في المشروع. ادخل من جديد." }, 401);
+    if (me.role !== "manager") return json({ error: "ربط الفريق للمدير فقط." }, 403);
+    const { data, error } = await admin.rpc("team_link_owner", { p_project: project, p_ext: me.uid, p_name: me.name ?? "" });
+    if (error || !data?.code) return json({ error: "تعذّر الربط. حاول بعد قليل." }, 500);
+    return json({ code: data.code });
+  }
+
   const ip = req.headers.get("cf-connecting-ip") ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
   const pin = typeof body.pin === "string" ? body.pin.trim() : "";
   const who = identOf(body.ident);

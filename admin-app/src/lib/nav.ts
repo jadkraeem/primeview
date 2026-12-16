@@ -21,7 +21,7 @@ export const AREAS: Record<Area, { label: string; home: string; nav: NavItem[] }
       { to: '/company/builder', label: 'حاسبة الباقات', icon: Calculator, keys: ['builder'] },
       { to: '/company/texts', label: 'نصوص الموقع', icon: FileText, keys: ['why', 'steps', 'testimonials'] },
       { to: '/company/contact', label: 'التواصل', icon: Phone, keys: ['contact'] },
-      { to: '/company/projects', label: 'المشاريع الخاصة وفِرقها', icon: UsersRound },
+      { to: '/company/projects', label: 'برايم تيم — فريق العمل', icon: UsersRound },
     ],
   },
   primecash: {

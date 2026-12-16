@@ -135,3 +135,15 @@ body:has(.save-bar) .toasts { bottom: 90px; }
 .proj-how { margin-top: 18px; padding: 16px 18px; }
 .proj-how h3 { margin: 0 0 8px; font-size: 16px; }
 .proj-how ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; }
+
+/* برايم تيم: بطاقة التطبيق ورمز QR */
+.team-app { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 18px; padding: 18px; align-items: start; margin-bottom: 18px; }
+.team-qr { width: 100%; max-width: 180px; height: auto; border-radius: var(--r-sm, 10px); border: 1px solid var(--line); }
+.team-app-body { display: grid; gap: 8px; min-width: 0; }
+.team-app-body h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.team-app-body p { margin: 0; }
+.team-app-steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.team-app-url code { font-size: 13px; overflow-wrap: anywhere; }
+.team-proj-title { margin: 6px 0 10px; font-size: 16px; }
+.proj-how h3 { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 560px) { .team-app { grid-template-columns: 1fr; justify-items: center; text-align: center; } .team-app-steps { text-align: start; } .team-app .row { justify-content: center; } }
