@@ -1,0 +1,7 @@
+-- pv_0087 (طُبّق، مع pv_0087b): خصم على الفاتورة من «تعديل الطلب» قبل الدفع.
+-- - private.order_retotal(order): الإجمالي = مجموع الأصناف − round(المجموع × discount_pct / 100)، ويحدّث discount.
+-- - private.order_edit_core: يقبل p_ops->'discount' = {pct, reason} (0 = إلغاء)، ويعيد الحساب بالخصم بعد أي تعديل للأصناف.
+-- - public.order_edit: الخصم المباشر للمالك والمدير أو للكاشير المسموح له بالأسعار (can_price)، وإلا يُرسل طلب موافقة.
+-- - public.order_pay(5 معاملات): p_pct فارغ = يبقى الخصم المحفوظ، 0 = إلغاؤه، نسبة = تُحسب من المبلغ قبل الخصم.
+-- - public.order_merge: الطلب الباقي يحتفظ بخصمه (order_retotal). public.request_create: طلب التعديل يحمل 'discount'.
+-- النص الكامل طُبّق عبر MCP (pv_0087_edit_discount + pv_0087b_discount_label).
