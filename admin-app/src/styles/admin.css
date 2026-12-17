@@ -151,3 +151,29 @@ body:has(.save-bar) .toasts { bottom: 90px; }
 /* تنبيهات الأخطاء (pv_0088) */
 .err-msg { font-weight: 600; white-space: pre-wrap; }
 .err-stack { margin: 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; text-align: left; }
+
+/* برايم تيم: فريق برايم فيو وكل الفرق */
+.team-tab { margin-top: 14px; }
+.pv-team { display: grid; gap: 14px; }
+.pv-team > .row { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.pv-people, .pv-people-list, .pv-invites ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pv-person { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: start; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
+.pv-person:hover { border-color: var(--gold); }
+.pv-person:active { transform: scale(.99); }
+.pv-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--gold-soft); color: var(--gold); }
+.pv-person-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pv-person-main b, .pv-person-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-people-list li, .pv-invites li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pv-people-list li:last-child, .pv-invites li:last-child { border-bottom: 0; }
+.pv-invites { padding: 14px 16px; }
+.pv-invites h3 { margin: 0 0 6px; font-size: 15px; }
+.pv-team-card { text-align: start; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s; }
+.pv-team-card:hover { border-color: var(--gold); }
+.pv-sched { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pv-sched li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+.pv-times { display: inline-flex; align-items: center; gap: 6px; }
+.pv-times .input { width: 118px; }
+.pv-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.pv-invite-done { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.pv-invite-done .team-qr { width: min(220px, 70vw); }
+.pv-code { font-size: 28px; font-weight: 800; letter-spacing: 2px; }

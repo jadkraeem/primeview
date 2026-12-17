@@ -1,13 +1,14 @@
 // =========================================================
 // «برايم تيم» — تطبيق فريق العمل الموحّد لكل مشاريع برايم فيو (https://jadkraeem.github.io/primeteam/).
-// هنا: بطاقة التطبيق (رابط التنزيل ورمز QR)، والمشاريع الخاصة المربوطة به (مثل ديلي دوز).
+// هنا: بطاقة التطبيق، وفريق برايم فيو نفسه، ومتابعة كل الفرق، والمشاريع الخاصة المربوطة (مثل ديلي دوز).
 // الربط يتم برمجياً عند بناء كل مشروع، ومدير المشروع يدخل الفريق من زر «فريق العمل» في نظامه — بلا رموز من هنا.
 // =========================================================
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BellRing, Copy, Download, ExternalLink, Smartphone, Users } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { errText, sb } from '../lib/supabase';
-import { PageHead } from '../ui/kit';
+import { PageHead, Seg } from '../ui/kit';
+import { AllTeams, CompanyTeam, type TeamRow } from './TeamPV';
 import { Spinner } from '../ui/states';
 import { useToast } from '../ui/toast';
 
@@ -76,39 +77,51 @@ function AppCard() {
   );
 }
 
+type Tab = 'mine' | 'all' | 'linked';
 export default function Projects() {
+  const [tab, setTab] = useState<Tab>('mine');
   const [list, setList] = useState<Project[] | null>(null);
   const [err, setErr] = useState('');
+  const [teams, setTeams] = useState<TeamRow[] | null>(null);
+  const [tErr, setTErr] = useState('');
   const load = useCallback(async () => {
-    const { data, error } = await sb.rpc('pv_projects');
-    if (error) setErr(errText(error)); else { setErr(''); setList(data as Project[]); }
+    const [p, t] = await Promise.all([sb.rpc('pv_projects'), sb.rpc('pv_teams_overview')]);
+    if (p.error) setErr(errText(p.error)); else { setErr(''); setList(p.data as Project[]); }
+    if (t.error) setTErr(errText(t.error)); else { setTErr(''); setTeams(t.data as TeamRow[]); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  const company = teams?.find((t) => t.company);
   return (
     <div>
-      <PageHead title={`${TEAM_APP_NAME} — فريق العمل`} sub="تطبيق الموظفين الموحّد لكل مشاريع برايم فيو، والمشاريع الخاصة المربوطة به." />
+      <PageHead title={`${TEAM_APP_NAME} — فريق العمل`} sub="تطبيق الموظفين الموحّد: فريق برايم فيو نفسه، ومتابعة فرق كل المشاريع." />
       <AppCard />
-      <h3 className="team-proj-title">المشاريع الخاصة المربوطة</h3>
-      {err && <p className="banner is-warn">{err}</p>}
-      {!list ? !err && <Spinner /> : !list.length ? <p className="empty">لا توجد مشاريع خاصة مربوطة بعد.</p> : (
-        <div className="card-grid">
-          {list.map((p) => (
-            <article key={p.cafe_id} className="card proj-card">
-              <header><span className="proj-dot" style={{ background: p.brand_color }} aria-hidden /><b>{p.name}</b><code dir="ltr">{p.project}</code></header>
-              <p className="muted small"><Users size={14} aria-hidden /> {p.staff} في الفريق · المالك: {p.owners.length ? p.owners.join('، ') : 'لم ينضم بعد'}</p>
-              <p className="muted small" dir="ltr">{p.app_url}</p>
-            </article>
-          ))}
-        </div>
-      )}
-      <section className="card proj-how">
-        <h3><BellRing size={18} aria-hidden /> كيف يعمل الربط</h3>
-        <ol>
-          <li>كل مشروع جديد فيه موظفون تبنيه برايم فيو يُربط بهذا التطبيق برمجياً عند بنائه.</li>
-          <li>مدير المشروع يضغط «فريق العمل» داخل نظامه، فيدخل التطبيق مالكاً لفريقه مباشرة.</li>
-          <li>يدعو موظفيه ويحدد أدوارهم ودوامهم وأدواتهم، وتصلهم الإشعارات فوراً.</li>
-        </ol>
-      </section>
+      <Seg<Tab> label="القسم" value={tab} onChange={setTab} options={[['mine', 'فريق برايم فيو'], ['all', 'كل الفرق'], ['linked', 'المشاريع المربوطة']]} />
+      <div className="team-tab">
+        {tab === 'mine' && (company ? <CompanyTeam cafe={company.id} /> : tErr ? <p className="banner is-warn">{tErr}</p> : <Spinner />)}
+        {tab === 'all' && <AllTeams list={teams} err={tErr} />}
+        {tab === 'linked' && <>
+          {err && <p className="banner is-warn">{err}</p>}
+          {!list ? !err && <Spinner /> : !list.length ? <p className="empty">لا توجد مشاريع خاصة مربوطة بعد.</p> : (
+            <div className="card-grid">
+              {list.map((p) => (
+                <article key={p.cafe_id} className="card proj-card">
+                  <header><span className="proj-dot" style={{ background: p.brand_color }} aria-hidden /><b>{p.name}</b><code dir="ltr">{p.project}</code></header>
+                  <p className="muted small"><Users size={14} aria-hidden /> {p.staff} في الفريق · المالك: {p.owners.length ? p.owners.join('، ') : 'لم ينضم بعد'}</p>
+                  <p className="muted small" dir="ltr">{p.app_url}</p>
+                </article>
+              ))}
+            </div>
+          )}
+          <section className="card proj-how">
+            <h3><BellRing size={18} aria-hidden /> كيف يعمل الربط</h3>
+            <ol>
+              <li>كل مشروع جديد فيه موظفون تبنيه برايم فيو يُربط بهذا التطبيق برمجياً عند بنائه.</li>
+              <li>مدير المشروع يضغط «فريق العمل» داخل نظامه، فيدخل التطبيق مالكاً لفريقه مباشرة.</li>
+              <li>يدعو موظفيه ويحدد أدوارهم ودوامهم وأدواتهم، وتصلهم الإشعارات فوراً.</li>
+            </ol>
+          </section>
+        </>}
+      </div>
     </div>
   );
 }
