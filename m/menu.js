@@ -12,6 +12,7 @@ import { menuVars } from '../js/brand-palette.js?v=2';
 import { ic } from '../js/icons.js?v=5';
 import { ART, artSvg, catCode, CAT_EN } from '../js/item-art.js?v=4';
 import { tapeApply, tapeWords } from '../js/tape-style.js';
+import { watchErrors } from '../js/report-errors.js';
 
 // كلمات كل نوع نشاط في صفحته العامة (المقهى والمطعم منيو بطاولات، والمتجر ومحل الورد صفحة منتجات للاستلام).
 // المستودع والمدرسة بلا صفحة عامة. القيمة الأولى لأي نوع غير معروف: المقهى.
@@ -83,6 +84,8 @@ let errMsg = '', sending = false, lastFocus = null;
 let pick = 'takeaway', loc = null, locNote = '', locBusy = false;
 const orderKind = () => (mode === 'takeaway' && K().dine ? pick : mode);
 let loyal = null;              // بطاقة الولاء المحفوظة على هذا الجوال (من public_loyalty_card)
+// أي خطأ عند الزبون يصل إلى لوحة الإدارة، مع معرّف المحل فقط
+watchErrors('menu', () => data?.cafe?.id);
 
 // ---------- الاتصال ----------
 // مهلة 15 ثانية: مع اتصال بطيء تظهر رسالة واضحة بدل انتظار بلا نهاية

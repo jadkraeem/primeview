@@ -29,6 +29,8 @@ interface Value {
   /** من بدأ تجربته بنفسه (اسمه ورقمه). يظهر مع حسابه في «الحسابات التجريبية» لا بين طلبات الاشتراك */
   trialOrders: Order[];
   companyOrders: Order[]; cashOrders: Order[];
+  /** الأخطاء المفتوحة (pv_0088) */
+  openErrors: number;
   reload: () => Promise<void>;
   patchOrder: (id: number, p: Partial<Order>) => void;
   patchClient: (id: string, p: Partial<Client>) => void;
@@ -39,11 +41,13 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [all, setClients] = useState<Client[] | null>(null);
   const [error, setError] = useState('');
+  const [openErrors, setOpenErrors] = useState(0);
   const reload = useCallback(async () => {
     const [o, c] = await Promise.all([
       sb.from('pv_orders').select('*').order('created_at', { ascending: false }).limit(300),
       sb.rpc('pv_list_cafes'),
     ]);
+    sb.rpc('pv_errors_open_count').then(({ data }) => setOpenErrors(Number(data) || 0), () => undefined);
     setError(o.error || c.error ? errText(o.error || c.error) : '');
     if (!o.error) setOrders((o.data || []) as Order[]);
     if (!c.error) setClients((c.data || []) as Client[]);
@@ -55,12 +59,12 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', vis);
   }, [reload]);
   const value = useMemo<Value>(() => ({
-    orders, error, reload,
+    orders, error, reload, openErrors,
     clients: all && all.filter((c) => !c.trial), trials: all && all.filter((c) => c.trial),
     companyOrders: (orders || []).filter((o) => !o.kind), cashOrders: (orders || []).filter((o) => !!o.kind && !o.trial), trialOrders: (orders || []).filter((o) => o.trial),
     patchOrder: (id, p) => setOrders((l) => l && l.map((o) => (o.id === id ? { ...o, ...p } : o))),
     patchClient: (id, p) => setClients((l) => l && l.map((c) => (c.id === id ? { ...c, ...p } : c))),
-  }), [orders, all, error, reload]);
+  }), [orders, all, error, reload, openErrors]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export function useBusinessData() {

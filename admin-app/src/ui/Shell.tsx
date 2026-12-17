@@ -41,7 +41,7 @@ export default function Shell({ onSignOut }: { onSignOut: () => void }) {
   const biz = useBusinessData();
   const [open, setOpen] = useState(false);
   const area = areaOf(loc.pathname);
-  const fresh = { companyOrders: biz.companyOrders.filter((o) => o.status === 'new').length, cashOrders: biz.cashOrders.filter((o) => o.status === 'new').length, trialOrders: biz.trialOrders.filter((o) => o.status === 'new').length };
+  const fresh = { companyOrders: biz.companyOrders.filter((o) => o.status === 'new').length, cashOrders: biz.cashOrders.filter((o) => o.status === 'new').length, trialOrders: biz.trialOrders.filter((o) => o.status === 'new').length, errors: biz.openErrors };
   const areaFresh: Record<Area, number> = { company: fresh.companyOrders, primecash: fresh.cashOrders + fresh.trialOrders };
   const title = AREAS[area].nav.find((n) => n.to === loc.pathname)?.label || AREAS[area].label;
 

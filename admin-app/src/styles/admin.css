@@ -147,3 +147,7 @@ body:has(.save-bar) .toasts { bottom: 90px; }
 .team-proj-title { margin: 6px 0 10px; font-size: 16px; }
 .proj-how h3 { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 560px) { .team-app { grid-template-columns: 1fr; justify-items: center; text-align: center; } .team-app-steps { text-align: start; } .team-app .row { justify-content: center; } }
+
+/* تنبيهات الأخطاء (pv_0088) */
+.err-msg { font-weight: 600; white-space: pre-wrap; }
+.err-stack { margin: 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; text-align: left; }

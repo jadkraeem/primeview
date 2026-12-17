@@ -15,6 +15,7 @@ import Orders from './pages/Orders';
 import Trials from './pages/Trials';
 import Projects from './pages/Projects';
 import Support from './pages/Support';
+import Errors from './pages/Errors';
 import { CashOverview, CompanyOverview } from './pages/Overview';
 import { DialogProvider } from './ui/dialog';
 import { RouteError } from './ui/RouteError';
@@ -44,6 +45,7 @@ const router = createHashRouter([{
     { path: 'primecash/clients', element: <Clients /> },
     { path: 'primecash/trials', element: <Trials /> },
     { path: 'primecash/support', element: <Support /> },
+    { path: 'primecash/errors', element: <Errors /> },
     { path: 'primecash/orders', element: <Orders key="primecash" area="primecash" /> },
     { path: 'primecash/plans', element: <CashPlans /> },
     { path: 'primecash/addons', element: <CashAddons /> },
