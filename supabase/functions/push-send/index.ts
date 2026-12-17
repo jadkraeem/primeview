@@ -1,9 +1,10 @@
-// PrimeView — إرسال إشعارات الجوال (برايم كاش ولوحة الإدارة)
+// PrimeView — إرسال إشعارات الجوال (برايم كاش ولوحة الإدارة وتطبيق أندرويد برايم تيم عبر FCM)
 // action = "job":  من القاعدة فقط (السر الداخلي x-push-secret): حدث جديد ← الأجهزة المعنية.
 // action = "test": إشعار تجربة إلى جهاز المستخدم نفسه (جلسته).
 // action = "key":  المفتاح العام للاشتراك (ويُولَّد زوج المفاتيح أول مرة). المفتاح الخاص لا يخرج من الخادم.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encrypt, newKeys, vapid } from "./webpush.ts";
+import { sendFcm } from "./fcm.ts";
 
 const ALLOWED_ORIGINS = ["https://jadkraeem.github.io"];
 const SUBJECT = "https://jadkraeem.github.io/primecash/";
@@ -50,13 +51,19 @@ Deno.serve(async (req) => {
     return data as { public: string; private: JsonWebKey };
   }
   async function send(devices: Device[], m: Message) {
-    const k = await keys(), ok: number[] = [], gone: number[] = [], fail: number[] = [];
+    const k = devices.some((d) => !d.endpoint.startsWith("fcm:")) ? await keys() : null, ok: number[] = [], gone: number[] = [], fail: number[] = [];
     const text = JSON.stringify({ title: m.title, body: m.body, path: m.path, tag: m.tag, cafe: m.cafe ?? null });
     await Promise.all(devices.map(async (d) => {
+      // تطبيق أندرويد (APK): عبر خدمة Google مباشرة
+      if (d.endpoint.startsWith("fcm:")) {
+        try { const r = await sendFcm(d.endpoint.slice(4), m); (r === "ok" ? ok : r === "gone" ? gone : fail).push(d.id); }
+        catch (e) { fail.push(d.id); console.error("fcm", String(e).slice(0, 200)); }
+        return;
+      }
       try {
         const res = await fetch(d.endpoint, {
           method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
-          headers: { Authorization: await vapid(d.endpoint, k, SUBJECT), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(m.ttl ?? 600), Urgency: "high" },
+          headers: { Authorization: await vapid(d.endpoint, k!, SUBJECT), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(m.ttl ?? 600), Urgency: "high" },
           body: await encrypt(text, d.p256dh, d.auth),
         });
         if (res.ok) ok.push(d.id);
