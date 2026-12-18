@@ -98,6 +98,9 @@ a { color: inherit; }
 .item .tag { font: 700 11.5px var(--body); color: var(--danger); border: 1px solid currentColor; border-radius: 999px; padding: 0 9px; }
 .item svg.ic { width: 46%; max-width: 96px; height: auto; aspect-ratio: 1; flex: none; margin: 6px auto 8px; stroke: var(--green); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .item h3 { margin: 0; font: 800 16.5px/1.45 var(--head); color: var(--green); }
+/* الاسم الإنكليزي تحت الاسم العربي (pv_0096) */
+.en-name { display: block; margin-top: 2px; font: 500 12px/1.4 var(--body); color: var(--muted); letter-spacing: 0; text-align: start; unicode-bidi: plaintext; }
+.rc h2 .en-name { font-size: 14px; margin-top: 4px; }
 .item .sub { margin: 0; font: 400 12px var(--mono); color: var(--muted); direction: ltr; text-align: end; }
 .item .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; flex-wrap: wrap; }
 .item .price { font: 600 15px var(--mono); white-space: nowrap; color: var(--text); }

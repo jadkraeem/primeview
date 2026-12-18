@@ -211,10 +211,10 @@ function render() {
       <div class="cat-head"><div><span class="label">${String(ci + 1).padStart(2, '0')} — ${fmtNum(c.items.length)} ${kt.item}</span><h2>${esc(c.name)}</h2></div>
         ${KIND === 'flowers' ? `<span class="orn" aria-hidden="true">${glyph('flower', 'gl')}</span>` : ''}
         <span class="en">${esc(kt.dine ? (CAT_EN[catCode(c.name)] || kt.label) : kt.label)}</span></div>
-      <div class="items">${c.items.map((it) => `<article class="item${it.available ? '' : ' off'}" data-item="${it.id}" tabindex="0" aria-label="${esc(it.name)}" data-search="${esc(`${it.name} ${it.description || ''}`.toLowerCase())}">
+      <div class="items">${c.items.map((it) => `<article class="item${it.available ? '' : ' off'}" data-item="${it.id}" tabindex="0" aria-label="${esc(it.name)}" data-search="${esc(`${it.name} ${it.en || ''} ${it.description || ''}`.toLowerCase())}">
         <span class="top"><span class="idx">${String(++idx).padStart(3, '0')}</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(offText(it))}</span>`}</span>
         ${it.image ? `<span class="ph"><img src="${esc(img(it.image))}" alt="" loading="lazy" decoding="async"></span>` : KIND === 'cafe' ? artIcon(c.name, it.name, 'ic') : `<span class="ph art">${artIcon(c.name, it.name, 'ic')}</span>`}
-        <h3>${esc(it.name)}</h3>
+        <h3>${esc(it.name)}${it.en ? `<span class="en-name" dir="ltr" lang="en">${esc(it.en)}</span>` : ''}</h3>
         ${it.description ? `<p class="sub">${esc(it.description)}</p>` : ''}
         <div class="foot"><span class="price">${priceHTML(it.price)}${wasHTML(it)}</span><span data-ctl="${it.id}">${ctl(it)}</span></div>
       </article>`).join('')}</div>
@@ -380,7 +380,7 @@ function openItem(id) {
   if (!it) return;
   openSheet('item', `${rcHead(it.cat)}
     ${it.image ? `<img class="rc-img" src="${esc(img(it.image))}" alt="">` : artIcon(it.cat, it.name, 'rc-art')}
-    <h2>${esc(it.name)}</h2>
+    <h2>${esc(it.name)}${it.en ? `<span class="en-name" dir="ltr" lang="en">${esc(it.en)}</span>` : ''}</h2>
     ${it.description ? `<p class="rc-desc">${esc(it.description)}</p>` : ''}
     <div class="rc-sep"></div>
     <div class="rc-row"><span>السعر</span>${it.available ? (it.was ? '<span class="tag deal">عرض</span>' : '') : `<span class="tag">${esc(it.label || 'نفد حالياً')}</span>`}</div>
