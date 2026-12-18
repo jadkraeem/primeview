@@ -1,4 +1,4 @@
-// PrimeView — إرسال إشعارات الجوال (برايم كاش ولوحة الإدارة وتطبيق أندرويد برايم تيم عبر FCM)
+// PrimeView — إرسال إشعارات الجوال: إشعارات المتصفح، وتطبيق أندرويد عبر الاتصال الدائم (rt:)، وFCM احتياطاً لعملاء خارج سوريا
 // action = "job":  من القاعدة فقط (السر الداخلي x-push-secret): حدث جديد ← الأجهزة المعنية.
 // action = "test": إشعار تجربة إلى جهاز المستخدم نفسه (جلسته).
 // action = "key":  المفتاح العام للاشتراك (ويُولَّد زوج المفاتيح أول مرة). المفتاح الخاص لا يخرج من الخادم.
@@ -50,8 +50,16 @@ Deno.serve(async (req) => {
     if (!data?.public) throw new Error("keys");
     return data as { public: string; private: JsonWebKey };
   }
-  async function send(devices: Device[], m: Message) {
-    const k = devices.some((d) => !d.endpoint.startsWith("fcm:")) ? await keys() : null, ok: number[] = [], gone: number[] = [], fail: number[] = [];
+  async function send(all: Device[], m: Message) {
+    const ok: number[] = [], gone: number[] = [], fail: number[] = [];
+    // تطبيق أندرويد دون Google: بثّ مباشر على قناة الجهاز السرية + صندوق لما يفوته (pv_0094)
+    const live = all.filter((d) => d.endpoint.startsWith("rt:")), devices = all.filter((d) => !d.endpoint.startsWith("rt:"));
+    if (live.length) {
+      const { error } = await admin.rpc("push_live", { p_ids: live.map((d) => d.id), p_msg: { title: m.title, body: m.body, path: m.path || "", tag: m.tag || "", cafe: m.cafe ?? "" } });
+      (error ? fail : ok).push(...live.map((d) => d.id));
+      if (error) console.error("live", error.message);
+    }
+    const k = devices.some((d) => !d.endpoint.startsWith("fcm:")) ? await keys() : null;
     const text = JSON.stringify({ title: m.title, body: m.body, path: m.path, tag: m.tag, cafe: m.cafe ?? null });
     await Promise.all(devices.map(async (d) => {
       // تطبيق أندرويد (APK): عبر خدمة Google مباشرة
@@ -70,7 +78,7 @@ Deno.serve(async (req) => {
         else { (res.status === 404 || res.status === 410 ? gone : fail).push(d.id); console.error("push", res.status, new URL(d.endpoint).host, (await res.text()).slice(0, 200)); }
       } catch (e) { fail.push(d.id); console.error("push", new URL(d.endpoint).host, String(e).slice(0, 200)); }
     }));
-    if (devices.length) await admin.rpc("push_result", { p_ok: ok, p_gone: gone, p_fail: fail });
+    if (all.length) await admin.rpc("push_result", { p_ok: ok, p_gone: gone, p_fail: fail });
     return { sent: ok.length, gone: gone.length, failed: fail.length };
   }
 
