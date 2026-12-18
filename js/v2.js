@@ -109,7 +109,7 @@ const printIO = ('IntersectionObserver' in window) ? new IntersectionObserver((e
   es.forEach((e) => {
     if (!e.isIntersecting) return;
     printIO.unobserve(e.target); plansShown = true;
-    printReceipt(e.target, (+e.target.dataset.i % 3) * 140);
+    printReceipt(e.target, (+e.target.dataset.i % 4) * 120);
   });
 }, { threshold: 0.05, rootMargin: '0px 0px -8% 0px' }) : null;
 function printReceipt(el, delay) {
@@ -127,6 +127,8 @@ function renderPlans(p) {
   const yearly = billing === 'yearly';
   $('#plans').innerHTML = (p.items || []).map((it, i) => {
     const amount = yearly ? Number(it.monthly) * 10 : Number(it.monthly);
+    // باقة برابط (مثل «برايم كاش»): الزر يفتح صفحة الطلب مباشرة، والأسعار «تبدأ من»
+    const link = /^https:\/\//.test(String(it.link || '')) ? String(it.link) : '', from = link ? 'يبدأ من ' : '';
     return `<div class="rc-printer" style="--p:0" data-i="${i}"><div class="rc-slot"><article class="rc">
       <div class="rc-head"><span class="rc-logo">PrimeView</span><span>برايم فيو · عرض باقة</span></div>
       ${it.featured ? '<span class="rc-stamp">الأكثر طلبًا</span>' : ''}
@@ -135,9 +137,10 @@ function renderPlans(p) {
       <div class="rc-sep"></div>
       <ul class="rc-list">${(it.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       <div class="rc-sep"></div>
-      <div class="rc-row"><span>تجهيز لمرة واحدة</span><b>${esc(p.currency)}${esc(it.setup)}</b></div>
-      <div class="rc-row" style="margin-top:6px"><span>الاشتراك</span><span class="rc-big amount">${esc(p.currency)}${esc(amount)} <small>/ ${yearly ? 'سنة' : 'شهر'}</small></span></div>
-      <button type="button" class="rc-btn" data-plan="${esc(it.name)}"><span>اطلب هذه الباقة</span><span>↖</span></button>
+      <div class="rc-row"><span>تجهيز لمرة واحدة</span><b>${from}<bdi dir="ltr">${esc(p.currency)}${esc(it.setup)}</bdi></b></div>
+      <div class="rc-row" style="margin-top:6px"><span>الاشتراك</span><span class="rc-big amount">${from ? `<small>${from}</small>` : ''}<bdi dir="ltr">${esc(p.currency)}${esc(amount)}</bdi> <small>/ ${yearly ? 'سنة' : 'شهر'}</small></span></div>
+      ${link ? `<a class="rc-btn" href="${esc(link)}" target="_blank" rel="noopener"><span>${esc(it.cta || 'اختر باقتك وابدأ الآن')}</span><span>↖</span></a>`
+        : `<button type="button" class="rc-btn" data-plan="${esc(it.name)}"><span>اطلب هذه الباقة</span><span>↖</span></button>`}
       <div class="rc-barcode" aria-hidden="true"></div>
       <div class="rc-foot">PV-${String(i + 1).padStart(3, '0')} · شكرًا لاختيارك برايم فيو</div>
     </article></div></div>`;

@@ -76,6 +76,8 @@ export function Plans() {
           { k: 'name', label: 'اسم الباقة' }, { k: 'featured', label: 'باقة مميّزة (الأكثر طلباً)', type: 'check' },
           { k: 'monthly', label: 'السعر الشهري', type: 'number' }, { k: 'setup', label: 'سعر التجهيز (مرة واحدة)', type: 'number' },
           { k: 'features', label: 'المميزات', type: 'lines', wide: true, hint: 'كل ميزة في سطر' },
+          { k: 'link', label: 'رابط الزر (اختياري)', hint: 'إن وُضع رابط يبدأ بـ https، يفتح الزر هذه الصفحة بدل نموذج الطلب، وتظهر الأسعار «تبدأ من»' },
+          { k: 'cta', label: 'نص الزر مع الرابط (اختياري)' },
           { k: 'modules', label: 'وحدات الباقة في الحاسبة', type: 'options', wide: true, options: builderOptions(content), hint: 'لزر «ابدأ من باقة» ولاقتراح الباقة الأوفر' },
         ],
       }} />
