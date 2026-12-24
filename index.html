@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://wsgpvqwapdpmpqsdjbks.supabase.co; connect-src 'self' https://wsgpvqwapdpmpqsdjbks.supabase.co wss://wsgpvqwapdpmpqsdjbks.supabase.co https://primeview-assistant.dailydosecafe.workers.dev; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PrimeView · برايم فيو</title>
+<meta name="description" content="برايم فيو: استوديو تصميم مواقع وتطبيقات وأنظمة ذكية للمطاعم والمقاهي والشركات.">
+<meta name="theme-color" content="#0b2a22">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jadkraeem.github.io/primeview/">
+<link rel="canonical" href="https://jadkraeem.github.io/primeview/">
+<meta property="og:title" content="PrimeView | برايم فيو">
+<meta property="og:description" content="نصمّم حضورك الرقمي بمعايير عالمية: مواقع وتطبيقات وأنظمة ذكية للمطاعم والمقاهي.">
+<meta property="og:image" content="https://jadkraeem.github.io/primeview/assets/og.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_AR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
+<script src="js/pwa.js?v=3" defer></script>
+
+<link rel="preload" href="fonts/readex-pro-500-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/readex-pro-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/aref-ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/pv-template.css">
+<link rel="stylesheet" href="css/pv-receipt.css">
+<link rel="stylesheet" href="css/v2.css?v=5">
+</head>
+<body data-btn="underline">
+<!-- موقع PrimeView على قالب PrimeView (نسخة تجريبية — الموقع الحالي index.html ما تغيّر).
+     المحتوى نفسه من صفحة الإعدادات (pv_content) مع content.js كاحتياط. -->
+<header class="nav">
+  <ul class="links"><li><a href="#services">خدماتنا</a></li><li><a href="#primecash">برايم كاش</a></li><li><a href="#work">أعمالنا</a></li><li><a href="#pricing">الأسعار</a></li></ul>
+  <a href="#top" class="pv-logo" aria-label="PrimeView"><span class="pv-mark" aria-hidden="true"><i></i></span><span class="pv-word">Prime<b>View</b></span></a>
+  <a class="end" href="#contact">ابدأ مشروعك ↖</a>
+</header>
+
+<main id="top">
+  <!-- 1) الواجهة -->
+  <section class="hero light">
+    <div class="hero-grid">
+      <div>
+        <span class="label">استوديو مواقع · تطبيقات · أنظمة</span>
+        <h1 class="rise" id="h-title"></h1>
+        <span class="hand" id="h-hand"></span>
+        <p class="lead rise" data-bind="brand.sub"></p>
+        <div class="hero-cta">
+          <a class="btn-try" href="demo/"><i class="live" aria-hidden="true"></i>جرّب النظام مباشرة<span class="arr" aria-hidden="true">←</span></a>
+          <a class="btn" href="#contact">شاركنا فكرتك ↖</a>
+        </div>
+      </div>
+      <!-- من شغلنا الحقيقي: كاشير Daily Dose على الكمبيوتر والمنيو على الجوال -->
+      <div class="stage" id="stage">
+        <figure class="showcase cup" id="cup">
+          <img src="assets/work/dailydose-themes.jpg" alt="نظام Daily Dose: لوحة الكاشير على الكمبيوتر وعلى الجوال" width="1280" height="800">
+        </figure>
+        <span class="chip c1">📱 منيو QR</span>
+        <span class="chip c2">🧾 كاشير ومحاسبة</span>
+        <span class="chip c3">🤖 مساعد ذكي</span>
+        <div class="tagcard mono">
+          <div class="row"><span>// من أعمالنا</span><span>01</span></div>
+          <b>Daily Dose</b>
+          <div class="row"><span>نظام كافيه متكامل</span><span class="live-txt">● LIVE</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="infobar" id="infobar"></div>
+  </section>
+
+  <!-- اللاصق: شريط مايل بتدرّج الشركة والخدمات بتمشي عليه (من الموقع القديم) -->
+  <div class="tape-wrap light" aria-hidden="true"><div class="tape"><div class="tape-track" id="tape"></div></div></div>
+
+  <!-- 2) الخدمات -->
+  <section class="menu light" id="services">
+    <svg class="brush" id="brush" viewBox="0 0 800 300" aria-hidden="true"><path d="M20 230 C 160 40, 300 40, 360 180 S 560 300, 620 120 S 760 30, 790 90" fill="none" stroke-width="70" stroke-linecap="round"/></svg>
+    <div class="menu-head">
+      <div><span class="label">خدماتنا</span><h2 class="big rise">ماذا نقدّم<br>لك</h2></div>
+      <a class="btn" href="#pricing">شوف الأسعار ↖</a>
+    </div>
+    <div class="svc-grid" id="svc"></div>
+  </section>
+
+  <!-- منتجنا: برايم كاش (برنامج مستقل بموقعه وأسعاره) -->
+  <section class="product-sec" id="primecash">
+    <div class="product-in">
+      <div>
+        <span class="label">منتجنا</span>
+        <h2 class="mid rise"><span class="pc-word" dir="ltr">Prime<b>Cash</b></span><br>برايم كاش</h2>
+        <p class="lead">نظام البيع والمحاسبة بالاشتراك. تختار نوع نشاطك والأدوات التي تحتاجها فقط، ويعمل على الجوال والحاسوب، ويستمر البيع إذا انقطع الإنترنت.</p>
+        <div class="product-cta">
+          <a class="btn" href="/primecash/trial">جرّبه مجاناً ↖</a>
+          <a class="product-login" href="/primecash/signup">الأسعار والطلب</a>
+          <a class="product-login" href="/primecash/">دخول المشتركين</a>
+        </div>
+      </div>
+      <ul class="product-list">
+        <li><b>البيع والكاشير</b><span>نقطة بيع، طاولات، وشاشة مطبخ</span></li>
+        <li><b>المحاسبة</b><span>صندوق، ورديات، مصاريف وأرباح</span></li>
+        <li><b>المخزون والموردون</b><span>جرد، مشتريات، وهدر</span></li>
+        <li><b>لكل نشاط</b><span>مقاهٍ، مطاعم، محلات، ورود، مستودعات، ومدارس</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3) الأعمال -->
+  <section class="work-sec light" id="work">
+    <div class="menu-head"><div><span class="label">أعمالنا</span><h2 class="mid rise">أعمال حقيقية،<br>تعمل الآن.</h2></div></div>
+    <div class="works" id="works"></div>
+  </section>
+
+  <!-- 4) خطوات الشغل (حلقة بتدور) -->
+  <section class="branches light" id="branches">
+    <div>
+      <span class="label">كيف نعمل</span>
+      <h3 class="mid rise">أربع خطوات،<br>بلا مفاجآت.</h3>
+      <div class="blist steps-list" id="steps"></div>
+    </div>
+    <div class="ring-wrap">
+      <div class="ring" id="ring"></div>
+      <div class="ring-center"><span class="pv-mark big" aria-hidden="true"><i></i></span></div>
+    </div>
+  </section>
+
+  <!-- 5) ليش نحنا -->
+  <section class="statement" id="statement">
+    <span class="label">لماذا PrimeView</span>
+    <h3 class="rise">أدوات الشركات الكبرى نفسها، بلغتك وبسعر يناسبك.</h3>
+    <div class="why" id="why"></div>
+  </section>
+
+  <!-- 6) الأسعار = فواتير بتنطبع (توقيعنا) -->
+  <section class="pricing" id="pricing">
+    <div class="pricing-head">
+      <div><span class="label">الأسعار</span><h3 class="big rise">فاتورتك<br>واضحة.</h3></div>
+      <div class="bill" role="group" aria-label="طريقة الدفع">
+        <button type="button" aria-pressed="true" data-bill="monthly">شهري</button>
+        <button type="button" aria-pressed="false" data-bill="yearly">سنوي · شهران مجانًا</button>
+      </div>
+    </div>
+    <div class="receipts" id="plans"></div>
+    <p class="plans-note" id="plans-note"></p>
+    <div class="extras" id="extras"></div>
+
+    <!-- صمّم باقتك: الزبون بيختار وحدات والسعر بيتحسب تلقائياً -->
+    <div class="builder" id="builder" hidden>
+      <div class="builder-head">
+        <span class="label">باقة على مقاسك</span>
+        <h3 class="mid rise" id="b-title"></h3>
+        <p id="b-sub"></p>
+        <div class="presets" id="b-presets" role="group" aria-label="ابدأ من باقة جاهزة"></div>
+      </div>
+      <div class="builder-body">
+        <div class="mods">
+          <div id="b-mods"></div>
+          <button type="button" class="b-mini" id="b-mini"><span id="b-mini-sum"></span><span>الفاتورة ↓</span></button>
+        </div>
+        <aside class="b-bill" aria-live="polite">
+          <article class="rc" id="b-rc"></article>
+          <p class="b-suggest" id="b-suggest" hidden></p>
+          <button type="button" class="rc-btn b-next" id="b-next"><span>أكمل الطلب</span><span>↖</span></button>
+          <form class="cform b-form" id="b-form" novalidate hidden>
+            <label>الاسم<input name="name" autocomplete="name" maxlength="80" required></label>
+            <label>رقم الجوال (واتساب)<input name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="30" required></label>
+            <label>اسم مقهاك<input name="business" maxlength="80"></label>
+            <label>ملاحظات (اختياري)<textarea name="note" rows="2" maxlength="600"></textarea></label>
+            <p class="form-error" id="b-error" role="alert"></p>
+            <button type="submit" class="rc-btn" id="b-send"><span>أرسل طلبي</span><span>↖</span></button>
+            <p class="consent">نستعمل بياناتك للتواصل معك بشأن طلبك فقط. <a href="privacy.html#visitors">سياسة الخصوصية</a></p>
+          </form>
+          <p class="b-done" id="b-done" hidden></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- آراء (تظهر فقط إذا في آراء حقيقية من صفحة الإعدادات) -->
+  <section class="quotes-sec light" id="testimonials" hidden>
+    <span class="label">آراء عملائنا</span>
+    <div class="quotes" id="quotes"></div>
+  </section>
+
+  <!-- 7) تواصل -->
+  <section class="contact" id="contact">
+    <div>
+      <span class="label">تواصل</span>
+      <h3 class="big rise">جاهز<br>نبلّش؟</h3>
+      <p class="lead">شاركنا فكرتك، ويسعدنا أن نعود إليك في أقرب وقت باقتراح وسعر واضح.</p>
+      <div class="phones" id="phones"></div>
+      <div class="socials" id="socials"></div>
+    </div>
+    <form class="cform" id="contactForm" novalidate>
+      <label>الاسم<input name="name" required autocomplete="name"></label>
+      <label>رقم الجوال<input name="phone" required inputmode="tel" autocomplete="tel" dir="ltr"></label>
+      <label>نوع المشروع
+        <select name="type"><option>موقع</option><option>تطبيق</option><option>نظام مطعم أو مقهى</option><option>هوية بصرية</option><option>شيء آخر</option></select>
+      </label>
+      <label>حدّثنا عن فكرتك<textarea name="msg" rows="4"></textarea></label>
+      <button class="rc-btn" type="submit"><span>أرسل عبر واتساب</span><span>↖</span></button>
+      <p class="form-error" role="alert"></p>
+      <p class="consent">تُفتح رسالتك في واتساب لترسلها بنفسك. <a href="privacy.html#visitors">سياسة الخصوصية</a></p>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <div><span class="pv-word">Prime<b>View</b></span><p class="mono" style="opacity:.6;margin-top:14px">برايم فيو · نصمّم حضورك الرقمي</p></div>
+  <div><h4>الموقع</h4><a href="#services">خدماتنا</a><a href="#work">أعمالنا</a><a href="#pricing">الأسعار</a></div>
+  <div><h4>برايم كاش</h4><a href="/primecash/signup">الأسعار والطلب</a><a href="/primecash/">دخول المشتركين</a></div>
+  <div><h4>جرّب</h4><a href="demo/">النظام التجريبي</a></div>
+  <div><h4>تواصل</h4><a href="#contact">راسلنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">شروط الاستخدام</a></div>
+  <div class="copy"><span>© <span id="year"></span> PrimeView</span><span>جميع الحقوق محفوظة</span></div>
+</footer>
+
+<a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="راسلنا على واتساب" hidden>واتساب</a>
+<script type="module" src="js/v2.js"></script>
+</body>
+</html>

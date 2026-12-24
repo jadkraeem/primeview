@@ -1,0 +1,1 @@
+(function(){var e=null;try{var t=JSON.parse(localStorage.getItem("pvdd-theme")||"null");var a=new Date().toDateString();if(t&&t.day===a&&(t.t==="light"||t.t==="dark"))e=t.t}catch(n){}if(!e){var r=new Date().getHours();e="light"}document.documentElement.setAttribute("data-theme",e)})();

@@ -1,0 +1,1 @@
+(function(){var e=new URLSearchParams(location.search).get("as");if(!/^[a-z0-9]+$/.test(e||""))return;var t=0,r=setInterval(function(){var a=document.querySelector('.pvd-quick [data-as="'+e+'"]');if(a)a.click();if(a||++t>40)clearInterval(r)},150)})();

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>جرّب النظام | PrimeView</title>
+  <meta name="description" content="جرّب نظام الكافيه من PrimeView: منيو الزبون، المطبخ، والكاشير. نسخة تجريبية ببيانات وهمية.">
+  <meta name="theme-color" content="#f6efe3">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jadkraeem.github.io/primeview/demo/">
+  <meta property="og:title" content="جرّب نظام الكافيه مباشرة | PrimeView">
+  <meta property="og:description" content="اطلب كزبون، حضّر بالمطبخ، وحصّل بالكاشير. نسخة تجريبية كاملة تعمل من جوالك.">
+  <meta property="og:image" content="https://jadkraeem.github.io/primeview/assets/og.jpg?v=2">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Aref+Ruqaa:wght@700&display=swap">
+  <!-- هوية الصفحة الرئيسية نفسها: القالب + ألوان برايم فيو، والأيقونات الخطّية بدل الإيموجي -->
+  <link rel="stylesheet" href="../css/pv-template.css">
+  <link rel="stylesheet" href="../css/v2.css?v=5">
+  <link rel="stylesheet" href="demo.css?v=3">
+  <script type="module" src="../js/icons.js"></script>
+</head>
+<body class="demo-page light" data-btn="underline">
+  <header class="nav on-light scrolled">
+    <ul class="links"><li><a href="../#services">خدماتنا</a></li><li><a href="../#work">أعمالنا</a></li><li><a href="../#pricing">الأسعار</a></li></ul>
+    <a href="../" class="pv-logo" aria-label="PrimeView، الصفحة الرئيسية"><span class="pv-mark" aria-hidden="true"><i></i></span><span class="pv-word">Prime<b>View</b></span></a>
+    <a class="end" href="../#contact">اطلب نظامك ↖</a>
+  </header>
+
+  <main class="demo-main">
+    <section class="demo-intro wrap">
+      <span class="label reveal">تجربة مباشرة · بيانات وهمية</span>
+      <h1 class="reveal">اطلب كزبون،<br>وشاهد الطلب في المطبخ.</h1>
+      <span class="demo-hand reveal">في لحظته</span>
+      <p class="lead reveal">هذه نسخة تجريبية من نظام مقهى Daily Dose، أحد أعمالنا. كل شيء يعمل فعلاً، لكن البيانات وهمية ومحفوظة على جهازك فقط، ولا يصل أي طلب إلى المقهى، فجرّب بحرية.</p>
+      <ol class="steps-mini reveal">
+        <li><b>1</b> من جوال الزبون: أضف صنفاً للسلة وأرسل الطلب</li>
+        <li><b>2</b> في المطبخ: اضغط "بدء التحضير" ثم "جاهز"</li>
+        <li><b>3</b> في الكاشير: افتح وردية، ثم حصّل ثمن الطلب واطّلع على التقارير</li>
+      </ol>
+    </section>
+
+    <!-- الكمبيوتر: الثلاث شاشات جنباً إلى جنب -->
+    <section class="live wrap reveal" aria-label="التجربة الحيّة">
+      <div class="live-phone">
+        <div class="live-label">📱 جوال الزبون · طاولة 5</div>
+        <div class="phone-frame"><iframe title="منيو الزبون" src="dailydose/index.html?table=5" loading="lazy"></iframe></div>
+      </div>
+      <div class="live-staff">
+        <div class="live-tabs" role="tablist">
+          <button type="button" role="tab" class="is-on" data-view="kitchen" aria-selected="true">👨‍🍳 شاشة المطبخ</button>
+          <button type="button" role="tab" data-view="casher" aria-selected="false">💵 الكاشير والإدارة</button>
+          <span class="tabs-pill" aria-hidden="true"></span>
+        </div>
+        <div class="screen-frame">
+          <div class="screen-bar"><i></i><i></i><i></i><span id="screenUrl">المطبخ</span>
+            <a id="openFull" href="dailydose/kitchen.html?as=kitchen" target="_blank" rel="noopener">فتح بشاشة كاملة ↗</a></div>
+          <iframe class="view is-on" data-view="kitchen" title="شاشة المطبخ" src="dailydose/kitchen.html?as=kitchen" loading="lazy"></iframe>
+          <iframe class="view" data-view="casher" title="الكاشير والإدارة" data-src="dailydose/casher.html?as=manager#orders"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- الجوال والتابلت: زر واحد واضح، والدليل يأخذ الزائر خطوة بخطوة -->
+    <section class="pick wrap" aria-label="ابدأ التجربة">
+      <a class="btn-try start-btn reveal" href="dailydose/index.html?table=5">
+        <span class="start-icon" aria-hidden="true">📱</span>
+        <span><b>ابدأ التجربة</b><small>أنت زبون جالس على طاولة 5</small></span>
+        <span class="start-arrow" aria-hidden="true">←</span>
+      </a>
+      <p class="pick-tip muted reveal">أرسل طلبك أولاً، ثم افتح إحدى الشاشتين لتراه هناك</p>
+      <div class="pick-screens reveal">
+          <a href="dailydose/kitchen.html?as=kitchen">👨‍🍳 شاشة المطبخ</a>
+          <a href="dailydose/casher.html?as=manager">💵 الكاشير والإدارة</a>
+        </div>
+    </section>
+
+    <section class="demo-foot wrap reveal">
+      <div class="foot-box">
+        <div>
+          <h2>أعجبك؟ يمكن أن يكون هذا النظام لمقهاك خلال أيام</h2>
+          <p class="muted">بشعارك وألوانك وأصنافك. الدخول إلى الشاشات التجريبية بضغطة واحدة، دون حساب.</p>
+        </div>
+        <div class="foot-actions">
+          <a class="btn-try" href="../#pricing">اطّلع على الباقات</a>
+          <button class="btn" type="button" id="resetBtn">ابدأ التجربة من جديد</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="demo.js?v=3"></script>
+</body>
+</html>

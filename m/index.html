@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://wsgpvqwapdpmpqsdjbks.supabase.co; connect-src 'self' https://wsgpvqwapdpmpqsdjbks.supabase.co wss://wsgpvqwapdpmpqsdjbks.supabase.co https://primeview-assistant.dailydosecafe.workers.dev; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self' https://wsgpvqwapdpmpqsdjbks.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>صفحة الطلب</title>
+  <meta name="description" content="الأصناف والأسعار محدّثة دائماً.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" id="favicon">
+  <link rel="preload" href="../fonts/cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/cairo-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css?v=1">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#032e24" id="themeColor">
+  <!-- تصميم منيو ديلي دوز، بلون المقهى -->
+  <link rel="stylesheet" href="menu.css?v=23">
+  <script src="first.js?v=1"></script>
+  <script src="../js/clock.js"></script>
+  <link rel="modulepreload" href="menu.js?v=36">
+  <link rel="modulepreload" href="../js/config.js">
+  <link rel="modulepreload" href="../js/brand-palette.js?v=2">
+  <link rel="modulepreload" href="../js/icons.js?v=5">
+  <link rel="modulepreload" href="../js/item-art.js?v=4">
+  <link rel="modulepreload" href="../js/tape-style.js">
+  <link rel="modulepreload" href="../js/report-errors.js">
+  <link rel="modulepreload" href="reserve.js?v=1">
+</head>
+<body>
+  <!-- هيكل الصفحة ريثما تصل أول الأصناف -->
+  <div class="boot" id="boot" role="status" aria-label="جارٍ التحميل"><div class="boot-top"><i></i><i></i><i></i></div><div class="items"><i class="item sk"></i><i class="item sk"></i><i class="item sk"></i><i class="item sk"></i></div><p class="hidden">جارٍ التحميل…</p></div>
+  <!-- الحالات: غير موجود، متوقف -->
+  <div class="msg hidden" id="state" role="status"></div>
+  <div class="msg-credit" data-pv-credit></div>
+
+  <div class="hidden" id="page">
+    <header class="nav" id="nav">
+      <a class="logo" href="#top" id="navLogo"></a>
+      <div class="acts" id="navActs"></div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <span class="label"></span>
+        <h1 id="cafeName"></h1>
+        <span class="hand">أهلاً وسهلاً</span>
+        <p class="lead" id="lead"></p>
+        <div class="row"><a class="btn btn-gold" href="#menu">تصفّح</a><span class="where" id="where"></span></div>
+        <div class="infobar" id="infobar"></div>
+      </section>
+
+      <div class="tape-wrap" aria-hidden="true"><div class="tape"><div class="tape-track" id="tape"></div></div></div>
+      <div class="svc-top" id="svcTop" role="group" aria-label="نداء الخدمة" hidden></div>
+
+      <nav class="tabs" aria-label="الأقسام"><div class="tabs-in" id="tabs"></div></nav>
+      <div class="search-wrap" id="searchWrap">
+        <input class="search" id="search" type="search" placeholder="ابحث…" aria-label="ابحث" autocomplete="off">
+      </div>
+      <div id="menu"></div>
+      <p class="no-results hidden" id="noResults">لا يوجد شيء بهذا الاسم.</p>
+    </main>
+
+    <footer>
+      <span class="logo" id="footLogo"></span>
+      <p class="hours"></p>
+      <a class="hours legal-link" href="../privacy.html#customers" target="_blank" rel="noopener">سياسة الخصوصية</a>
+      <div data-pv-credit></div>
+    </footer>
+  </div>
+
+  <div class="cartbar" id="cartbar"><button type="button" id="cartBtn"><span class="r"><b>طلبك</b><span class="n" id="cartN">0</span><i></i><span class="t" id="cartT">0 ل.س</span></span><span class="q"><small id="cartL"></small><span class="m" id="cartM" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><b></b><small></small></span><span class="go">عرض الطلب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span></span></button></div>
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="الفاتورة"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span><span class="tx" id="toastT"></span></div>
+
+  <script src="../js/pv-credit.js" defer></script>
+  <script type="module" src="menu.js?v=36"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+export const SUPABASE_URL="https://local.invalid";export const SUPABASE_PUBLISHABLE_KEY="local";export const DB_SCHEMA="public";export const LOYALTY_STORE="pvdd-loyalty-code";export const AUTH_STORE="pvdd-auth";export const AI_WORKER_URL="https://assistant.invalid";
